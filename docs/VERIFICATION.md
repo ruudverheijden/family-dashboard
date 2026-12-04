@@ -1206,3 +1206,14 @@ heeft. Gebruik de expliciete tag `0.3.2` voor deze release. Het repositorybeleid
 moet bijwerken van `latest` toestaan om die tag naar deze versie te verplaatsen.
 De bestaande versietag opnieuw publiceren is hiervoor niet nodig. De installatie
 van de gebruiker is niet bijgewerkt of fysiek getest.
+
+### Herstelde publicatie van latest — 4 december 2026
+
+Na het wijzigbare tagbeleid is uitsluitend de mislukte publicatiejob herhaald
+in workflow 47324683538, poging 2, voor dezelfde releasecommit `14c6e49`.
+De publicatie en verificatiestap zijn geslaagd. Rechtstreekse registrycontrole
+bevestigt dat `0.3.2` en `latest` beide Linux amd64 en arm64 bevatten en digest
+`sha256:d3926e8d371066645d093694f1f1bdc19864fa3aa08455ad924622ca24c0829d`
+hebben. De herhaalde build heeft een nieuwe digest en heeft beide tags bijgewerkt.
+De eerdere digest blijft de oorspronkelijke build identificeren. De bestaande
+backend-, container- en browserresultaten gelden voor dezelfde broncommit.

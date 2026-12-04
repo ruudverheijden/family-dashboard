@@ -165,9 +165,9 @@ OSI-open-sourcelicentie. Componenten van derden behouden hun eigen licenties.
 
 ## Publicatiestatus 0.3.2
 
-Versie 0.3.2 is beschikbaar voor amd64 en arm64. Docker Hub blokkeert momenteel
-het bijwerken van de bestaande tag `latest` door immutability. Gebruik
-`DASHBOARD_IMAGE=ruudv/family-dashboard:0.3.2` om deze versie te installeren.
+Versie 0.3.2 en `latest` zijn beschikbaar voor amd64 en arm64 en wijzen
+naar dezelfde geverifieerde image. Gebruik
+`DASHBOARD_IMAGE=ruudv/family-dashboard:0.3.2` om deze versie vast te zetten.
 Zie `VERIFICATION.md` voor de geteste commit, workflow en registrydigest.
 
 ## Publiceren vanuit GitHub Actions
