@@ -2,6 +2,7 @@ import { state } from './state.js';
 import {
   $,
   avatar,
+  dateFormatter,
   empty,
   esc,
   fmt,
@@ -19,7 +20,8 @@ import { groceryRow } from './groceries.js';
 export function updateHeaderDate() {
   const now = new Date();
   const timezone = state.data?.config.timezone || 'Europe/Amsterdam';
-  const date = parseDay(today());
+  const currentDay = today();
+  const date = parseDay(currentDay);
   $('#calendar-date-full').textContent = fmt(date, {
     weekday: 'long',
     day: 'numeric',
@@ -31,7 +33,7 @@ export function updateHeaderDate() {
     month: 'short'
   });
   const clockParts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
+    dateFormatter('en-GB', {
       timeZone: timezone,
       hour: '2-digit',
       minute: '2-digit',
@@ -63,13 +65,18 @@ export function updateHeaderDate() {
     `Analoge klok, ${currentTime}. Klik voor een grote klok`
   );
   $('#clock-popup-time').textContent = currentTime;
-  const nextEvent = state.data?.events
-    ?.filter((event) => (event.all_day ? event.start >= today() : new Date(event.start) > now))
-    .sort((a, b) => {
-      const start = (event) =>
-        event.all_day ? Date.parse(`${event.start}T00:00:00Z`) : new Date(event.start).getTime();
-      return start(a) - start(b);
-    })[0];
+  let nextEvent;
+  let nextStart = Infinity;
+  for (const event of state.data?.events || []) {
+    if (event.all_day ? event.start < currentDay : new Date(event.start) <= now) continue;
+    const start = event.all_day
+      ? Date.parse(`${event.start}T00:00:00Z`)
+      : new Date(event.start).getTime();
+    if (start < nextStart) {
+      nextEvent = event;
+      nextStart = start;
+    }
+  }
   const nextItem = $('#next-agenda-item');
   if (!nextEvent) {
     nextItem.textContent = 'Geen volgende afspraak gepland';
@@ -80,8 +87,8 @@ export function updateHeaderDate() {
     ? new Date(`${nextEvent.start}T12:00:00Z`)
     : new Date(nextEvent.start);
   const isToday = nextEvent.all_day
-    ? nextEvent.start === today()
-    : eventLocalParts(nextEvent.start).date === today();
+    ? nextEvent.start === currentDay
+    : eventLocalParts(nextEvent.start).date === currentDay;
   const dateLabel = isToday
     ? ''
     : `${fmt(eventDate, {
@@ -122,29 +129,36 @@ export function runsFor(d, kind) {
         (r.member === 'shared' && r.body.members.includes(state.member)))
   );
 }
+function eventsByDay(days) {
+  const result = new Map(days.map((day) => [day, []]));
+  for (const e of state.data.events) {
+    if (state.member && e.member && e.member !== state.member) continue;
+    const start = e.all_day
+      ? e.start
+      : dateFormatter('en-CA', {
+          timeZone: state.data.config.timezone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date(e.start));
+    const end = e.all_day
+      ? e.end
+      : dateFormatter('en-CA', {
+          timeZone: state.data.config.timezone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date(new Date(e.end).getTime() - 1));
+    for (const d of days) {
+      if (start <= d && (e.all_day ? end > d || start === d : end >= d || start === d))
+        result.get(d).push(e);
+    }
+  }
+  for (const events of result.values()) events.sort((a, b) => a.start.localeCompare(b.start));
+  return result;
+}
 export function eventsFor(d) {
-  return state.data.events
-    .filter((e) => {
-      if (state.member && e.member && e.member !== state.member) return false;
-      const start = e.all_day
-        ? e.start
-        : new Intl.DateTimeFormat('en-CA', {
-            timeZone: state.data.config.timezone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-          }).format(new Date(e.start));
-      const end = e.all_day
-        ? e.end
-        : new Intl.DateTimeFormat('en-CA', {
-            timeZone: state.data.config.timezone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-          }).format(new Date(new Date(e.end).getTime() - 1));
-      return start <= d && (e.all_day ? end > d || start === d : end >= d || start === d);
-    })
-    .sort((a, b) => a.start.localeCompare(b.start));
+  return eventsByDay([d]).get(d);
 }
 export function syncAgendaColumnWidths() {
   const calendar = $('.timetable-calendar'),
@@ -294,7 +308,7 @@ export function agendaRoutineCard(group, className = '', position = '') {
   return `<button type="button" class="agenda-routine ${className} ${done ? 'done' : ''}" data-open-routine="${run.template_id}" data-routine-day="${run.day}" data-routine-run="${run.id}" style="${position}" aria-haspopup="dialog" aria-controls="routine-dialog" aria-label="Open routine ${esc(routine.title)} op ${esc(date)}. ${esc(progress)}${done ? '. Klaar' : ''}" title="${esc(routine.title)} · ${esc(routineTime(routine))} · ${esc(progress)}"><span class="agenda-routine-meta"><span class="agenda-routine-kind">${icon(done ? 'check' : 'routine')}Routine${done ? ' · Klaar' : ''}</span><time>${esc(routineTime(routine))}</time></span><strong>${esc(routine.icon)} ${esc(routine.title)}</strong><small>${esc(progress)}</small><span class="agenda-routine-open">Open routine ${icon('right')}</span></button>`;
 }
 export function eventLocalParts(value) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const parts = dateFormatter('en-CA', {
     timeZone: state.data.config.timezone,
     year: 'numeric',
     month: '2-digit',
@@ -312,11 +326,11 @@ export function eventLocalParts(value) {
     minutes: Number(result.hour) * 60 + Number(result.minute)
   };
 }
-export function timedEventsForDay(date) {
+export function timedEventsForDay(date, events = eventsFor(date)) {
   const visibleStart = 0,
     visibleEnd = 24 * 60;
   const timed = [];
-  for (const event of eventsFor(date).filter((item) => !item.all_day)) {
+  for (const event of events.filter((item) => !item.all_day)) {
     const start = eventLocalParts(event.start),
       end = eventLocalParts(event.end);
     const startMinute = start.date < date ? visibleStart : start.minutes;
@@ -451,11 +465,15 @@ export function agendaView() {
   const routineRow = untimedGroups.some((groups) => groups.length)
     ? `<div class="calendar-row calendar-routine-row"><div class="calendar-row-label">Routines</div>${untimedGroups.map((groups) => `<div class="calendar-special-cell">${groups.map((group) => agendaRoutineCard(group)).join('')}</div>`).join('')}</div>`
     : '';
-  const dailyEvents = days.map((d) => ({
-    date: d,
-    allDay: eventsFor(d).filter((e) => e.all_day),
-    ...timedEventsForDay(d)
-  }));
+  const groupedEvents = eventsByDay(days);
+  const dailyEvents = days.map((d) => {
+    const events = groupedEvents.get(d);
+    return {
+      date: d,
+      allDay: events.filter((e) => e.all_day),
+      ...timedEventsForDay(d, events)
+    };
+  });
   const allDayRow = dailyEvents.some((column) => column.allDay.length)
     ? `<div class="calendar-row calendar-all-day-row"><div class="calendar-row-label">Hele dag</div>${dailyEvents.map((column) => `<div class="calendar-special-cell">${column.allDay.map((e) => eventCard(e, 'all-day-event')).join('')}</div>`).join('')}</div>`
     : '';

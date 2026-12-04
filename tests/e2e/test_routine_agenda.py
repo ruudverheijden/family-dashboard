@@ -101,13 +101,17 @@ def test_agenda_routines_in_all_views_with_overlapping_appointments(routines, mo
     expect(card(p, untimed, day)).to_contain_text("Zonder tijdvenster")
     # Shared collision layout prevents the routine from covering the appointment.
     expect(p.locator(".timed-event.event")).to_have_count(1)
-    boxes = p.locator(f'[data-timeline-day="{day}"]').evaluate("""column => {
+    boxes = p.evaluate(
+        """day => {
+      const column = document.querySelector('[data-timeline-day="' + day + '"]');
       const rect = selector => {
         const box = column.querySelector(selector).getBoundingClientRect();
         return {x: box.x, width: box.width, height: box.height};
       };
       return {routine: rect('.agenda-routine'), event: rect('.event')};
-    }""")
+    }""",
+        day.isoformat(),
+    )
     routine_box, event_box = boxes["routine"], boxes["event"]
     assert (
         routine_box["x"] + routine_box["width"] <= event_box["x"] + 1

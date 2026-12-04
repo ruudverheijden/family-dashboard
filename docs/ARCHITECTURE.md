@@ -249,3 +249,22 @@ waarde en plaatst het decoratieve icoon bij de titel. Dierenorkest groepeert de
 uitleg en onderbediening afzonderlijk. De ruimere popup en de compacte variant
 met vier dieren naast elkaar op lage schermen zijn uitsluitend op dit spel
 van toepassing; andere spelmodules behouden hun eigen layout.
+
+## Frontendprestaties op Android — 4 december 2026
+
+`helpers.js` hergebruikt maximaal 32 datumformatters, met locale en alle opties
+(inclusief tijdzone) als sleutel. De agenda deelt de afspraakselectie per dag
+met de tijdlijn. De kop bepaalt de eerstvolgende afspraak in één doorloop.
+`shell.js` behoudt het HA-iframe en de fotoweergave bij gelijke markup en
+integratiegegevens, ook bij een geforceerde verversing. Gewijzigde HA-bestemming,
+fotolijst, schermvoorkeuren of dia-interval bouwen het betrokken onderdeel weer
+op. Een foutweergave zonder foto kan opnieuw worden opgebouwd. De bestaande
+pollfrequentie en bescherming tegen verouderde antwoorden blijven gelden.
+
+De volgende prestatieronde voegt idempotent indexen toe op `history(kind,
+entity_id)` en `point_transactions(related_id)`, ook bij bestaande schema-3-data.
+De agenda verdeelt afspraken per opbouw over de dagkolommen. Een overlappende
+gewone poll zet geen uitgestelde UI-verversing meer klaar. Geforceerde
+vervolgverzoeken en uitgestelde updates bij invoer blijven afzonderlijk werken.
+De fotomodule beheert de diatimer bij navigatie. Het beloningenoverzicht wordt
+eenmaal opgebouwd.

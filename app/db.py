@@ -77,6 +77,8 @@ def init(data_dir=None):
             version INTEGER NOT NULL, body TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS game_sessions_active ON game_sessions(status, expires_at);
+        CREATE INDEX IF NOT EXISTS history_entity ON history(kind, entity_id);
+        CREATE INDEX IF NOT EXISTS point_transactions_related ON point_transactions(related_id);
         PRAGMA user_version=3;
         """)
         db.execute(

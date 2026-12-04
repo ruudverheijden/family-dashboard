@@ -1,6 +1,8 @@
 # Requirements — lokaal gezinsdashboard
 Versie 0.4 — 31 oktober 2026
 
+Aanvulling frontendprestaties op Android-touchscreens — 4 december 2026.
+
 ## 1. Doel en uitgangspunten
 
 Doel: een zelfstandig te hosten gezinsdashboard dat planning, taken, routines, boodschappen, Home Assistant en een Immich-fotolijst combineert.
@@ -48,6 +50,39 @@ Status betekent:
 | UI-10 | P0 | Niet-opgeslagen invoer beschermen tegen onbedoeld verlies. | Gereed |
 | UI-11 | P0 | Gezinsleden herkenbaar maken met naam en kleur; kleur mag niet het enige onderscheid zijn. | Gereed |
 | UI-12 | P0 | Een optionele kindmodus is via een ronde avatar-knop per kinderprofiel links van de hoofdtabs bereikbaar. De knop opent direct een eigen kinddashboardtab en toont de taken, routines en beloningen van vandaag en een ingang naar Spelletjes, met grote bediening, zichtbare voltooiing en de volledige datum. Het voltooien van een routine-stap toont dezelfde confetti als het voltooien van een kalender-taak; het afronden van de volledige routine behoudt de routineviering en speelt een extra supersonisch geluid af. De gewone hoofdnavigatie blijft beschikbaar; de Kalender-tab herstelt de eerdere ouderplannerweergave. Verberg beheerinstellingen zolang de kindmodus actief is. Toon bij routines één routine tegelijk: standaard de op dat moment lopende, nog niet afgeronde getimede routine, anders de eerstvolgende nog niet afgeronde getimede routine. Als die ontbreekt, toon een nog niet afgeronde routine zonder tijd; na getimede routines zijn alle overige routines van vandaag bereikbaar met navigatie vooruit en terug. Getimede routines tonen hun starttijd met een analoge en digitale klok. Toon ook de analoge huidige tijd in de bovenbalk. Een open kinddashboard schakelt bij de dagovergang of terugkeer naar het tabblad automatisch naar vandaag in de ingestelde tijdzone; nieuwe dagelijkse uitvoeringen beginnen onafgevinkt en eerdere voortgang blijft bewaard. Gezinsleden hebben de rol kind of ouder; alleen kinderen kunnen de kindmodus openen. Dit is een vereenvoudigde bediening, geen beveiligingsgrens of authenticatie. | Gereed |
+
+### Doelhardware en frontendprestaties (4 december 2026)
+
+| ID | Prioriteit | Requirement | Status |
+|---|---|---|---|
+| UI-13 | P0 | De volledige frontend draait soepel op de ingebouwde Android-computer van een iiyama ProLite TW2223AS-B3P en vergelijkbare ARM-touchscreens met beperkte CPU/GPU-capaciteit en 4 GB gedeeld systeemgeheugen. Dagelijkse bediening, kindmodus, spelletjes, fotoweergave en achtergrondverversing voldoen aan PERF-01–PERF-04. Een krachtige externe pc is niet vereist. | Deels: formatterhergebruik, minder agendawerk en behoud van HA-/fotoweergave geïmplementeerd; fysieke prestatieacceptatie open |
+| UI-14 | P0 | Het gedeelde Android-touchscreen toont het dashboard fullscreen, zonder blijvend zichtbare adresbalk, tabbladen, Android-statusbalk of navigatiebalk tijdens normale bediening. Browser of app is nog niet gekozen. Fullscreen mag door de browser/app of apparaatconfiguratie worden verzorgd; de frontend vereist geen specifieke kiosk-app en blijft ook in een gewone browser werken. PERF-01–PERF-04 gelden in de gekozen fullscreenconfiguratie. | Open: browser/app en fysieke fullscreenacceptatie nog te bepalen |
+| UI-15 | P0 | Camerabewegingsdetectie kan het gedeelde scherm activeren en een actieve screensaver sluiten. De detectie draait lokaal op het Android-apparaat via de gekozen kiosk-app met een compatibele camera. PERF-01–PERF-04 blijven gelden met detectie ingeschakeld. | Open: camera, Android-compatibiliteit, detectie en prestatie-impact fysiek te verifiëren |
+
+Referentieprofiel volgens de [actuele iiyama-productspecificaties](https://iiyama.com/gb_en/products/prolite-tw2223as-b3p/), geraadpleegd op 4 december 2026:
+
+| Onderdeel | Referentie |
+|---|---|
+| Scherm en touch | 21,5-inch IPS, 1920 × 1080 fysieke pixels, 10-punts capacitieve touch; liggende en staande oriëntatie |
+| SoC | Rockchip RK3576, octacore |
+| GPU | ARM G52 MC3 |
+| Geheugen en opslag | 4 GB LPDDR4, 32 GB eMMC; geheugen wordt gedeeld met Android en de browser |
+| Besturingssysteem | Android 14 met GMS; fabrikant vermeldt Android 16 beschikbaar vanaf Q4 2026 |
+| Netwerk en inzet | Gigabit-LAN/PoE en wifi; geschikt voor 24/7-gebruik |
+
+Dit is een referentieprofiel, geen bevestiging van de uitvoering of softwareversie
+van het scherm van de gebruiker. Leg bij acceptatie de werkelijke SoC, RAM,
+Android-versie, browser/WebView-versie en CSS-viewport vast; fysieke resolutie is
+niet gelijk aan de beschikbare CSS-viewport. De frontend blijft apparaatonafhankelijk;
+dit model is het concrete prestatiedoel, geen modelspecifieke toegangseis.
+
+De fabrikant vermeldt een microfoon, maar geen ingebouwde camera. Voor UI-15
+moet de aanwezige camera worden bevestigd of een compatibele externe camera
+worden aangesloten; USB-cameracompatibiliteit met Android en de kiosk-app is
+niet aangetoond. Fully Kiosk PLUS is de aanbevolen kandidaat voor UI-14/UI-15
+en HA-08, nog geen definitieve appkeuze. De [detectie-instellingen](https://www.fully-kiosk.com/docs/en/configuration/motion-detection)
+ondersteunen schermactivering, maar waarschuwen voor beperkte externe
+cameracompatibiliteit en extra CPU-belasting bij hogere detectieframerates.
 
 ## 4. Gezinsprofielen en toegang
 
@@ -128,6 +163,14 @@ De gedeelde boodschappenlijst is onderdeel van de eerste versie en staat los van
 | HA-05 | P0 | Gevoelige acties en beheerrechten niet standaard ontsluiten op een gedeeld scherm. | Deels: rechten-/iframe-gedrag met echte HA-installatie controleren |
 | HA-06 | P1 | Geselecteerde bediening rechtstreeks integreren, zoals verlichting, scènes en temperatuur. | Open (P1) |
 | HA-07 | P1 | Aanwezigheid en dag/nachtinformatie gebruiken voor optioneel schermgedrag. | Open (P1) |
+| HA-08 | P0 | Home Assistant kan via een lokale apparaatintegratie het gedeelde scherm activeren en een actieve screensaver sluiten, bijvoorbeeld bij een deurbelgebeurtenis. Dit werkt onafhankelijk van camerabeweging en van het geopende dashboardtabblad, zonder paginaherlading of verlies van invoer/spelvoortgang. Scherm uit betekent hier beeld uit met Android en netwerk bereikbaar, geen volledige uitschakeling van het apparaat. | Open: kiosk-app, HA-integratie en deurbelautomatisering nog configureren en fysiek testen |
+
+Voor Fully Kiosk vereist de [officiële HA-integratie](https://www.home-assistant.io/integrations/fully_kiosk/)
+Remote Admin en een betaalde Fully PLUS-licentie. HA maakt rechtstreeks
+verbinding met het scherm; de gezinsdashboardbackend hoeft geen camera of
+schermbesturing over te nemen. Remote Admin-gegevens horen in de kiosk-/HA-
+configuratie, niet in de dashboardfrontend. Automatisch deurbelbeeld tonen is
+met HA-08 nog geen requirement.
 
 Tijdens implementatie vaststellen of het bestaande dashboard betrouwbaar kan worden ingesloten. Zo niet, een geïntegreerde weergave kiezen die de vaste tabnavigatie behoudt. Een configureerbaar extern dashboard moet zelf eveneens geschikt zijn voor mobiel gebruik.
 
@@ -171,7 +214,12 @@ Tijdens implementatie vaststellen of het bestaande dashboard betrouwbaar kan wor
 
 “Platformonafhankelijk” betekent ondersteuning van de gedocumenteerde Docker- en browseromgevingen, zonder productspecifieke hardwarevereisten.
 
-Kioskmodus, fysiek scherm uitschakelen en helderheidsregeling zijn optionele apparaatfuncties. De kernapplicatie moet zonder deze functies volledig werken.
+Fullscreen op het gedeelde Android-scherm is verplicht (UI-14). Vergrendeling
+tot één app, automatisch starten en helderheidsregeling zijn aanvullende
+apparaatfuncties; de keuze daarvoor staat nog open. Camerabewegingsdetectie en
+schermactivering vanuit HA zijn verplicht voor deze schermopstelling
+(UI-15, HA-08). De kernapplicatie blijft op andere apparaten zonder deze
+apparaatintegraties volledig werken.
 
 ## 12. Beveiliging, betrouwbaarheid en gegevens
 
@@ -186,13 +234,21 @@ Kioskmodus, fysiek scherm uitschakelen en helderheidsregeling zijn optionele app
 | SYS-07 | P0 | Updates, gegevensmigraties en versiecompatibiliteit documenteren. | Gereed (documentatie en migratietests) |
 | SYS-08 | P0 | Instellingen voor een specifiek scherm gescheiden houden van gedeelde gezinsinstellingen. | Gereed |
 
-Voorgestelde prestatiedoelen onder gedocumenteerde testomstandigheden:
+P0-prestatie-eisen voor UI-13, te meten op het fysieke referentieapparaat of
+vergelijkbare hardware onder de omstandigheden uit [TESTING.md](TESTING.md#frontendprestaties-op-android-touchscreens):
+
+| ID | Requirement | Status |
+|---|---|---|
+| PERF-01 | Bij minimaal 95% van de gemeten tikken verschijnt zichtbare feedback binnen 200 ms. Dit betreft lokale feedback; definitieve opslag wordt pas na serverbevestiging getoond. | Open: niet gemeten |
+| PERF-02 | Bij minimaal 95% van de gemeten tab-, datum- en profielwisselingen is de lokale weergave binnen 500 ms bedienbaar zodra benodigde gegevens beschikbaar zijn. Meet eventuele netwerk-/servertijd afzonderlijk, samen met de totale wachttijd. | Open: niet gemeten |
+| PERF-03 | Tijdens scrollen, foto-overgangen en spelanimaties wordt minimaal 30 fps gehaald: minimaal 95% van de gemeten frame-intervallen is hoogstens 33,3 ms. Normale polling, klokupdates en onveranderde gegevens veroorzaken geen zichtbare hapering of onderbreking van invoer, spel of scrollpositie. Zo nodig worden decoratieve effecten vereenvoudigd om deze eis te halen, met behoud van functies en duidelijke feedback. | Open: niet gemeten |
+| PERF-04 | Tijdens 72 uur gebruik met polling en fotowissels blijft de frontend bedienbaar, zonder vastlopers, browsertabherstarts of onbeperkte geheugengroei. Herhaal interactiemetingen aan begin en einde; PERF-01–PERF-03 blijven gelden. | Open: duurtest niet uitgevoerd |
+
+Aanvullende synchronisatiedoelen onder gedocumenteerde testomstandigheden:
 
 | Doel | Status |
 |---|---|
-| Zichtbare feedback op een tik binnen 200 ms. | Open: niet gemeten |
 | Opgeslagen wijzigingen normaal binnen 2 seconden zichtbaar op andere verbonden apparaten. | Deels: functionele 2-secondenassertie getest; prestatierapport/netwerkmeting ontbreekt |
-| Geen vastlopers of onbeperkte geheugengroei tijdens een test van 72 uur. | Open: duurtest niet uitgevoerd |
 
 ## 13. Publiek GitHub-project
 
@@ -242,6 +298,7 @@ Herhalingssjablonen en concrete uitvoeringen van taken en routines worden afzond
 | 13 | Een back-up kan naar een lege installatie worden hersteld. | Deels: SQLite-herstel getest; Docker-volumeherstel open |
 | 14 | Beheerinstellingen en integratiegeheimen zijn niet toegankelijk vanuit onbevoegde dagelijkse bediening. | Deels: API- en login-tests geslaagd; echte HA-rechten en distributiecontrole open |
 | 15 | De publieke repository en distributie bevatten uitsluitend veilige voorbeeldgegevens. | Deels: bron/geschiedenis en lokaal image gecontroleerd; Git-auteursmetadata beoordelen en definitieve publicatie open |
+| 16 | De volledige frontend voldoet op de ingebouwde Android-computer van de iiyama TW2223AS-B3P of vergelijkbare hardware aan UI-13 en PERF-01–PERF-04, met actieve polling en fotowissels. | Open: traagheid gemeld; fysieke prestatie- en duurmetingen ontbreken |
 
 ## 16. Resterende TODO’s
 
@@ -249,12 +306,13 @@ Deze oorspronkelijke bouwvolgorde is grotendeels uitgevoerd. De onderstaande ope
 
 ### P0: resterende implementatie- en acceptatie-TODO’s
 
-Er zijn volgens de huidige inventaris geen P0-requirements waarvan de kernfunctionaliteit nog gebouwd moet worden. Resterend P0-werk is verificatie of acceptatie:
+De oorspronkelijke kernfunctionaliteit is aanwezig. Voor UI-13 is traagheid gemeld;
+onderzoek en eventuele frontendoptimalisaties zijn aanvullend P0-werk, naast verificatie en acceptatie:
 
 1. **Integratie-randgevallen:** CalDAV-herhalingen/uitzonderingen/tijdzones, dubbele of verwijderde afspraken en storingsbehoud; HA-rechten op een gedeeld scherm; Immich-albumintrekking, cache-opruiming en EXIF-oriëntatie.
 2. **Docker/platformacceptatie (DEP-01, DEP-03–DEP-05, GH-04):** Compose starten, amd64/arm64-builds draaien, container vervangen en persistentie controleren.
 3. **Back-up/herstel in Docker (SYS-06):** herstel naar een leeg Docker-volume uitvoeren.
-4. **Doelapparaten en prestaties (UI-06, UI-08, BO-06):** telefoon/gedeeld touchscreen en ondersteunde browsers testen; feedback-, synchronisatie-, 72-uurs- en hostvereisten meten.
+4. **Doelapparaten en prestaties (UI-06, UI-08, UI-13, PERF-01–PERF-04, BO-06):** traagheid op de iiyama TW2223AS-B3P onderzoeken en optimaliseren; op de ingebouwde Android-computer feedback, navigatie, scrollen/animaties, polling en geheugengedrag meten. Telefoon, ondersteunde browsers, synchronisatie, 72-uursgebruik en hostvereisten blijven onderdeel van acceptatie.
 5. **Distributiecontrole (GH-01, GH-04):** repository, voorbeeldconfiguratie, geheimen/logs en containerdistributie voor publicatie nalopen; CI daadwerkelijk uitvoeren.
 
 ### P1: bewust uitgestelde uitbreidingen
@@ -270,7 +328,9 @@ BEL-01 t/m BEL-05 waren oorspronkelijk P1 maar zijn inmiddels geïmplementeerd. 
 
 Geen. Toegang buitenshuis en gegevens-export zijn geen requirements voor deze versie.
 
-Specifieke NAS-modellen en touchscreenmodellen zijn geen vereiste invoer voor de implementatie.
+Specifieke NAS-modellen zijn geen vereiste invoer voor de implementatie. Voor
+frontendprestaties geldt de iiyama TW2223AS-B3P als concreet referentieapparaat
+(UI-13); vergelijkbare Android-touchscreens blijven ondersteund.
 
 
 ## Spelletjes — uitbreiding 2 november 2026

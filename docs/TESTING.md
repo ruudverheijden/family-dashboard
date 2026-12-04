@@ -31,6 +31,71 @@ zichtbaar die op macOS en met Liberation Sans niet optrad. Gebruik voor lokale
 Linux-reproductie ook `fonts-dejavu-core`. De aanraakmaat blijft minimaal 48 CSS-pixels;
 de geometrieasserties tolereren alleen 0,001 pixel meetafronding voor Firefox.
 
+## Frontendprestaties op Android-touchscreens
+
+UI-13 en PERF-01–PERF-04 vereisen metingen op een fysieke iiyama TW2223AS-B3P
+met de ingebouwde Android-computer, of aantoonbaar vergelijkbare ARM-hardware.
+Desktop-viewports en CPU-throttling zijn nuttig voor diagnose, maar vervangen
+deze acceptatie niet.
+
+De browser/app is nog niet gekozen. Vergelijk eerst actuele Chrome met de
+ingebouwde iiyama-kiosk-URL-weergave en eventueel Fully Kiosk, met dezelfde
+gegevens, viewport en opgewarmde cache. Noteer Chrome en Android System WebView
+afzonderlijk. Laat extra kioskfuncties zoals camerabewegingsdetectie uit tijdens
+de basisvergelijking. Herhaal de acceptatie met alle uiteindelijk ingeschakelde
+functies. Controleer voor UI-14 dat adres-/tabbalk en Android-status-/navigatiebalk
+tijdens normale bediening verborgen blijven, ook na een dialoog of toetsenbord.
+Test na een herstart of terugkeer uit de achtergrond opnieuw fullscreen wordt
+bereikt volgens de gekozen startprocedure; automatisch starten is nog geen eis.
+
+Voor UI-15 en HA-08 is Fully Kiosk PLUS de aanbevolen kandidaat. Bevestig eerst
+een werkende camera; iiyama vermeldt geen ingebouwde camera en externe
+USB-camera's werken niet vanzelfsprekend met Android/Fully. Begin als
+insteladvies met 1–3 detectiebeelden per seconde en zonder gezichtsherkenning;
+meet detectiebetrouwbaarheid en UI-prestaties met detectie aan versus uit.
+De definitieve prestatie- en duuracceptatie gebeurt met detectie aan.
+
+Test afzonderlijk camerabeweging en een HA-deurbelgebeurtenis, zowel vanuit een
+screensaver als met het scherm uit maar Android/netwerk actief. Controleer
+dat HA het beeld inschakelt en de screensaver sluit, ook zonder camerabeweging.
+Herhaal na langere inactiviteit en vanuit elk dashboardtabblad, met open invoer
+en een actief spel; de pagina wordt niet herladen en voortgang blijft behouden.
+Noteer activeringsvertraging en mislukkingen. Test bij weinig licht en na
+Android-/WebView-/kiosk-updates opnieuw; Android kan achtergrondcamera en
+bereikbaarheid tijdens slaap beperken. Volledige apparaatuitval valt buiten
+deze activeringstest.
+
+1. Noteer appversie/commit, SoC, RAM, Android- en browser/WebView-versie,
+   kioskconfiguratie, oriëntatie, fysieke resolutie, CSS-viewport en device pixel
+   ratio. Gebruik een geïsoleerde testinstallatie met fictieve gegevens en noteer
+   serverhardware, LAN/wifi, netwerklatentie en API-responstijden.
+2. Gebruik als reproduceerbare basis zes profielen, 100 afspraken verspreid over
+   de geselecteerde week, 100 taakuitvoeringen, 30 routine-uitvoeringen met elk
+   tien stappen, 100 boodschappen en een testalbum met 50 foto's. Noteer de
+   werkelijke aantallen en afbeeldingsafmetingen. Herhaal met een grotere
+   fictieve dataset als de gemelde traagheid daarmee beter wordt gereproduceerd.
+3. Meet na opwarmen minimaal 50 tikken en 50 wisselingen verdeeld over tabs,
+   datumselectie en profielen. Neem ook taak-/routinestappen, boodschappen,
+   dialogen en kindmodus mee. Leg p95 voor tik-tot-eerste-zichtbare-feedback,
+   lokale navigatieduur en totale wachttijd vast; onderscheid frontendwerk van
+   netwerk-/serververtraging. Een schermopname met voldoende tijdresolutie of
+   browsertrace moet het zichtbare resultaat onderbouwen.
+4. Leg browsertraces vast van minimaal 30 seconden scrollen, foto-overgangen en
+   elk spel met animaties, terwijl normale polling en klokupdates actief zijn.
+   Controleer de frame-intervallen tegen PERF-03 en controleer invoer, focus,
+   scrollpositie en spelvoortgang tijdens verversingen. Test beide oriëntaties.
+5. Voer de 72-uursduurtest uit met fotowissels en polling. Wissel periodiek naar
+   de dagelijkse bediening en spelletjes en terug. Registreer minimaal ieder uur
+   browserprocesgeheugen en, waar beschikbaar, JS-heap en DOM-aantallen; leg
+   crashes/herstarts vast. Vergelijk na dezelfde terugkerende gebruikscyclus om
+   aanhoudende groei te onderscheiden van een begrensde cache. Herhaal stap 3
+   en 4 aan het einde.
+
+Bewaar meetmethode, ruwe traces/resultaten en eventuele instrumentatie-overhead
+bij het rapport. Noteer resultaten pas na uitvoering in `VERIFICATION.md`;
+ontbrekende fysieke metingen blijven expliciet open. Een backend- of
+Playwright-regressietest alleen bewijst geen soepele bediening op dit apparaat.
+
 ## Unittests en backendregressies
 
 `tests/test_container_storage.py` controleert echte eerste startup met lege,
@@ -330,3 +395,19 @@ schermen, zichtbare ruimte tussen uitleg en dierenknoppen, en een gecentreerde
 herhaalknop onder het speelbord met ruimte tot de onderrand. De lage liggende
 variant zet de vier dieren op één rij. De bestaande overlay- en vieringstests
 blijven de venstergrenzen en leesbaarheid controleren.
+
+## Regressies voor frontendprestaties — 4 december 2026
+
+`tests/e2e/test_frontend_performance.py` controleert formatterhergebruik voor
+100 afspraken, tijdzonewisselingen rond de zomertijd en exclusieve einddatums
+van hele-dagafspraken. Een geforceerde verversing met gewijzigde boodschappen
+behoudt het HA-frame en de huidige foto/diatimer. Een gewijzigde HA-bestemming
+vervangt het frame en een ingetrokken fotolijst verwijdert de foto en cache.
+Deze controles dekken PERF-02/03 functioneel. De tijdgrenzen voor het fysieke
+Android-apparaat blijven onderdeel van de beschreven apparaatacceptatie.
+
+De prestatieregressies controleren ook het doorlopen van de diavoorstelling na
+opnieuw kiezen van de Immich-tab en het behouden van de agenda bij overlappende
+ongewijzigde polls. `tests/unit/test_performance_indexes.py` simuleert een
+bestaande database zonder de nieuwe indexen, controleert idempotente
+initialisatie en bevestigt dat de zoekplannen de indexen gebruiken.

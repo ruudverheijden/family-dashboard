@@ -15,7 +15,7 @@ import { groceriesView } from './groceries.js';
 import { stopPhotos, photosView, showPhoto } from './photos.js';
 import { icon } from './icons.js';
 import { childModeView, navigateChildRoutine, resetChildRoutineSelection } from './child-mode.js';
-import { requestReward, rewardsView } from './rewards.js';
+import { requestReward } from './rewards.js';
 import { toast } from './dialogs.js';
 import { actions } from './actions.js';
 import {
@@ -33,6 +33,8 @@ let openedRoutine = null;
 let routinePanelHTML = '';
 let refreshQueued = false;
 let queuedRefreshWaiters = [];
+let integrationContent = '';
+let integrationKey = '';
 
 function delayCompletedTaskHide(runId) {
   clearTimeout(taskHideTimers.get(runId));
@@ -67,7 +69,6 @@ function stateQuery() {
 }
 export async function refresh(force = false) {
   if (state.busy) {
-    state.pendingRefresh = true;
     if (!force) return;
     refreshQueued = true;
     return new Promise((resolve) => queuedRefreshWaiters.push(resolve));
@@ -161,7 +162,7 @@ export function render() {
     .join('');
   updateHeaderDate();
   updateBrand();
-  $('#app').innerHTML =
+  const content =
     state.tab === 'child-dashboard'
       ? childModeView()
       : state.tab === 'calendar'
@@ -173,6 +174,18 @@ export function render() {
             : state.tab === 'groceries'
               ? groceriesView()
               : photosView();
+  const key =
+    state.tab === 'photos'
+      ? JSON.stringify([state.data.photos, state.screen, state.data.config.slide_seconds])
+      : state.tab;
+  const preserveIntegration =
+    ['home', 'photos'].includes(state.tab) &&
+    Boolean(state.tab === 'home' ? $('#ha-dashboard') : $('#photo')) &&
+    content === integrationContent &&
+    key === integrationKey;
+  if (!preserveIntegration) $('#app').innerHTML = content;
+  integrationContent = content;
+  integrationKey = key;
   renderCalendarStatus();
   const plannerNav = $('.subnav');
   if (plannerNav) {
@@ -181,8 +194,6 @@ export function render() {
     rewardsTab.className = state.sub === 'rewards' ? 'active' : '';
     rewardsTab.innerHTML = `${icon('gift')}Beloningen`;
     plannerNav.append(rewardsTab);
-    if (state.sub === 'rewards')
-      $('.workspace').innerHTML = `${plannerNav.outerHTML}${rewardsView()}`;
   }
   bindContent();
   const agendaScroll = $('.calendar-time-scroll');
@@ -214,8 +225,9 @@ export function render() {
     document.title = `${title} — gezinsdashboard`;
   }
   syncAgendaColumnWidths();
-  if (state.tab === 'photos') showPhoto();
-  else {
+  if (state.tab === 'photos') {
+    if (!preserveIntegration) showPhoto();
+  } else {
     stopPhotos();
   }
   state.pendingRefresh = false;
@@ -528,7 +540,6 @@ export function navigate(next, section) {
   state.quickDraft = '';
   state.tab = next;
   if (section) state.sub = section;
-  clearTimeout(state.photoTimer);
   render();
   if (state.tab === 'calendar' && state.sub === 'agenda' && !state.childMode) refresh(true);
 }

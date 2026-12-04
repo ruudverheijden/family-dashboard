@@ -31,7 +31,20 @@ export const weekdayNames = [
   'zaterdag',
   'zondag'
 ];
-export const fmt = (date, options) => new Intl.DateTimeFormat('nl-NL', options).format(date);
+const dateFormatters = new Map();
+export function dateFormatter(locale, options) {
+  const key = JSON.stringify([
+    locale,
+    Object.entries(options).sort(([a], [b]) => a.localeCompare(b))
+  ]);
+  if (!dateFormatters.has(key)) {
+    // Bound the cache even when a screen changes timezone or formatting options.
+    if (dateFormatters.size >= 32) dateFormatters.delete(dateFormatters.keys().next().value);
+    dateFormatters.set(key, new Intl.DateTimeFormat(locale, options));
+  }
+  return dateFormatters.get(key);
+}
+export const fmt = (date, options) => dateFormatter('nl-NL', options).format(date);
 export const parseDay = (value) => new Date(value + 'T12:00:00');
 export const plusDay = (value, n) => {
   const d = parseDay(value);
@@ -39,7 +52,7 @@ export const plusDay = (value, n) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 export const today = () =>
-  new Intl.DateTimeFormat('en-CA', {
+  dateFormatter('en-CA', {
     timeZone: state.data?.config.timezone || 'Europe/Amsterdam',
     year: 'numeric',
     month: '2-digit',

@@ -13,7 +13,7 @@ fotolijst samen op één scherm.
 ## Beschikbare image
 
 Compose gebruikt standaard `ruudv/family-dashboard:latest` voor **Linux amd64 en arm64**,
-waaronder de Synology DS918+ (amd64). Gebruik `ruudv/family-dashboard:0.3.1`
+waaronder de Synology DS918+ (amd64). Gebruik `ruudv/family-dashboard:0.3.2`
 om de versie vast te zetten.
 
 0.2.1 bevat de beveiligingsupdate voor python-dotenv en verwijdert pip uit de runtime.
@@ -171,7 +171,7 @@ OSI-open-sourcelicentie. Componenten van derden behouden hun eigen licenties.
 2. Werk het versielabel in `Dockerfile` en de versie in `/api/health` bij en
    zet de releasewijzigingen op `main`.
 3. Kies **Actions → Release Docker Hub → Run workflow**, selecteer `main` en
-   vul de versie in, bijvoorbeeld `0.3.1`.
+   vul de versie in, bijvoorbeeld `0.3.2`.
 4. Controleer de samenvatting. De workflow publiceert na de backend-,
    container- en browsertests en verifieert dat de versietag en `latest`
    dezelfde digest hebben en Linux amd64 en arm64 aanbieden.

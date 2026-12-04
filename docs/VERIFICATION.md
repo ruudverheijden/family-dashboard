@@ -1093,3 +1093,96 @@ voorbehouden aan het voltooien van de volledige routine.
   geslaagd met 124 tests per browser. Na de overstap naar Node.js 24 zijn de
   backend- en containerjobs op `932b0ef` geslaagd. De Chromium-job van run
   43088318352 gaf 124 geslaagde tests en uploadde het Playwright-artefact.
+
+## Android-touchscreen als prestatiedoel — 4 december 2026
+
+- Documentcontrole: de actuele fabrikantpagina van de iiyama TW2223AS-B3P
+  geraadpleegd en het referentieprofiel met bronlink opgenomen in requirements.
+  UI-13 en PERF-01–PERF-04 zijn P0-eisen met open acceptatiestatus;
+  `TESTING.md` beschrijft de fysieke meetprocedure.
+- Automatisch: `git diff --check` geslaagd voor de documentatiewijzigingen.
+- Alleen documentatie gewijzigd; geen backend- of browsertests uitgevoerd.
+  De gemelde traagheid is niet gereproduceerd of opgelost. De werkelijke
+  hardware-/softwareversie van het gebruikersscherm, reactietijden, framerates
+  en 72-uursstabiliteit zijn niet gemeten.
+
+### Fullscreen en keuze browser/app — 4 december 2026
+
+- Documentcontrole: iiyama-handleiding voor kiosk-URL-weergave, Fully Kiosk-
+  documentatie over Android WebView en Google-documentatie over PWA-installatie
+  geraadpleegd. UI-14 legt fullscreen vast; browser/app blijft een open keuze.
+- Broncodecontrole: geen webappmanifest of `requestFullscreen`-implementatie
+  gevonden onder `app/`. Een installeerbare fullscreen-PWA is niet gerealiseerd.
+- Geen fysieke fullscreencontrole of vergelijking tussen Chrome, iiyama-kiosk
+  en Fully Kiosk uitgevoerd. Er is geen prestatiewinst aangetoond.
+
+### Camerabeweging en HA-schermactivering — 4 december 2026
+
+- Documentcontrole: officiële HA Fully Kiosk-integratie en Fully-documentatie
+  over detectie, externe camera's en schermactivering geraadpleegd. De
+  fabrikantpagina vermeldt geen ingebouwde camera. UI-15 en HA-08 toegevoegd;
+  Fully Kiosk PLUS aanbevolen, appkeuze blijft open.
+- Geen apparaat, camera, HA-integratie of deurbelautomatisering geconfigureerd
+  of getest; prestaties met detectie en activering vanuit slaap zijn onbevestigd.
+
+### Lokale meting van de weekagenda — 4 december 2026
+
+Een geïsoleerde proef in desktop-Chromium met 100 fictieve afspraken gaf een
+mediane HTML-opbouwtijd van 72,5 ms. Bij hergebruik van zes datumformatters
+was dat 3,1 ms met identieke HTML. Zie het [verbeterplan](FRONTEND_PERFORMANCE.md)
+voor de omstandigheden, beperkingen en fysieke vervolgmetingen. Android,
+tiklatentie, framerate en duurstabiliteit zijn hiermee nog niet gemeten.
+
+## Eerste frontendoptimalisaties — 4 december 2026
+
+- De drie nieuwe Chromium-regressies faalden vóór de wijziging op formatteraantal
+  en het vervangen van iframe/foto. Na de wijziging slagen deze controles,
+  inclusief vervanging bij een gewijzigde HA-bestemming en het verwijderen van
+  een ingetrokken fotolijst. Testgegevens en servers zijn geïsoleerd.
+- Backendtests geven 130 geslaagd en 4 overgeslagen optionele containercontroles.
+  Ruff lint/opmaak, CSS-opmaak, Prettier, JavaScript-syntax, modulecontrole
+  (24 modules, geen cycli) en `git diff --check` slagen.
+- Gerichte Chromium/WebKit-run voor formatter-/integratiebehoud, foto's, klok,
+  dagovergang en routines geeft 69 geslaagd en één geometriefout op de mobiele
+  dagagenda (routinehoogte tijdelijk 0). De gerichte herhaling van dat geval
+  en de drie bijgewerkte prestatieregressies geeft 4 geslaagd. De oorzaak van
+  de eenmalige geometriefout is niet vastgesteld.
+- De desktopproef met 100 afspraken geeft na wijziging 2,1 ms mediane HTML-opbouw,
+  tegenover 72,5 ms vóór wijziging. Geen fysieke Android-/camera-/fullscreen-
+  acceptatie, deurbeltest of 72-uursduurtest uitgevoerd.
+- Uitgebreidere definitieve browserrun voor `test_frontend_performance.py`,
+  `test_games.py` en `test_dashboard.py` geeft **188 geslaagd** in Chromium en
+  WebKit (319 seconden). Dit omvat navigatie, spellen, timezonefilters,
+  gebruikersinvoer, synchronisatie/conflicten en de nieuwe integratieregressies.
+
+## Herbeoordeling van frontend en state-opvraag — 4 december 2026
+
+- Desktop-Chromium op de gewijzigde werkboom met 100 zichtbare afspraken gaf
+  5,8 ms mediane render inclusief synchrone layout. Met 900 extra afspraken
+  buiten beeld was dit 16,7 ms bij hetzelfde aantal DOM-elementen.
+- De weekopvraag op tijdelijke SQLite-data gaf circa 179 ms bij het huidige
+  schema en circa 6,2 ms met twee extra historie-/puntenindexen. Het queryplan
+  gebruikte beide indexen en de volledige antwoorden waren gelijk.
+- In Chromium bleef na opnieuw kiezen van de actieve Immich-tab de eerste van
+  twee testfoto's staan na het verstrijken van het ingestelde dia-interval.
+- [Meetopzet en vervolgplan](FRONTEND_PERFORMANCE.md). Deze ronde bestond uit
+  analyse en geïsoleerde proeven. Fysieke Android-acceptatie blijft open.
+
+## Tweede prestatieronde — 4 december 2026
+
+- Backendtests geven 131 geslaagd en 4 overgeslagen optionele containerchecks.
+  Ruff lint/opmaak, CSS-opmaak, Prettier, JavaScript-syntax en modulecontrole
+  slagen. De indexregressie bevestigt behoud van historie, idempotente upgrade
+  van bestaande opslag en gebruik van de indexen in de queryplannen.
+- Browserrun voor de nieuwe prestatieregressies, foto's, routines en dagovergang
+  gaf 57 geslaagd en één mobiele geometriefout. De geometrie werd via een
+  elementhandle gemeten die door polling losgemaakt kon worden. De test
+  selecteert en meet nu in één browsertaak. Aanvullende Chromium/WebKit-tests
+  voor beloningen, kindmodus, conceptinvoer en synchronisatie geven 12 geslaagd.
+- De vijf prestatieregressies slaagden ook in een afzonderlijke WebKit-run.
+- Desktopmeting met 1.000 afspraken geeft 6,8 ms voor render inclusief layout
+  tegenover 16,7 ms vóór deze ronde. Tijdelijke SQLite-weekopvraag met de
+  geïmplementeerde indexen geeft circa 7,8 ms. De fysieke apparaatacceptatie,
+  camera-/HA-bediening en duurtest blijven open.
+- Na de testcorrectie slaagt de volledige routine-agendarun in Chromium en
+  WebKit met 32 controles, inclusief de eerder falende mobiele geometrie.
