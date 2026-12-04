@@ -1186,3 +1186,23 @@ tiklatentie, framerate en duurstabiliteit zijn hiermee nog niet gemeten.
   camera-/HA-bediening en duurtest blijven open.
 - Na de testcorrectie slaagt de volledige routine-agendarun in Chromium en
   WebKit met 32 controles, inclusief de eerder falende mobiele geometrie.
+
+## Docker Hub-release 0.3.2 — 4 december 2026
+
+Releasecommit `14c6e49ff78ef9bc8ce18a684ae1ba49fb5a66b2` is gecontroleerd in
+[workflow 47324683538](https://github.com/ruudverheijden/family-dashboard/actions/runs/47324683538).
+Backendchecks slagen met 131 tests en 4 overgeslagen optionele controles.
+Chromium, Firefox en WebKit slagen elk met 129 tests. De containerjob slaagt,
+inclusief de drie expliciete containerregressies en Compose-healthcheck.
+
+De numerieke tag `ruudv/family-dashboard:0.3.2` is gepubliceerd en rechtstreeks
+in Docker Hub geverifieerd voor Linux amd64 en arm64 met digest
+`sha256:55bab5c0861555765ddbceb2c8d502b6e45172b33619c4a69a6808c379774221`.
+De publicatiejob faalde daarna bij het vervangen van `latest`, omdat Docker Hub
+voor die bestaande tag immutability afdwingt. De verificatiestap voor beide tags
+is daardoor overgeslagen. Rechtstreekse registrycontrole bevestigt dat `latest`
+nog digest `sha256:d7cac0393ebaea1d9922ebc47885e7bacfd8639ebd3272baa71e432f90a94442`
+heeft. Gebruik de expliciete tag `0.3.2` voor deze release. Het repositorybeleid
+moet bijwerken van `latest` toestaan om die tag naar deze versie te verplaatsen.
+De bestaande versietag opnieuw publiceren is hiervoor niet nodig. De installatie
+van de gebruiker is niet bijgewerkt of fysiek getest.

@@ -163,6 +163,13 @@ De broncode is beschikbaar; de licentie beperkt commercieel gebruik en is geen
 OSI-open-sourcelicentie. Componenten van derden behouden hun eigen licenties.
 
 
+## Publicatiestatus 0.3.2
+
+Versie 0.3.2 is beschikbaar voor amd64 en arm64. Docker Hub blokkeert momenteel
+het bijwerken van de bestaande tag `latest` door immutability. Gebruik
+`DASHBOARD_IMAGE=ruudv/family-dashboard:0.3.2` om deze versie te installeren.
+Zie `VERIFICATION.md` voor de geteste commit, workflow en registrydigest.
+
 ## Publiceren vanuit GitHub Actions
 
 1. Stel in GitHub onder **Settings → Secrets and variables → Actions** het
