@@ -89,7 +89,7 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     expect(tree.locator(".christmas-ornament-new")).to_have_count(0)
     page.get_by_role("button", name="Voltooi Aankleden voor Alex").click()
     expect(tree.locator(".christmas-tree-star")).to_be_visible()
-    page.get_by_role("button", name="Verder", exact=True).click()
+    page.get_by_role("button", name="Viering sluiten", exact=True).click()
     expect(page.get_by_role("button", name="Afgerond Poetsen voor Alex")).to_be_disabled()
     page.get_by_role("button", name="Kindmodus sluiten").click()
     section(page, "Routines")
