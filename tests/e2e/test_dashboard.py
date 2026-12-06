@@ -463,6 +463,8 @@ def test_admin_tabs_preserve_unsaved_settings(dashboard):
 
 def test_branding_can_be_customized_from_admin(dashboard):
     p = dashboard
+    p.add_init_script("localStorage.setItem('samen-screen', JSON.stringify({christmas:'off'}))")
+    p.reload()
     login(p)
     p.get_by_label("Titel", exact=True).fill("Familie Jansen")
     p.get_by_label("Subtitel", exact=True).fill("Samen thuis")
