@@ -1,5 +1,6 @@
 """Application composition. Explicit configurations never read .env."""
 
+import logging
 from contextlib import asynccontextmanager
 from hashlib import sha256
 from pathlib import Path
@@ -14,6 +15,7 @@ from .errors import DomainError
 from .routes import router
 from .runtime import Runtime
 from .security import MAX_REQUEST_BODY_BYTES, RequestBodyLimitMiddleware, security
+from .version import VERSION
 
 STATIC = Path(__file__).parent / "static"
 
@@ -26,6 +28,7 @@ def create_app(config: AppConfig | None = None):
         app.state.runtime = rt
         rt.database.init()
         tasks = scheduler.start(rt) if resolved.background_enabled else []
+        logging.getLogger("uvicorn.error").info("Samen gezinsdashboard versie %s gestart", VERSION)
         try:
             yield
         finally:
@@ -57,6 +60,7 @@ def create_app(config: AppConfig | None = None):
     index_html = (
         (STATIC / "index.html")
         .read_text(encoding="utf-8")
+        .replace("<!--APP_VERSION-->", VERSION)
         .replace('"/static/app.js"', f'"{frontend_path}/app.js"')
         .replace('"/static/style.css"', f'"{frontend_path}/style.css"')
     )

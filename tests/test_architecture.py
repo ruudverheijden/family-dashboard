@@ -330,3 +330,15 @@ def test_default_entrypoint_resolves_environment_at_startup_only(tmp_path, monke
         assert calls == [True]
         assert client.get("/api/health").json()["status"] == "ok"
         assert (configuration.data_dir / "family.db").exists()
+
+
+def test_release_version_matches_startup_log_and_served_page(tmp_path, caplog):
+    from app.version import VERSION
+
+    cfg = AppConfig(tmp_path / "data", tmp_path / "cache", "fictional", background_enabled=False)
+    with caplog.at_level("INFO", logger="uvicorn.error"):
+        with TestClient(create_app(cfg)) as client:
+            assert client.get("/api/health").json()["version"] == VERSION
+            assert f'name="app-version" content="{VERSION}"' in client.get("/").text
+    assert f"Samen gezinsdashboard versie {VERSION} gestart" in caplog.text
+    assert "fictional" not in caplog.text

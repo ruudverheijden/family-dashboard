@@ -105,29 +105,16 @@ def test_three_day_agenda_shows_today_and_next_two_days(dashboard):
 def test_navigation_responsive_UI01_09(dashboard, size):
     p = dashboard
     p.set_viewport_size(dict(zip(("width", "height"), size)))
+    nav = p.locator(".dashboard-nav")
+    expect(nav).to_have_css("position", "fixed")
+    bounds = nav.bounding_box()
+    assert bounds["y"] + bounds["height"] == pytest.approx(size[1], abs=1)
     if size[0] >= 761:
-        navigation = p.locator(".header-navigation").bounding_box()
-        assert navigation["x"] + navigation["width"] / 2 == pytest.approx(size[0] / 2, abs=1)
         logo = p.locator(".brandmark").bounding_box()
         clock = p.locator("#analog-clock").bounding_box()
         assert clock["height"] == pytest.approx(logo["height"], abs=1)
-        assert (
-            p.locator("#clock-toggle").evaluate("element => getComputedStyle(element).marginRight")
-            == "0px"
-        )
     else:
-        header = p.locator(".topbar").bounding_box()
-        nav = p.locator(".main-tabs")
-        nav_box = nav.bounding_box()
-        gear = p.locator("#admin")
-        assert nav.evaluate("(element) => getComputedStyle(element).position") == "static"
-        assert nav_box["y"] >= header["y"]
-        assert nav_box["y"] + nav_box["height"] <= header["y"] + header["height"]
         expect(p.locator(".brand")).to_be_hidden()
-        expect(gear).to_be_visible()
-        assert (
-            gear.bounding_box()["x"] + gear.bounding_box()["width"] <= header["x"] + header["width"]
-        )
     admin_button = p.locator("#admin").bounding_box()
     admin_icon = p.locator("#admin svg").bounding_box()
     assert admin_icon["x"] + admin_icon["width"] / 2 == pytest.approx(
@@ -152,22 +139,13 @@ def test_navigation_responsive_UI01_09(dashboard, size):
         assert p.locator(".calendar-time-scroll").evaluate(
             "(timeline) => timeline.scrollWidth === timeline.clientWidth"
         )
-    for tab in ["Spelletjes", "Home Assistant", "Immich", "Boodschappen", "Kalender"]:
-        p.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
-            "button", name=tab, exact=True
-        ).click()
-        clock_button = p.locator("#clock-toggle")
-        clock_bounds = clock_button.bounding_box() if clock_button.is_visible() else None
-        for button in p.locator(".main-tabs button:visible").all():
-            expect(button).to_be_in_viewport()
-            if clock_bounds:
-                bounds = button.bounding_box()
-                assert (
-                    bounds["x"] + bounds["width"] <= clock_bounds["x"]
-                    or clock_bounds["x"] + clock_bounds["width"] <= bounds["x"]
-                    or bounds["y"] + bounds["height"] <= clock_bounds["y"]
-                    or clock_bounds["y"] + clock_bounds["height"] <= bounds["y"]
-                ), (tab, button.get_attribute("aria-label"), bounds, clock_bounds)
+    for tab in ["Spelletjes", "Kalender"]:
+        nav.get_by_role("button", name=tab, exact=True).click()
+        expect(p.get_by_role("tab", name="Immich")).to_be_visible()
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), tab
+    for tab in ["Home Assistant", "Immich"]:
+        p.get_by_role("tab", name=tab, exact=True).click()
+        expect(nav).to_be_in_viewport()
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), tab
     expect(p.locator(".date-nav h2")).to_have_text(title)
     expect(p.locator(".day-heading").first).to_contain_text("ma")
@@ -180,8 +158,13 @@ def test_navigation_responsive_UI01_09(dashboard, size):
 def test_shared_planner_date_and_groceries_top_level(dashboard):
     p = dashboard
     nav = p.get_by_role("navigation", name="Hoofdnavigatie")
-    nav.get_by_role("button", name="Boodschappen", exact=True).click()
-    expect(nav.get_by_role("button", name="Boodschappen", exact=True)).to_have_class("active")
+    nav.get_by_role("button", name="Spelletjes", exact=True).click()
+    groceries = nav.get_by_role("button", name="Boodschappen", exact=True)
+    expect(groceries).to_be_in_viewport()
+    groceries.click()
+    expect(groceries).to_have_attribute("aria-current", "page")
+    expect(p.get_by_role("region", name="Boodschappen")).to_be_visible()
+    expect(p.get_by_role("tab", name="Immich")).to_have_attribute("aria-selected", "true")
     expect(p.locator(".planner-datebar")).to_have_count(0)
     expect(p.locator(".family-filter")).to_have_count(0)
 
@@ -200,7 +183,7 @@ def test_shared_planner_date_and_groceries_top_level(dashboard):
         expect(p.locator(".date-nav h2")).to_have_text(selected_date)
         expect(p.locator(".planner-datebar")).to_have_count(1)
 
-    nav.get_by_role("button", name="Boodschappen", exact=True).click()
+    section(p, "Boodschappen")
     expect(p.locator(".planner-datebar")).to_have_count(0)
     section(p, "Taken")
     expect(p.locator(".date-nav h2")).to_have_text(selected_date)
@@ -290,7 +273,8 @@ def test_analog_clock_and_next_agenda_item_IM13(dashboard, size):
     }""")
     clock_box = clock.bounding_box()
     date_box = p.locator("#calendar-date").bounding_box()
-    assert 0 <= date_box["x"] - clock_box["x"] - clock_box["width"] <= 24
+    before_date = p.locator("#weather-toggle").bounding_box() or clock_box
+    assert 0 <= date_box["x"] - before_date["x"] - before_date["width"] <= 24
     logo_height = p.locator(".brandmark").evaluate("""element => {
       const style = getComputedStyle(element);
       return element.getBoundingClientRect().height ||
@@ -328,32 +312,16 @@ def test_iphone13_touch_navigation_and_settings(browser, playwright, server, dev
             expect(p.locator("#calendar-date")).to_be_hidden()
         else:
             expect(p.locator("#calendar-date")).to_be_visible()
-        if p.viewport_size["width"] <= 760:
-            header = p.locator(".topbar").bounding_box()
-            nav = p.locator(".main-tabs")
-            nav_box = nav.bounding_box()
-            assert nav.evaluate("(element) => getComputedStyle(element).position") == "static"
-            assert nav_box["y"] >= header["y"]
-            assert nav_box["y"] + nav_box["height"] <= header["y"] + header["height"]
-            expect(p.locator(".brand")).to_be_hidden()
-            expect(p.locator("#admin")).to_be_visible()
-        for name in ["Spelletjes", "Home Assistant", "Immich", "Boodschappen", "Kalender"]:
-            button = p.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
-                "button", name=name, exact=True
-            )
+        nav = p.get_by_role("navigation", name="Hoofdnavigatie")
+        for name in ["Spelletjes", "Boodschappen", "Kalender"]:
+            button = nav.get_by_role("button", name=name, exact=True)
             button.tap()
             expect(button).to_be_in_viewport()
-            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        for name in ["Taken", "Routines", "Boodschappen", "Beloningen", "Agenda"]:
-            section(p, name)
-            if name == "Boodschappen":
-                p.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
-                    "button", name=name, exact=True
-                ).tap()
-            else:
-                p.get_by_role("navigation", name="Gezinsplanner").get_by_role(
-                    "button", name=name
-                ).tap()
+        for name in ["Home Assistant", "Immich"]:
+            p.get_by_role("tab", name=name, exact=True).tap()
+            expect(nav).to_be_in_viewport()
+        for name in ["Taken", "Routines", "Beloningen", "Agenda"]:
+            p.get_by_role("navigation", name="Gezinsplanner").get_by_role("button", name=name).tap()
             assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         open_device_settings(p)
         expect(p.get_by_label("Na inactiviteit")).to_be_visible()
@@ -615,7 +583,7 @@ def test_draft_navigation_and_escape_UI10(dashboard):
     section(p, "Boodschappen")
     p.get_by_role("textbox", name="Boodschap", exact=True).fill("Niet kwijt")
     p.once("dialog", lambda d: d.dismiss())
-    p.get_by_role("button", name="Immich", exact=True).click()
+    p.get_by_role("button", name="Spelletjes", exact=True).click()
     expect(p.get_by_role("textbox", name="Boodschap", exact=True)).to_have_value("Niet kwijt")
     p.get_by_role("button", name="Met details").click()
     p.get_by_label("Notitie").fill("Concept")
@@ -1249,7 +1217,7 @@ def test_ha_custom_dashboard_is_embedded_without_entity_api(dashboard):
     p.get_by_role("button", name="Instellingen opslaan").click()
     expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
     p.get_by_role("button", name="Sluiten", exact=True).click()
-    p.get_by_role("button", name="Home Assistant", exact=True).click()
+    p.get_by_role("tab", name="Home Assistant", exact=True).click()
     frame = p.locator("#ha-dashboard")
     expect(frame).to_be_visible()
     expect(frame).to_have_attribute(
@@ -1281,7 +1249,7 @@ def photos(p):
     expect(p.locator("#calendar-date")).to_be_visible()
 
 
-@pytest.mark.parametrize("size", [(390, 664), (750, 342), (1440, 1000)])
+@pytest.mark.parametrize("size", [(390, 664), (750, 342), (1080, 1920), (1440, 1000)])
 def test_integrations_fill_screen_below_topbar(dashboard, size):
     p = dashboard
     p.set_viewport_size(dict(zip(("width", "height"), size)))
@@ -1295,19 +1263,24 @@ def test_integrations_fill_screen_below_topbar(dashboard, size):
         route.fulfill(response=response, json=body)
 
     p.route("**/api/state*", state)
+    p.route("http://home-assistant.example.test:8123/**", lambda route: route.fulfill(body="HA"))
+    p.route(
+        "**/api/photos/*",
+        lambda route: route.fulfill(
+            content_type="image/svg+xml",
+            body='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"/>',
+        ),
+    )
     p.reload()
-    p.get_by_role("button", name="Home Assistant", exact=True).click()
+    p.get_by_role("tab", name="Home Assistant", exact=True).click()
+    p.get_by_role("button", name="Vergroten").click()
     frame = p.locator("#ha-dashboard")
-    if size[0] > 480:
-        expect(p.locator("#calendar-date")).to_be_in_viewport()
-    else:
-        expect(p.locator("#calendar-date")).to_be_hidden()
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(frame).to_have_attribute(
         "src", "http://home-assistant.example.test:8123/dashboard-family/overview"
     )
-    expect(p.locator(".welcome")).to_have_count(0)
-    expect(p.locator("footer")).to_have_css("display", "none")
+    expect(p.locator(".dashboard-nav")).to_be_hidden()
+    expect(p.locator(".topbar")).to_be_in_viewport()
 
     header = p.locator(".topbar").bounding_box()
     frame_box = frame.bounding_box()
@@ -1315,33 +1288,53 @@ def test_integrations_fill_screen_below_topbar(dashboard, size):
     assert frame_box["y"] == pytest.approx(header["y"] + header["height"], abs=1)
     assert frame_box["width"] == pytest.approx(size[0], abs=1)
     assert frame_box["y"] + frame_box["height"] == pytest.approx(size[1], abs=1)
+    assert (
+        p.evaluate("document.elementFromPoint(innerWidth / 2, innerHeight - 2).id")
+        == "ha-dashboard"
+    )
 
-    if size[0] <= 760:
-        nav = p.locator(".main-tabs")
-        assert nav.evaluate("(element) => getComputedStyle(element).position") == "static"
-        nav_box = nav.bounding_box()
-        assert nav_box["y"] >= header["y"]
-        assert nav_box["y"] + nav_box["height"] <= header["y"] + header["height"]
-        expect(p.locator(".brand")).to_be_hidden()
-        expect(p.locator("#admin")).to_be_visible()
-
-    p.get_by_role("button", name="Immich", exact=True).click()
-    if size[0] > 480:
-        expect(p.locator("#calendar-date")).to_be_in_viewport()
-    else:
-        expect(p.locator("#calendar-date")).to_be_hidden()
-    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    p.keyboard.press("Escape")
+    expect(p.locator(".dashboard-nav")).to_be_visible()
+    p.get_by_role("tab", name="Immich", exact=True).click()
+    p.get_by_role("button", name="Vergroten").click()
     stage_box = p.locator(".photo-stage").bounding_box()
     assert stage_box["x"] == 0
     assert stage_box["y"] == pytest.approx(header["y"] + header["height"], abs=1)
     assert stage_box["width"] == pytest.approx(size[0], abs=1)
     assert stage_box["y"] + stage_box["height"] == pytest.approx(size[1], abs=1)
+    assert p.evaluate(
+        "Boolean(document.elementFromPoint(innerWidth / 2, innerHeight - 2).closest('.photo-stage'))"
+    )
+
+
+@pytest.mark.parametrize("tab", ["Home Assistant", "Immich"])
+def test_unconfigured_integrations_expand_the_empty_state(dashboard, tab):
+    p = dashboard
+    p.set_viewport_size({"width": 390, "height": 664})
+    p.get_by_role("tab", name=tab, exact=True).click()
+    p.get_by_role("button", name="Vergroten").click()
+    p.set_viewport_size({"width": 750, "height": 342})
+    p.wait_for_function(
+        """() => {
+            const header = document.querySelector('.topbar').getBoundingClientRect();
+            const media = document.querySelector('#wall-media').getBoundingClientRect();
+            return Math.abs(media.top - header.bottom) < 1;
+        }"""
+    )
+    empty = p.get_by_role("tabpanel", name=tab, include_hidden=True).locator(".empty")
+    expect(empty).to_be_visible()
+    header = p.locator(".topbar").bounding_box()
+    box = empty.bounding_box()
+    assert box["y"] == pytest.approx(header["y"] + header["height"], abs=1)
+    assert box["y"] + box["height"] == pytest.approx(342, abs=1)
+    p.get_by_role("button", name="Sluiten", exact=True).click()
+    expect(p.get_by_role("button", name="Boodschappen", exact=True)).to_be_in_viewport()
 
 
 def test_slideshow_controls_failure_IM02_06_10_12(dashboard):
     p = dashboard
     photos(p)
-    p.get_by_role("button", name="Immich", exact=True).click()
+    p.get_by_role("tab", name="Immich", exact=True).click()
     expect(p.locator("#photo")).to_have_attribute("data-asset-id", "one")
     expect(p.locator("#photo")).to_have_css("object-fit", "contain")
     p.get_by_role("button", name="Volgende foto").click()
@@ -1352,10 +1345,10 @@ def test_slideshow_controls_failure_IM02_06_10_12(dashboard):
     p.clock.fast_forward(31000)
     expect(p.locator("#photo")).to_have_attribute("data-asset-id", "one")
     p.locator("#photo").click()
-    expect(p.locator("[data-tab=photos]")).to_have_class("active")
+    expect(p.get_by_role("tab", name="Immich")).to_have_attribute("aria-selected", "true")
     p.route("**/api/photos/*", lambda r: r.fulfill(status=404))
     p.reload()
-    p.get_by_role("button", name="Immich", exact=True).click()
+    p.get_by_role("tab", name="Immich", exact=True).click()
     expect(
         p.get_by_text("De foto’s zijn momenteel niet beschikbaar. Probeer het later opnieuw.")
     ).to_be_visible()
@@ -1379,6 +1372,7 @@ def test_idle_guards_IM09_11(dashboard, guard):
     p.get_by_role("button", name="Opslaan op dit scherm").click()
     expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
     p.get_by_role("button", name="Sluiten", exact=True).click()
+    p.get_by_role("tab", name="Home Assistant").click()
     if guard == "draft":
         section(p, "Boodschappen")
         p.get_by_role("textbox", name="Boodschap", exact=True).fill("Concept")
@@ -1388,8 +1382,11 @@ def test_idle_guards_IM09_11(dashboard, guard):
         section(p, "Routines")
     p.clock.install()
     p.clock.fast_forward(61000)
-    expected_tab = "photos" if guard == "none" else "groceries" if guard == "draft" else "calendar"
-    expect(p.locator(f"[data-tab={expected_tab}]")).to_have_class("active")
+    expect(p.get_by_role("tab", name="Immich", include_hidden=True)).to_have_attribute(
+        "aria-selected", "true" if guard == "none" else "false"
+    )
+    active_tab = "groceries" if guard == "draft" else "calendar"
+    expect(p.locator(f".dashboard-nav [data-tab={active_tab}]")).to_have_class("active")
 
 
 def test_preferences_local_SYS08(dashboard, browser, server):
@@ -1793,12 +1790,6 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     section(p, "Agenda")
     expect(p.locator(".child-profile-switcher .child-profile-button")).to_have_count(2)
     expect(p.locator(".child-profile-switcher")).to_be_visible()
-    gap = p.evaluate("""() => {
-      const profiles = document.querySelector('#child-profile-switcher').getBoundingClientRect();
-      const tabs = document.querySelector('.main-tabs').getBoundingClientRect();
-      return tabs.left - profiles.right;
-    }""")
-    assert 0 <= gap <= 8
     p.get_by_role("button", name="Kindmodus voor Alex", exact=True).click()
     expect(p.get_by_role("heading", name="Hoi Alex!")).to_be_visible()
     expect(p.locator(".main-tabs")).to_be_visible()
@@ -1812,7 +1803,8 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     )
 
     expect(p.get_by_role("heading", name="Hoi Alex!")).to_be_visible()
-    expect(p.get_by_role("button", name="Naar ouderweergave")).to_have_count(0)
+    expect(p.get_by_role("button", name="Kindmodus sluiten")).to_be_visible()
+    expect(p.locator("#wall-media")).to_be_hidden()
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     for card in p.locator(".child-welcome, .child-task, .child-routine-card, .child-rewards").all():
         bounds = card.bounding_box()
@@ -1856,22 +1848,23 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     assert p.evaluate("window.supersonicSoundStarts") == 0
     task = p.locator(".child-task").filter(has_text="Speelgoed opruimen")
     expect(task).to_contain_text("Klaar!")
-    expect(task.get_by_role("button", name="Heropen Speelgoed opruimen")).to_have_attribute(
-        "aria-pressed", "true"
-    )
+    completed_task = task.get_by_role("button", name="Afgerond Speelgoed opruimen")
+    expect(completed_task).to_have_attribute("aria-pressed", "true")
+    expect(completed_task).to_be_disabled()
     completion_sound_starts = p.evaluate("window.completionSoundStarts")
-    task.get_by_role("button", name="Heropen Speelgoed opruimen").click()
-    expect(task.get_by_role("button", name="Voltooi Speelgoed opruimen")).to_be_visible()
+    completed_task.evaluate("button => button.onclick()")
+    expect(completed_task).to_be_disabled()
     assert p.evaluate("window.completionSoundStarts") == completion_sound_starts
-    task.get_by_role("button", name="Voltooi Speelgoed opruimen").click()
-    expect(task.get_by_role("button", name="Heropen Speelgoed opruimen")).to_be_visible()
-    assert p.evaluate("window.completionSoundStarts") >= completion_sound_starts + 3
     expect(p.get_by_role("button", name="Vraag aan")).to_be_enabled()
 
     expect(p.locator(".confetti-burst")).to_have_count(0)
     p.get_by_role("button", name="Voltooi Boekje lezen voor Alex").click()
     expect(p.get_by_text("1 van 2 klaar")).to_be_visible()
-    assert p.evaluate("window.completionSoundStarts") >= completion_sound_starts + 6
+    completed_step = p.get_by_role("button", name="Afgerond Boekje lezen voor Alex")
+    expect(completed_step).to_be_disabled()
+    completed_step.evaluate("button => button.onclick()")
+    expect(completed_step).to_have_attribute("aria-pressed", "true")
+    assert p.evaluate("window.completionSoundStarts") >= completion_sound_starts + 3
     assert p.evaluate("window.supersonicSoundStarts") == 0
     expect(p.locator(".confetti-burst .confetti-piece")).to_have_count(28)
     expect(p.locator(".routine-celebration")).to_have_count(0)
@@ -1888,9 +1881,7 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
         "Je aanvraag wacht op een volwassene."
     )
 
-    p.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
-        "button", name="Kalender", exact=True
-    ).click()
+    p.get_by_role("button", name="Kindmodus sluiten").click()
     expect(p.locator(".subnav")).to_be_visible()
     expect(p.locator(".family-filter")).to_be_visible()
     expect(p.locator("[data-member][aria-pressed='true']")).to_contain_text("Alex")

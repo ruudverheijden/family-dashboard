@@ -1,5 +1,7 @@
+import { updateChristmas } from './christmas.js';
+import { bindSavingsCard } from './savings.js';
 import { gamesView, bindGames } from './games/index.js';
-import { state } from './state.js';
+import { isAgendaOpen, state } from './state.js';
 import { $, avatar, esc, fmt, parseDay, personName, plusDay, today, uuid } from './helpers.js';
 import { api, mutate } from './api.js';
 import {
@@ -10,9 +12,8 @@ import {
   syncAgendaColumnWidths,
   updateHeaderDate
 } from './calendar.js';
-import { homeView } from './home.js';
 import { groceriesView } from './groceries.js';
-import { stopPhotos, photosView, showPhoto } from './photos.js';
+import { renderWall } from './wall.js';
 import { icon } from './icons.js';
 import { childModeView, navigateChildRoutine, resetChildRoutineSelection } from './child-mode.js';
 import { requestReward } from './rewards.js';
@@ -28,13 +29,20 @@ import {
 } from './celebrations.js';
 
 const taskHideTimers = new Map();
+const dashboardViews = {
+  calendar: ['Kalender', calendarShell],
+  games: ['Spelletjes', gamesView],
+  groceries: ['Boodschappen', groceriesView],
+  'child-dashboard': ['Mijn dag', childModeView]
+};
 let lastToday = '';
 let openedRoutine = null;
 let routinePanelHTML = '';
 let refreshQueued = false;
 let queuedRefreshWaiters = [];
-let integrationContent = '';
-let integrationKey = '';
+let dashboardMarkup = '';
+let profileMarkup = '';
+let parentScroll;
 
 function delayCompletedTaskHide(runId) {
   clearTimeout(taskHideTimers.get(runId));
@@ -63,7 +71,7 @@ export function applyTheme() {
 function stateQuery() {
   const params = new URLSearchParams();
   if (state.day) params.set('day', state.day);
-  if (state.tab === 'calendar' && state.sub === 'agenda' && state.view !== 'day')
+  if (isAgendaOpen() && state.view !== 'day')
     params.set('period', state.view === 'week' ? 'week' : 'three-day');
   return params.toString();
 }
@@ -95,11 +103,9 @@ export async function refresh(force = false) {
     renderRoutinePanel();
     if (serialized !== state.lastJSON || force || state.pendingRefresh) {
       state.lastJSON = serialized;
-      if (
-        !$('#dialog').open &&
-        !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
-      )
-        render();
+      const active = document.activeElement;
+      const editing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(active?.tagName);
+      if (!$('#dialog').open && !editing) render();
       else state.pendingRefresh = true;
     }
   } catch (e) {
@@ -117,7 +123,7 @@ export async function refresh(force = false) {
     } else {
       $('#connection').classList.add('hidden');
       if (!$('#retry-load')) {
-        $('#app').innerHTML =
+        $('#dashboard-content').innerHTML =
           `<section class="load-error" role="alert"><h2>Het dashboard kon niet worden geladen</h2><p id="load-error-message"></p><button id="retry-load" class="primary">Opnieuw proberen</button></section>`;
         $('#retry-load').onclick = () => refresh(true);
       }
@@ -147,54 +153,32 @@ export function render() {
     if (active) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
-  document.body.classList.toggle(
-    'integration-view',
-    state.tab === 'home' || state.tab === 'photos'
-  );
   document.body.classList.toggle('child-mode', state.childMode);
-  $('#child-dashboard-tab').classList.toggle('hidden', !state.childMode);
-  $('#child-profile-switcher').innerHTML = state.data.members
+  $('#child-dashboard-tab').hidden = !state.childMode;
+  $('#child-mode-close').hidden = !state.childMode;
+  const profiles = state.data.members
     .filter((member) => (member.role || 'child') === 'child')
     .map(
       (member) =>
         `<button type="button" class="child-profile-button" data-child-mode="enter" data-child-profile="${esc(member.id)}" aria-label="Kindmodus voor ${esc(member.name)}" title="${esc(member.name)}">${avatar(member)}</button>`
     )
     .join('');
+  if (profiles !== profileMarkup) {
+    $('#child-profile-switcher').innerHTML = profiles;
+    profileMarkup = profiles;
+  }
   updateHeaderDate();
   updateBrand();
-  const content =
-    state.tab === 'child-dashboard'
-      ? childModeView()
-      : state.tab === 'calendar'
-        ? calendarShell()
-        : state.tab === 'games'
-          ? gamesView()
-          : state.tab === 'home'
-            ? homeView()
-            : state.tab === 'groceries'
-              ? groceriesView()
-              : photosView();
-  const key =
-    state.tab === 'photos'
-      ? JSON.stringify([state.data.photos, state.screen, state.data.config.slide_seconds])
-      : state.tab;
-  const preserveIntegration =
-    ['home', 'photos'].includes(state.tab) &&
-    Boolean(state.tab === 'home' ? $('#ha-dashboard') : $('#photo')) &&
-    content === integrationContent &&
-    key === integrationKey;
-  if (!preserveIntegration) $('#app').innerHTML = content;
-  integrationContent = content;
-  integrationKey = key;
-  renderCalendarStatus();
-  const plannerNav = $('.subnav');
-  if (plannerNav) {
-    const rewardsTab = document.createElement('button');
-    rewardsTab.dataset.sub = 'rewards';
-    rewardsTab.className = state.sub === 'rewards' ? 'active' : '';
-    rewardsTab.innerHTML = `${icon('gift')}Beloningen`;
-    plannerNav.append(rewardsTab);
+  const content = $('#dashboard-content');
+  const [label, view] = dashboardViews[state.tab];
+  content.setAttribute('aria-label', label);
+  const markup = view();
+  if (markup !== dashboardMarkup) {
+    content.innerHTML = markup;
+    dashboardMarkup = markup;
   }
+  renderWall();
+  renderCalendarStatus();
   bindContent();
   const agendaScroll = $('.calendar-time-scroll');
   if (agendaScroll) {
@@ -224,12 +208,8 @@ export function render() {
     $('.brand').setAttribute('aria-label', `${title} startpagina`);
     document.title = `${title} — gezinsdashboard`;
   }
+  updateChristmas();
   syncAgendaColumnWidths();
-  if (state.tab === 'photos') {
-    if (!preserveIntegration) showPhoto();
-  } else {
-    stopPhotos();
-  }
   state.pendingRefresh = false;
 }
 export async function operation(fn, button) {
@@ -249,11 +229,12 @@ export async function operation(fn, button) {
 function bindRunControls(root = document) {
   root.querySelectorAll('[data-run]').forEach(
     (b) =>
-      (b.onclick = () =>
-        operation(async () => {
-          const r = state.data.runs.find((x) => x.id === b.dataset.run),
-            step = Number(b.dataset.step),
-            completing = !r.done.includes(step),
+      (b.onclick = () => {
+        const r = state.data.runs.find((x) => x.id === b.dataset.run);
+        const step = Number(b.dataset.step);
+        if (b.disabled || !r || (state.childMode && r.done.includes(step))) return;
+        return operation(async () => {
+          const completing = !r.done.includes(step),
             done = completing ? [...r.done, step] : r.done.filter((s) => s !== step),
             completingChildRoutine =
               completing &&
@@ -290,7 +271,8 @@ function bindRunControls(root = document) {
                 );
             } else celebrateTaskCompletion(b);
           }
-        }, b))
+        }, b);
+      })
   );
 }
 function renderRoutinePanel() {
@@ -353,6 +335,7 @@ function openRoutinePanel(button) {
   renderRoutinePanel();
 }
 export function bindContent() {
+  bindSavingsCard();
   bindGames();
   document.querySelectorAll('[data-open-routine]').forEach((button) => {
     button.onclick = () => openRoutinePanel(button);
@@ -364,21 +347,26 @@ export function bindContent() {
           (member) =>
             member.id === button.dataset.childProfile && (member.role || 'child') === 'child'
         );
-        if (!selectedChild) return;
-        if (!state.childMode)
-          state.childModeReturn = {
-            tab: state.tab,
-            sub: state.sub,
-            member: state.member,
-            day: state.day,
-            view: state.view
-          };
+        if (!selectedChild || !canLeaveDraft()) return;
+        parentScroll = { page: window.scrollY, pane: $('#dashboard-pane').scrollTop };
+        state.childModeReturn = {
+          tab: state.tab,
+          sub: state.sub,
+          member: state.member,
+          day: state.day,
+          view: state.view
+        };
+        state.quickDraft = '';
         state.childMode = true;
         state.tab = 'child-dashboard';
         state.member = selectedChild.id;
         state.day = today();
         state.view = 'day';
         resetChildRoutineSelection();
+        render();
+        $('#dashboard-pane').scrollTop = 0;
+        window.scrollTo(0, 0);
+        $('#child-dashboard-tab').focus({ preventScroll: true });
         refresh(true);
       })
   );
@@ -399,17 +387,22 @@ export function bindContent() {
         if (navigateChildRoutine(Number(button.dataset.childRoutineNav))) render();
       })
   );
-  document.querySelectorAll('[data-tab]').forEach(
-    (button) =>
-      (button.onclick = () => {
-        if (state.childMode && button.dataset.tab === 'calendar') {
-          state.childMode = false;
-          if (state.childModeReturn) Object.assign(state, state.childModeReturn);
-          state.childModeReturn = null;
-        }
-        navigate(button.dataset.tab, button.dataset.sub);
-      })
-  );
+  $('#child-mode-close').onclick = () => {
+    const childId = state.member;
+    state.childMode = false;
+    Object.assign(state, state.childModeReturn);
+    state.childModeReturn = null;
+    render();
+    $('#dashboard-pane').scrollTop = parentScroll.pane;
+    window.scrollTo(0, parentScroll.page);
+    document.querySelector(`[data-child-profile="${CSS.escape(childId)}"]`)?.focus({
+      preventScroll: true
+    });
+    refresh(true);
+  };
+  document
+    .querySelectorAll('[data-tab]')
+    .forEach((button) => (button.onclick = () => navigate(button.dataset.tab)));
   document.querySelectorAll('[data-member]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -473,22 +466,13 @@ export function bindContent() {
         }, b))
   );
   document
-    .querySelectorAll('[data-action]')
+    .querySelectorAll('#dashboard-content [data-action]')
     .forEach((b) => (b.onclick = () => action(b.dataset.action, b)));
   document
     .querySelectorAll('[data-request-reward]')
     .forEach((b) => (b.onclick = () => requestReward(b.dataset.requestReward, b)));
-  document.querySelectorAll('[data-photo]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        if (b.dataset.photo === 'pause') {
-          state.paused = !state.paused;
-          render();
-        } else showPhoto(b.dataset.photo === 'prev' ? -1 : 1);
-      })
-  );
   const form = $('#quick-add');
-  if (form) {
+  if (form && !form.onsubmit) {
     form.elements.namedItem('name').oninput = () => {
       state.quickDraft = form.elements.namedItem('name').value;
     };
@@ -531,17 +515,22 @@ export function bindContent() {
     };
   }
 }
+function canLeaveDraft() {
+  return (
+    !$('#quick-add input')?.value ||
+    confirm('Je hebt nog een niet-opgeslagen boodschap. Invoer verlaten?')
+  );
+}
+
 export function navigate(next, section) {
-  if (
-    $('#quick-add input')?.value &&
-    !confirm('Je hebt nog een niet-opgeslagen boodschap. Invoer verlaten?')
-  )
-    return;
+  if (next === state.tab && (!section || section === state.sub)) return;
+  if (!canLeaveDraft()) return;
   state.quickDraft = '';
   state.tab = next;
   if (section) state.sub = section;
   render();
-  if (state.tab === 'calendar' && state.sub === 'agenda' && !state.childMode) refresh(true);
+  $('#dashboard-pane').scrollTop = 0;
+  if (isAgendaOpen() && !state.childMode) refresh(true);
 }
 export async function action(name, button) {
   if (name === 'admin') return actions.openAdmin();

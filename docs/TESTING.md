@@ -24,12 +24,106 @@ Op Linux is voor installatie van browserafhankelijkheden `python -m playwright i
 
 Iedere browsertest start een echte Uvicorn-server op een vrije lokale poort met een nieuwe tijdelijke SQLite-database, een afzonderlijke fotocache en een fictief beheerwachtwoord. De tests lezen geen `.env`, gebruiken geen echte integratieaccounts en raken `data/family.db` niet aan. Twee-apparatentests gebruiken afzonderlijke browsercontexts met eigen cookies en localStorage. Playwright bewaart bij fouten screenshots en traces in `test-results/`. De GitHub-workflow voert dezelfde suite per browser uit en bewaart die bestanden 14 dagen.
 
+## Verbeterplan voor lokaal testen met echte gegevens
+
+`./tools/start-local` start de frontend, API, SQLite en achtergrondtaken uit de huidige werkboom. Beheer kan de echte diensten instellen. Open-Meteo levert plaatsgegevens en verwachtingen aan de server. CalDAV en Immich zijn ook vanaf de server bereikbaar te maken. Voor Home Assistant moet juist de **browser** het ingestelde adres kunnen openen en zich kunnen aanmelden. De handmatige lokale installatie mag haar eigen instellingen tussen starts bewaren.
+
+De huidige algemene Playwright-server in `tests/e2e/conftest.py` installeert bij iedere start `tests/weather_fixture.py`. Daardoor kan ook een browserproef die via de echte interface zoekt en opslaat een vaste 0 °C laten zien. De backendtest vervangt eveneens het transport. De ingebouwde stedenlijst kan een geslaagde zoekopdracht opleveren bij uitval van Open-Meteo. `/api/health` controleert SQLite en een geslaagde `/api/weather` kan een lege of verouderde verwachting bevatten. Deze signalen afzonderlijk zijn onvoldoende voor live acceptatie.
+
+De weeradapter bewaart de laatste verwachting in het geheugen. Bij een fout probeert hij het na een minuut opnieuw. Zolang de storing duurt kan hij dezelfde gegevens onbeperkt teruggeven, en de popup noemt de eerste dag altijd “Vandaag”. Na een herstart is de cache leeg.
+
+| Stap | Uit te voeren wijziging | Acceptatie |
+|---|---|---|
+| 1. Eén lokaal testcommando | Maak een opdracht die ook Codex kan uitvoeren. Start het normale app-entrypoint op een vrije poort, met lege eigen data- en cachemappen, een tijdelijk beheerwachtwoord en uitgeschakelde project-`.env`. Laat de bestaande regressies hun vaste antwoorden expliciet kiezen. Gebruik voor alle live scenario’s de gewone adapters, zonder route-intercepties. | Een nieuwe run vanaf een schone checkout kan alle benodigdheden controleren, de app starten, resultaten per scenario vastleggen en alleen zijn eigen processen en opslag opruimen. Voor Linux/Compose bouwt de runner de huidige werkboom en kiest hij de bijbehorende image expliciet. |
+| 2. Live weer als eerste scenario | Zoek in Beheer een plaats buiten de lokale lijst, bijvoorbeeld Delft. Selecteer de Nederlandse treffer, sla op en open de popup. Controleer herladen en een tweede scherm. Gebruik de contracten van de [zoekdienst](https://open-meteo.com/en/docs/geocoding-api) en [verwachting](https://open-meteo.com/en/docs). | Op een koude start levert de provider de gekozen coördinaten, een eindige temperatuur, 12 opeenvolgende uren en 5 lokale kalenderdagen vanaf vandaag. De popup komt overeen met de API. Beide schermen tonen dezelfde locatie en ophaaltijd. Een ontbrekend, oud of onbereikbaar providerantwoord maakt de gevraagde live proef zichtbaar onvoltooid. |
+| 3. Uitval en herstel met werkelijk opgehaald weer | Maak de herkomst van zoekresultaten en de laatste geslaagde verversing herkenbaar. Registreer bij fouten de operatie en foutcategorie. Spreek af tot wanneer oude gegevens bruikbaar zijn. Onderbreek in de testomgeving na een live succes alleen het uitgaande verkeer naar de provider en herstel het daarna. | Test koude en warme uitval, herstel, wisselen van plaats en een dagovergang. Een oud eerste dagrecord mag na middernacht niet als “Vandaag” verschijnen. Tijdens de storing blijft bijvoorbeeld het toevoegen van een boodschap werken. |
+| 4. De overige functies aansluiten | Begin met een lege app. Maak via de normale bediening onder meer een gezinslid, routine, taak, puntenboeking, beloning en spaardoel aan en doorloop de gebruikersacties. Koppel een echte CalDAV-testagenda, een Immich-testalbum met minstens zes echte foto's voor Memory en een bereikbaar Home Assistant-testdashboard met beperkte gebruiker. De diensten mogen lokaal of extern draaien. | De agenda toont een bij de bron aangemaakte, gewijzigde en verwijderde afspraak correct. De browser toont een echte albumfoto en kan Memory starten. De browser opent het aangemelde HA-dashboard en behoudt het frame bij wisselen. Leg per overige functie het scenario en de bijbehorende requirement vast. |
+| 5. Dezelfde opdracht lokaal en op een runner | Voer de browser- en integratiescenario’s vanuit dezelfde opdracht uit op de ontwikkelmachine en op een Linux-runner met toegang tot de gekozen testdiensten. Laat de runner endpointbereikbaarheid vanuit de juiste component controleren en gebruik afzonderlijke testaccounts. | Het rapport noemt per scenario de browser, appversie en uitkomst. Een ontbrekende dienst of testaccount wordt apart gemeld en houdt de volledige live acceptatie open. De bestaande snelle tests blijven bruikbaar om nulwaarden, time-outs en gelijktijdige wijzigingen gericht te reproduceren. |
+
+De softwarematrix omvat Chromium, Firefox en WebKit. De fysieke criteria voor aanraakbediening, Android-prestaties, camera en schermactivering vereisen daarnaast de beschreven apparaatopstelling. De resultaten van de uitgevoerde weerproeven staan in [VERIFICATION.md](VERIFICATION.md#lokale-live-acceptatie-met-echte-testdiensten).
+
+## Uitgevoerde implementatie van de lokale testomgeving
+
+`./tools/test-local` maakt de echte testdiensten en hun privéaccounts automatisch gereed. Met het volgende bootstrapcommando kun je ze ook afzonderlijk voorbereiden. Docker, Node.js 22 of nieuwer, de ontwikkeldependencies en de Playwright-browsers moeten beschikbaar zijn. De opdracht gebruikt de Compose-configuratie van de gekozen Immich-release, Radicale en Home Assistant. Ze bewaart haar eigen opslag en geheimen onder `.local-test/` en in afzonderlijke Docker-volumes. Een volgende uitvoering hergebruikt de accounts en het album.
+
+```sh
+.venv/bin/python tools/prepare_live.py --start
+./tools/test-local
+```
+
+`tools/test-local` maakt bij gebruik van de standaarddiensten eerst automatisch de privétestomgeving gereed en voert daarna de backendtests, opmaak-/modulechecks, de bestaande browserregressies en de live suite achter elkaar uit. De standaardmatrix bestaat uit Chromium, Firefox en WebKit, elk in een eigen pytest-proces. De live suite leest automatisch `.local-test/settings.json`. Met `--settings /absoluut/pad/settings.json` kun je eigen **testdiensten** kiezen. Gebruik een agenda waarin de proef tijdelijk een afspraak mag aanmaken, wijzigen en verwijderen. De proef ruimt die afspraak ook bij een fout op.
+
+```sh
+# Alleen de echte integratieproeven en lokale gebruikersacties
+./tools/test-local --live-only
+# Hetzelfde met de huidige dashboardcode in productie-Compose
+./tools/test-local --live-only --container
+# Expliciet beperkt tot weer en lokale gebruikersacties
+./tools/test-local --live-only --scope weather --browser chromium
+```
+
+`--container` bouwt de huidige broncode en start per scenario de productie-Compose-opstelling met eigen volumes en een vrije poort. De gegenereerde testdiensten zijn via een afzonderlijk Docker-netwerk bereikbaar. De Home Assistant-bestemming blijft bereikbaar vanuit de browser. Een mislukte build stopt deze proef. De lokale dashboardserver wordt na iedere proef beëindigd en de tijdelijke Compose-volumes worden opgeruimd.
+
+De live proeven vervangen geen HTTP-antwoorden. De weerproef onderbreekt alleen haar eigen HTTPS-verbinding via een lokale CONNECT-proxy. Zij controleert zoeken buiten de stedenlijst, opslag, de echte verwachting, twee schermen, herladen, warme en koude uitval en herstel. De CalDAV-proef vergelijkt de echte agenda met de app na aanmaken, wijzigen, verwijderen en herstarten. Immich levert zes echte foto's voor downloaden en het voltooien van Memory. Home Assistant wordt met een aangemelde browser in het werkelijke iframe geopend. Lokale gebruikersacties maken via de API onder meer een profiel, taak, routine, punten, beloning en spaardoel aan, voltooien de andere spellen en controleren de opgeslagen boodschappen in de browser. De uitgebreide interacties blijven ook onderdeel van de bestaande browserregressies.
+
+De bootstrap gebruikt zes openbare fotografische afbeeldingen van Lorem Picsum in een eigen Immich-album. Deze foto's dienen als echte invoer voor Immich. De nieuw aangemaakte HA-installatie heeft een eigen eigenaar en een lokale schakelaar, zonder koppeling aan apparaten in huis. De privésleutel voor Immich heeft toegang tot deze afzonderlijke testinstallatie. Wachtwoorden, tokens, browseraanmelding en gegenereerde servicebestanden staan onder de via Git en Docker uitgesloten map `.local-test/`. De map is 0700, JSON-geheimen zijn 0600. De Radicale-configuratie is binnen die map leesbaar voor de containergebruiker.
+
+De blijvende testdiensten kun je stoppen met de volgende opdracht. Een volgende standaardtestopdracht start ze opnieuw.
+
+```sh
+docker compose --env-file .local-test/.env -f .local-test/compose.yaml -f .local-test/services.yaml stop
+```
+
+JUnit-resultaten en `summary.json` komen standaard in `test-results/local/`. Een fout in een vereiste koppeling geeft een foutresultaat. Alleen `--scope weather` slaat de overige integratieproeven expliciet over. De handmatig te starten workflow `live-tests.yml` bouwt dezelfde echte testomgeving op Linux en bewaart uitsluitend de rapporten. De workflow moet apart op GitHub worden uitgevoerd om daar verificatiebewijs te leveren.
+
+## Browserregressies
+
+De dashboardregressie in `tests/e2e/test_wall.py` controleert onafhankelijke
+paneelnavigatie, vergroten en terugkeren met hetzelfde HA-frame en dezelfde
+Immich-foto. De test controleert ook herstel van de ouderweergave na Kindmodus.
+
 De kindmodusregressie controleert de volledige taak-/routine-/beloningsflow op
 390×664, 750×342 en 768×1024, inclusief horizontale overflow en kaartgrenzen.
 Linux-lettertypen horen bij deze controle: met Ubuntu's DejaVu Sans werd overflow
 zichtbaar die op macOS en met Liberation Sans niet optrad. Gebruik voor lokale
 Linux-reproductie ook `fonts-dejavu-core`. De aanraakmaat blijft minimaal 48 CSS-pixels;
 de geometrieasserties tolereren alleen 0,001 pixel meetafronding voor Firefox.
+
+### Firefox herstarten op macOS
+
+Playwright 1.64.1 levert een Firefox-versie die op macOS 27 bij het opstarten kan
+vastlopen op de beschermde Firefox-profielmap, ook als Playwright een tijdelijk
+profiel opgeeft. Mozilla heeft dat opgelost vanaf Firefox 158. De testdependency
+is bijgewerkt naar Playwright 1.65.3 met Firefox 159.
+Zie [Mozilla-bug 2069536](https://bugzilla.mozilla.org/show_bug.cgi?id=2069536).
+
+Installeer na de update opnieuw de Playwright-browsers. Als een testbrowser crasht,
+sluit de macOS-crashmelding en start pytest opnieuw. Playwright maakt dan een nieuw
+testprofiel aan. De knop **Open opnieuw** in macOS start de losse testbrowser buiten
+de testrun en kan opnieuw een profielmelding geven.
+
+De beheerde Codex-sandbox kan toegang tot macOS LaunchServices en WindowServer
+blokkeren. Firefox breekt dan ook in headless-modus af bij `_RegisterApplication`,
+voordat de test het dashboard opent. Voer de browsercontrole in dat geval uit
+vanuit macOS Terminal of via de bestaande Linux-browserworkflow in GitHub Actions.
+Zie [Codex-issue 30043](https://github.com/openai/codex/issues/30043).
+
+```sh
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m playwright install chromium firefox webkit
+.venv/bin/python -m pytest tests/e2e/test_browser_startup.py --browser firefox -q
+```
+
+### Firefox-console en `file:///`
+
+Zie je de melding dat de dashboardpagina `file:///` niet mag laden, herlaad
+dan eerst met de webconsole open. Mozilla heeft dezelfde incidentele melding
+geregistreerd bij het openen van de ontwikkelaarstools, in combinatie met
+sourcemaps en browserextensies. Samen serveert de JavaScript-modules rechtstreeks
+via HTTP. Als de melding bij het openen van de tools terugkomt, kun je in de
+instellingen van de ontwikkelaarstools **Enable Source Maps** uitzetten.
+Die instelling bepaalt of de ontwikkelaarstools bronkaarten gebruiken.
+[Mozilla Bug 2094296](https://bugzilla.mozilla.org/show_bug.cgi?id=2094296)
 
 ## Frontendprestaties op Android-touchscreens
 
@@ -406,8 +500,46 @@ vervangt het frame en een ingetrokken fotolijst verwijdert de foto en cache.
 Deze controles dekken PERF-02/03 functioneel. De tijdgrenzen voor het fysieke
 Android-apparaat blijven onderdeel van de beschreven apparaatacceptatie.
 
+`tests/e2e/test_wall.py` controleert UI-16 op 1080×1920 en op mobiel, inclusief
+tab- en toetsenbordbediening, het werkelijke iframe met fictieve HA-inhoud,
+de foto-integratie, behoud van datum en agenda-scrollpositie en de lokale
+startvoorkeur in twee afzonderlijke browsercontexts.
+
 De prestatieregressies controleren ook het doorlopen van de diavoorstelling na
 opnieuw kiezen van de Immich-tab en het behouden van de agenda bij overlappende
 ongewijzigde polls. `tests/unit/test_performance_indexes.py` simuleert een
 bestaande database zonder de nieuwe indexen, controleert idempotente
 initialisatie en bevestigt dat de zoekplannen de indexen gebruiken.
+
+
+## Kerstmodus
+
+Voer `node --test tests/frontend/christmas.test.mjs` uit voor datumgrenzen,
+handmatige standen, tijdzone, herstel van de ondertitel en de boom bij
+voltooien/heropenen. Deze logische controles gebruiken native frontendmodules
+met een minimale DOM-vervanging en vormen geen visuele browseracceptatie.
+
+`tests/e2e/test_christmas.py` controleert een open dashboard rond middernacht,
+het bewaren van de schermkeuze via Beheer, het uitpakken van een Memorykaart
+en echte routinevoortgang via de normale bediening, inclusief herladen,
+heropenen, smalle schermen en verminderde beweging.
+
+```sh
+.venv/bin/python -m pytest tests/e2e/test_christmas.py --browser chromium --browser firefox --browser webkit -q
+```
+
+Controleer op het fysieke wandscherm de leesbaarheid van klok, weer en afspraak,
+de versiering bij een eigen logo, en de header bij vergroten/sluiten van media.
+
+De weerpopupregressie `test_weather_popup_matches_dialog_spacing` vergelijkt de binnenmarges met het gedeelde dialoogpatroon, controleert de bronkleur, horizontale overflow en de sluitknop. De proef draait op 390×664, 750×342, 768×1024 en 1440×1000, in lichte en donkere weergave en in alle drie browserengines.
+
+
+## Vergrendelde voltooiing in kindmodus
+
+`node --test tests/frontend/child-mode.test.mjs` controleert de weergave van
+vergrendelde voltooide taken en routinestappen, beschikbare open stappen,
+heropenbediening in de ouderweergave en nieuwe dagelijkse uitvoeringen.
+De bestaande kindmodusflow in `test_dashboard.py` controleert ook dat opnieuw
+aanroepen van de klikhandler geen geluid of gewijzigde voortgang veroorzaakt.
+De dagovergang- en kerstboomproeven volgen dezelfde vergrendeling en laten
+correcties vanuit de ouderweergave uitvoeren.

@@ -6,7 +6,9 @@ import { $, avatar, esc, person, selected, uuid } from './helpers.js';
 import { applyTheme } from './shell.js';
 import { actions } from './actions.js';
 import { bindGameAdmin } from './games/index.js';
+import { bindSavingsAdmin } from './savings.js';
 import { bindRewardAdmin } from './rewards.js';
+import { bindWeatherSettings, refreshWeather, weatherSettings } from './weather.js';
 
 export async function openAdmin() {
   try {
@@ -214,7 +216,7 @@ export function renderAdmin() {
       })
       .join(
         ''
-      )}</div><button id="new-member" class="secondary">${icon('plus')}Gezinslid toevoegen</button></section><form id="edit-form"><section class="settings-section"><h3>Logo en teksten</h3>${field('Titel', 'brand_title', c.brand_title, 'text', 'maxlength="40" required')}${field('Subtitel', 'brand_subtitle', c.brand_subtitle, 'text', 'maxlength="80"')}<div class="brand-image-controls"><div id="brand-image-preview" class="brand-image-preview">${c.brand_image ? `<img src="${esc(c.brand_image)}" alt="">` : '<span>s</span><span>✳</span>'}</div><div class="brand-image-actions"><label for="brand-image-file">Gezinsfoto voor het logo</label><input id="brand-image-file" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG of WebP; wordt verkleind opgeslagen.</small><button type="button" id="remove-brand-image" class="secondary small" ${c.brand_image ? '' : 'hidden'}>Foto verwijderen</button></div></div><input id="brand_image" name="brand_image" type="hidden" value="${esc(c.brand_image)}"></section><section class="settings-section"><h3>Algemeen</h3>${field('Tijdzone', 'timezone', c.timezone, 'text', 'required')}</section><section class="settings-section"><h3>Agenda · CalDAV</h3><p>Alleen-lezen. Selecteer de agenda’s die je wilt tonen. Synchronisatie loopt elke drie minuten; inloggegevens blijven op de server.</p><div id="accounts">${c.caldav.map(accountMarkup).join('')}</div><button type="button" id="add-account" class="secondary">${icon('plus')}Account toevoegen</button></section><section class="settings-section"><h3>Home Assistant-dashboard</h3>${field('Serveradres', 'ha_url', c.ha_url, 'url', 'placeholder="http://homeassistant.local:8123"')}${field('Dashboardpad', 'ha_dashboard', c.ha_dashboard || '/lovelace/0', 'text', 'required placeholder="/lovelace/0"')}<p>Vul het pad in van het dashboard dat je in Home Assistant hebt gemaakt, bijvoorbeeld <code>/lovelace/0</code> of <code>/dashboard-gezinsdashboard/overzicht</code>. Home Assistant verzorgt zelf de inhoud en bediening. Je browser moet toegang hebben tot dit adres en daar zo nodig zijn aangemeld.</p></section><section class="settings-section"><h3>Immich</h3>${field('Serveradres (zonder /api)', 'immich_url', c.immich_url, 'url', 'placeholder="http://immich.local:2283"')}${field(c.immich_configured ? 'Nieuwe API-sleutel (leeg = behouden)' : 'API-sleutel', 'immich_key', '', 'password', 'autocomplete="new-password"')}<button type="button" id="discover-albums" class="secondary">Albums ophalen</button><div id="albums" class="discovery">${c.albums.map((id) => `<label class="check-label"><input type="checkbox" name="albums" value="${esc(id)}" checked>Geselecteerd album ${esc(id.slice(0, 8))}</label>`).join('')}</div>${field('Wisseltijd (seconden)', 'slide_seconds', c.slide_seconds, 'number', 'min="5" max="300" required')}<p>Alleen geselecteerde albums zijn toegestaan. Foto’s worden uitsluitend gelezen. De servercache is begrensd.</p></section><div class="form-actions"><button type="submit" class="primary">Instellingen opslaan</button></div></form><section class="settings-section"><button id="sync-now" class="secondary">${icon('routine')}Nu synchroniseren</button><p class="notice">Sla gewijzigde instellingen eerst op.</p></section></div><div id="admin-device" role="tabpanel" aria-labelledby="admin-tab-device" hidden></div>`
+      )}</div><button id="new-member" class="secondary">${icon('plus')}Gezinslid toevoegen</button></section><form id="edit-form"><section class="settings-section"><h3>Logo en teksten</h3>${field('Titel', 'brand_title', c.brand_title, 'text', 'maxlength="40" required')}${field('Subtitel', 'brand_subtitle', c.brand_subtitle, 'text', 'maxlength="80"')}<div class="brand-image-controls"><div id="brand-image-preview" class="brand-image-preview">${c.brand_image ? `<img src="${esc(c.brand_image)}" alt="">` : '<span>s</span><span>✳</span>'}</div><div class="brand-image-actions"><label for="brand-image-file">Gezinsfoto voor het logo</label><input id="brand-image-file" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG of WebP; wordt verkleind opgeslagen.</small><button type="button" id="remove-brand-image" class="secondary small" ${c.brand_image ? '' : 'hidden'}>Foto verwijderen</button></div></div><input id="brand_image" name="brand_image" type="hidden" value="${esc(c.brand_image)}"></section><section class="settings-section"><h3>Algemeen</h3>${field('Tijdzone', 'timezone', c.timezone, 'text', 'required')}</section>${weatherSettings(c)}<section class="settings-section"><h3>Agenda · CalDAV</h3><p>Alleen-lezen. Selecteer de agenda’s die je wilt tonen. Synchronisatie loopt elke drie minuten; inloggegevens blijven op de server.</p><div id="accounts">${c.caldav.map(accountMarkup).join('')}</div><button type="button" id="add-account" class="secondary">${icon('plus')}Account toevoegen</button></section><section class="settings-section"><h3>Home Assistant-dashboard</h3>${field('Serveradres', 'ha_url', c.ha_url, 'url', 'placeholder="http://homeassistant.local:8123"')}${field('Dashboardpad', 'ha_dashboard', c.ha_dashboard || '/lovelace/0', 'text', 'required placeholder="/lovelace/0"')}<p>Vul het pad in van het dashboard dat je in Home Assistant hebt gemaakt, bijvoorbeeld <code>/lovelace/0</code> of <code>/dashboard-gezinsdashboard/overzicht</code>. Home Assistant verzorgt zelf de inhoud en bediening. Je browser moet toegang hebben tot dit adres en daar zo nodig zijn aangemeld.</p></section><section class="settings-section"><h3>Immich</h3>${field('Serveradres (zonder /api)', 'immich_url', c.immich_url, 'url', 'placeholder="http://immich.local:2283"')}${field(c.immich_configured ? 'Nieuwe API-sleutel (leeg = behouden)' : 'API-sleutel', 'immich_key', '', 'password', 'autocomplete="new-password"')}<button type="button" id="discover-albums" class="secondary">Albums ophalen</button><div id="albums" class="discovery">${c.albums.map((id) => `<label class="check-label"><input type="checkbox" name="albums" value="${esc(id)}" checked>Geselecteerd album ${esc(id.slice(0, 8))}</label>`).join('')}</div>${field('Wisseltijd (seconden)', 'slide_seconds', c.slide_seconds, 'number', 'min="5" max="300" required')}<p>Alleen geselecteerde albums zijn toegestaan. Foto’s worden uitsluitend gelezen. De servercache is begrensd.</p></section><div class="form-actions"><button type="submit" class="primary">Instellingen opslaan</button></div></form><section class="settings-section"><button id="sync-now" class="secondary">${icon('routine')}Nu synchroniseren</button><p class="notice">Sla gewijzigde instellingen eerst op.</p></section></div><div id="admin-device" role="tabpanel" aria-labelledby="admin-tab-device" hidden></div><p class="small muted" id="admin-version">Samen · versie ${esc($('meta[name="app-version"]').content)}</p>`
   );
   $('#admin-device').insertAdjacentHTML(
     'beforeend',
@@ -333,7 +335,18 @@ export function renderAdmin() {
   });
   $('#admin-device').insertAdjacentHTML(
     'beforeend',
-    `<p class="notice">Deze voorkeuren worden in deze browser opgeslagen en gelden niet voor andere apparaten.</p><form id="screen-form">${field('Na inactiviteit naar Immich (minuten, 0 = uit)', 'idle', state.screen.idle || 0, 'number', 'min="0" max="180" required')}<label class="check-label"><input type="checkbox" name="shuffle" ${state.screen.shuffle ? 'checked' : ''}>Willekeurige fotovolgorde</label><label class="check-label"><input type="checkbox" name="crop" ${state.screen.crop ? 'checked' : ''}>Foto’s beeldvullend uitsnijden</label><p class="notice">Tijdens invoer en op het tabblad Routines wisselen we nooit automatisch.</p><div class="form-actions"><button class="primary" type="submit">Opslaan op dit scherm</button></div></form>`
+    `<p class="notice">Deze voorkeuren worden in deze browser opgeslagen en gelden niet voor andere apparaten.</p><form id="screen-form"><label>Kerstmodus<select name="christmas">${[
+      ['off', 'Uit'],
+      ['auto', 'Automatisch · 6 t/m 26 december'],
+      ['on', 'Aan']
+    ]
+      .map(
+        ([value, label]) =>
+          `<option value="${value}" ${(state.screen.christmas || 'auto') === value ? 'selected' : ''}>${label}</option>`
+      )
+      .join(
+        ''
+      )}</select></label>${field('Na inactiviteit naar Immich (minuten, 0 = uit)', 'idle', state.screen.idle || 0, 'number', 'min="0" max="180" required')}<label class="check-label"><input type="checkbox" name="shuffle" ${state.screen.shuffle ? 'checked' : ''}>Willekeurige fotovolgorde</label><label class="check-label"><input type="checkbox" name="crop" ${state.screen.crop ? 'checked' : ''}>Foto’s beeldvullend uitsnijden</label><p class="notice">Bij inactiviteit wisselt alleen het bovenpaneel naar Immich. Tijdens invoer en bij Routines blijft het actieve paneel staan.</p><div class="form-actions"><button class="primary" type="submit">Opslaan op dit scherm</button></div></form>`
   );
   $('#screen-form').onsubmit = async (event) => {
     event.preventDefault();
@@ -342,7 +355,8 @@ export function renderAdmin() {
         next = {
           idle: Number(f.get('idle')),
           shuffle: f.has('shuffle'),
-          crop: f.has('crop')
+          crop: f.has('crop'),
+          christmas: f.get('christmas')
         };
       localStorage.setItem('samen-screen', JSON.stringify(next));
       state.screen = next;
@@ -358,6 +372,7 @@ export function renderAdmin() {
     }
   };
   bindRewardAdmin();
+  bindSavingsAdmin();
   bindGameAdmin((dirty) => {
     gamesDirty = dirty;
     state.dialogDirty = generalDirty || deviceDirty || gamesDirty;
@@ -417,6 +432,7 @@ export function renderAdmin() {
     bindAccounts();
   };
   bindAccounts();
+  const weatherLocation = bindWeatherSettings(c.weather_location);
   $('#discover-albums').onclick = openAlbumPicker;
   bindForm(
     async () => {
@@ -433,6 +449,8 @@ export function renderAdmin() {
           brand_subtitle: f.get('brand_subtitle'),
           brand_image: f.get('brand_image'),
           timezone: f.get('timezone'),
+          weather_enabled: f.has('weather_enabled'),
+          weather_location: weatherLocation(),
           ha_url: f.get('ha_url'),
           ha_dashboard: f.get('ha_dashboard'),
           immich_url: f.get('immich_url'),
@@ -445,6 +463,7 @@ export function renderAdmin() {
         method: 'POST',
         body: JSON.stringify(cfg)
       });
+      refreshWeather(true);
       api('/api/admin/sync', {
         method: 'POST'
       })

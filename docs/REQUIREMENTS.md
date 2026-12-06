@@ -13,6 +13,7 @@ Doel: een zelfstandig te hosten gezinsdashboard dat planning, taken, routines, b
 | De interface werkt op kleine en grote touchscreens, tablets en mobiele telefoons, in liggende en staande oriëntatie. | Deels: browser-viewports getest; fysieke apparaten niet getest |
 | De broncode en installatie-instructies worden publiek op GitHub gepubliceerd. | Deels: code en instructies aanwezig; repository nog niet gepubliceerd |
 | Lokale basisfunctionaliteit vereist geen abonnement of externe clouddienst. | Gereed |
+| De volledige app kan lokaal draaien. Elke functie moet via de normale bediening met echte gegevens te testen zijn. Een ontwikkelaar of Codex kan de geautomatiseerde tests herhalen op een geïsoleerde installatie met echte koppelingen. Externe testdiensten zijn toegestaan. | Geïmplementeerd met één testcommando en echte lokale CalDAV-, Immich- en Home Assistant-testdiensten, plus Open-Meteo. Fysieke apparaatacceptatie blijft afzonderlijk. Zie het [testplan](TESTING.md#verbeterplan-voor-lokaal-testen-met-echte-gegevens). |
 | Lokale taken, routines en boodschappen werken zonder agenda-integratie. CalDAV is optioneel en voegt privéafspraken toe. | Gereed |
 | Home Assistant en Immich zijn bestaande, afzonderlijke services. | Gereed |
 | Recepten, maaltijdplanning, voedingswaarden en voorraadbeheer vallen buiten scope. | Buiten scope |
@@ -38,18 +39,18 @@ Status betekent:
 
 | ID | Prioriteit | Requirement | Status |
 |---|---|---|---|
-| UI-01 | P0 | Vijf hoofdtabs in de ouderweergave: Kalender, Spelletjes, Home Assistant, Immich en Boodschappen. | Gereed |
-| UI-02 | P0 | Vanuit ieder onderdeel met één tik naar de andere hoofdtabs kunnen wisselen, zonder browsernavigatie of opnieuw aanmelden. | Gereed |
-| UI-03 | P0 | Kalender is het standaardtabblad en bevat de gezinsplanner, met subnavigatie naar Agenda, Taken, Routines en Beloningen. Eén gedeelde datumselectie boven het gezinsfilter geldt voor deze datumgebonden onderdelen; boodschappen is een afzonderlijk hoofdtabblad. De agenda toont lokale taakuitvoeringen op hun geplande datum, ook zonder CalDAV. | Gereed |
+| UI-01 | P0 | De ouderweergave heeft een vast bovenpaneel met Immich en Home Assistant en een onderpaneel met Kalender, Spelletjes en Boodschappen. De standaardkeuze is Immich boven en Kalender onder. | Gereed |
+| UI-02 | P0 | De bovenste zijtabs en de vaste onderste navigatie wisselen hun eigen paneel onafhankelijk. Met Vergroten vult Immich of Home Assistant tijdelijk de ruimte onder de header. Sluiten of Esc herstelt het onderpaneel en de eerdere positie. | Gereed |
+| UI-03 | P0 | Kalender is het standaardtabblad en bevat de gezinsplanner, met subnavigatie naar Agenda, Taken, Routines en Beloningen. Eén gedeelde datumselectie boven het gezinsfilter geldt voor de datumgebonden onderdelen. De agenda toont lokale taakuitvoeringen op hun geplande datum, ook zonder CalDAV. | Gereed |
 | UI-04 | P0 | Beheerinstellingen zijn bereikbaar via een afzonderlijke beveiligde beheerknop. | Gereed |
-| UI-05 | P0 | De indeling past zich aan beschikbare schermruimte aan; op mobiel mag een weekoverzicht veranderen in een leesbare dag- of lijstweergave. De interactieve klok en hoofdnavigatie mogen elkaar niet overlappen; op tabletbreedtes kan de navigatie een eigen rij gebruiken. | Gereed |
+| UI-05 | P0 | De indeling past zich aan beschikbare schermruimte aan; op mobiel mag een weekoverzicht veranderen in een leesbare dag- of lijstweergave. Op voldoende hoge schermen scrolt het onderpaneel onafhankelijk en blijft het bovenpaneel in beeld. De interactieve klok en hoofdnavigatie overlappen elkaar niet. | Gereed |
 | UI-06 | P0 | Geen vaste afhankelijkheid van schermresolutie, apparaatmodel of oriëntatie. Minimaal ondersteund mobiel apparaat: iPhone 13, in staande en liggende oriëntatie, zonder verlies van kernfunctionaliteit. Verifieer beschikbare browser-viewports van 390×664 en 750×342 CSS-pixels. | Deels: fysieke apparaten niet getest |
 | UI-07 | P0 | Aanraakvlakken minimaal 48 × 48 CSS-pixels; bediening vereist geen hover. Ondersteun ook toetsenbordbediening en zichtbare focus. | Gereed |
 | UI-08 | P0 | Nederlandse interface, 24-uursklok, maandag als eerste weekdag en configureerbare tijdzone, standaard Europe/Amsterdam. | Deels: echte apparaat-/tijdzoneacceptatie open |
 | UI-09 | P0 | Bij wisselen van tabblad relevante toestand behouden, zoals de geselecteerde kalenderdatum. | Gereed |
 | UI-10 | P0 | Niet-opgeslagen invoer beschermen tegen onbedoeld verlies. | Gereed |
 | UI-11 | P0 | Gezinsleden herkenbaar maken met naam en kleur; kleur mag niet het enige onderscheid zijn. | Gereed |
-| UI-12 | P0 | Een optionele kindmodus is via een ronde avatar-knop per kinderprofiel links van de hoofdtabs bereikbaar. De knop opent direct een eigen kinddashboardtab en toont de taken, routines en beloningen van vandaag en een ingang naar Spelletjes, met grote bediening, zichtbare voltooiing en de volledige datum. Het voltooien van een routine-stap toont dezelfde confetti als het voltooien van een kalender-taak; het afronden van de volledige routine behoudt de routineviering en speelt een extra supersonisch geluid af. De gewone hoofdnavigatie blijft beschikbaar; de Kalender-tab herstelt de eerdere ouderplannerweergave. Verberg beheerinstellingen zolang de kindmodus actief is. Toon bij routines één routine tegelijk: standaard de op dat moment lopende, nog niet afgeronde getimede routine, anders de eerstvolgende nog niet afgeronde getimede routine. Als die ontbreekt, toon een nog niet afgeronde routine zonder tijd; na getimede routines zijn alle overige routines van vandaag bereikbaar met navigatie vooruit en terug. Getimede routines tonen hun starttijd met een analoge en digitale klok. Toon ook de analoge huidige tijd in de bovenbalk. Een open kinddashboard schakelt bij de dagovergang of terugkeer naar het tabblad automatisch naar vandaag in de ingestelde tijdzone; nieuwe dagelijkse uitvoeringen beginnen onafgevinkt en eerdere voortgang blijft bewaard. Gezinsleden hebben de rol kind of ouder; alleen kinderen kunnen de kindmodus openen. Dit is een vereenvoudigde bediening, geen beveiligingsgrens of authenticatie. | Gereed |
+| UI-12 | P0 | Een optionele kindmodus is via een ronde avatar-knop per kinderprofiel in de header bereikbaar. De knop opent direct een schermvullend kinddashboard en toont de taken, routines en beloningen van vandaag en een ingang naar Spelletjes, met grote bediening, zichtbare voltooiing en de volledige datum. Afgevinkte taken en routinestappen zijn in kindmodus vergrendeld en heten Afgerond; heropenen kan vanuit de ouderweergave. Het voltooien van een routine-stap toont dezelfde confetti als het voltooien van een kalender-taak; het afronden van de volledige routine behoudt de routineviering en speelt een extra supersonisch geluid af. Kindmodus toont Mijn dag, Spelletjes, de klok en Kindmodus sluiten. Verberg het bovenpaneel en de ouderbediening. Sluiten herstelt de eerdere ouderweergave, inclusief geselecteerde onderdelen en scrollpositie. Toon bij routines één routine tegelijk: standaard de op dat moment lopende, nog niet afgeronde getimede routine, anders de eerstvolgende nog niet afgeronde getimede routine. Als die ontbreekt, toon een nog niet afgeronde routine zonder tijd; na getimede routines zijn alle overige routines van vandaag bereikbaar met navigatie vooruit en terug. Getimede routines tonen hun starttijd met een analoge en digitale klok. Toon ook de analoge huidige tijd in de bovenbalk. Een open kinddashboard schakelt bij de dagovergang of terugkeer naar het tabblad automatisch naar vandaag in de ingestelde tijdzone; nieuwe dagelijkse uitvoeringen beginnen onafgevinkt en eerdere voortgang blijft bewaard. Gezinsleden hebben de rol kind of ouder; alleen kinderen kunnen de kindmodus openen. Dit is een vereenvoudigde bediening, geen beveiligingsgrens of authenticatie. | Geïmplementeerd; logica voor vergrendeling gecontroleerd, browseracceptatie daarvan open |
 
 ### Doelhardware en frontendprestaties (4 december 2026)
 
@@ -58,6 +59,8 @@ Status betekent:
 | UI-13 | P0 | De volledige frontend draait soepel op de ingebouwde Android-computer van een iiyama ProLite TW2223AS-B3P en vergelijkbare ARM-touchscreens met beperkte CPU/GPU-capaciteit en 4 GB gedeeld systeemgeheugen. Dagelijkse bediening, kindmodus, spelletjes, fotoweergave en achtergrondverversing voldoen aan PERF-01–PERF-04. Een krachtige externe pc is niet vereist. | Deels: formatterhergebruik, minder agendawerk en behoud van HA-/fotoweergave geïmplementeerd; fysieke prestatieacceptatie open |
 | UI-14 | P0 | Het gedeelde Android-touchscreen toont het dashboard fullscreen, zonder blijvend zichtbare adresbalk, tabbladen, Android-statusbalk of navigatiebalk tijdens normale bediening. Browser of app is nog niet gekozen. Fullscreen mag door de browser/app of apparaatconfiguratie worden verzorgd; de frontend vereist geen specifieke kiosk-app en blijft ook in een gewone browser werken. PERF-01–PERF-04 gelden in de gekozen fullscreenconfiguratie. | Open: browser/app en fysieke fullscreenacceptatie nog te bepalen |
 | UI-15 | P0 | Camerabewegingsdetectie kan het gedeelde scherm activeren en een actieve screensaver sluiten. De detectie draait lokaal op het Android-apparaat via de gekozen kiosk-app met een compatibele camera. PERF-01–PERF-04 blijven gelden met detectie ingeschakeld. | Open: camera, Android-compatibiliteit, detectie en prestatie-impact fysiek te verifiëren |
+| UI-16 | P1 | Een portretweergave toont bovenin Immich of het ingestelde Home Assistant-iframe over de volle breedte, met zijtabs om te wisselen. Eronder blijft de kalender met Dag, 3 dagen en Week zichtbaar, inclusief behoud van datum, gezinsfilter en scrollpositie. Zonder opgeslagen agendavoorkeur is 3 dagen de standaard. De startweergave is per browser instelbaar. | Geïmplementeerd; fysieke schermacceptatie open |
+| UI-17 | P1 | Kerstmodus is per browser instelbaar als Uit, Automatisch (standaard) of Aan. Automatisch geldt van 6 t/m 26 december volgens de ingestelde tijdzone, inclusief omschakelen van een open dashboard. De header toont lampjes, een kerstmuts en een afteller/kerstgroet. In kindmodus volgt een kerstboom de opgeslagen routinestappen met een bal per voltooide stap en een piek bij voltooiing. Alleen nieuwe ballen bewegen kort, met ondersteuning voor verminderde beweging. Gesloten Foto-memorykaarten tonen cadeautjes. | Geïmplementeerd; logica geautomatiseerd gecontroleerd, browser- en fysieke acceptatie open |
 
 Referentieprofiel volgens de [actuele iiyama-productspecificaties](https://iiyama.com/gb_en/products/prolite-tw2223as-b3p/), geraadpleegd op 4 december 2026:
 
@@ -106,7 +109,6 @@ cameracompatibiliteit en extra CPU-belasting bij hogere detectieframerates.
 | AG-06 | P0 | Laatste succesvolle synchronisatie en fouten tonen; eerder opgehaalde gegevens bij storingen behouden. | Deels: foutbehoud getest; live storingsgedrag niet afzonderlijk bevestigd |
 | AG-07 | P0 | Voor gekoppelde privéafspraken is CalDAV de bron en wordt lokaal een gesynchroniseerde kopie bewaard. Taken en routines zijn lokale gegevens en vereisen geen CalDAV. | Gereed |
 | AG-08 | P0 | Inloggegevens uitsluitend server-side gebruiken. | Gereed |
-| AG-09 | P1 | Maandoverzicht en herinneringen. | Open (P1) |
 | AG-10 | P0 | Het dashboard toont agenda-afspraken uitsluitend-lezen. Afspraken aanmaken, wijzigen of verwijderen via het dashboard en terugschrijven naar CalDAV vallen buiten scope. | Gereed |
 
 Geen afzonderlijke ICS-import of leveranciersspecifieke agenda- en schoolkoppelingen.
@@ -134,6 +136,8 @@ Geen afzonderlijke ICS-import of leveranciersspecifieke agenda- en schoolkoppeli
 | BEL-04 | P1 | Beloningen aanvragen en door een ouder laten goedkeuren. | Gereed |
 | BEL-05 | P1 | Onbedoelde dubbele beloning van routine en onderliggende stappen voorkomen. | Gereed |
 | BEL-06 | P1 | Ouders kunnen per gezinslid een puntencorrectie boeken; een reden is optioneel, transacties zijn herleidbaar en verlagingen tasten gereserveerde beloningspunten niet aan. | Gereed |
+| BEL-07 | P1 | De beheerder beheert één gezamenlijk spaardoel tegelijk met titel, pictogram en een doelbedrag. Het doelbedrag staat vast na de eerste bijdrage. Een bereikt doel blijft zichtbaar tot de beheerder het afrondt. Afgeronde en geannuleerde doelen blijven bewaard. | Geïmplementeerd; browseracceptatie open |
+| BEL-08 | P1 | Kinderen dragen vanuit hun eigen profiel vrijwillig beschikbare sterren bij. De kaart toont dezelfde gezinsvoortgang voor ieder kind en de eigen bijdrage. Bijdragen beschermen gereserveerde sterren en zijn bestand tegen herhaalverzoeken en gelijktijdige bediening. Een ouder kan een bijdrage terugboeken of bij annuleren alle bijdragen teruggeven. | Geïmplementeerd; browseracceptatie open |
 
 ## 8. Boodschappenlijst
 
@@ -149,19 +153,23 @@ De gedeelde boodschappenlijst is onderdeel van de eerste versie en staat los van
 | BO-06 | P0 | Beheren vanaf zowel het gedeelde touchscreen als een telefoon. | Deels: fysieke apparaten niet getest |
 | BO-07 | P0 | Opgeslagen wijzigingen automatisch zichtbaar maken op andere verbonden apparaten. | Gereed |
 | BO-08 | P0 | Gelijktijdige wijzigingen afhandelen zonder stil gegevensverlies; een opnieuw verstuurd verzoek mag hetzelfde item niet dubbel aanmaken. | Gereed |
-| BO-09 | P1 | Categorieën en handmatige sortering, bijvoorbeeld op winkelindeling. | Open (P1) |
-| BO-10 | P1 | Meerdere benoemde lijsten, bijvoorbeeld per winkel. | Open (P1) |
+
+## Weer
+
+| ID | Prioriteit | Requirement | Status |
+|---|---|---|---|
+| WEER-01 | P1 | Een optionele weerknop naast de analoge klok toont het weersymbool en de afgeronde temperatuur op basis van één gedeelde thuislocatie. Beheer kan een plaats zoeken, kiezen en de knop aan- of uitzetten. | Geïmplementeerd |
+| WEER-02 | P1 | De weerknop opent een afzonderlijke dialoog met gevoelstemperatuur, wind, neerslagkans, de komende 12 uur en 5 dagen inclusief vandaag. Weer wordt onafhankelijk van de agenda opgehaald; schermen delen de servercache. Bij uitval blijven opgehaalde gegevens maximaal drie uur zichtbaar met een melding. Daarna toont de app dat de verwachting tijdelijk niet beschikbaar is. Datumlabels volgen de werkelijke datum in de ingestelde tijdzone. | Live zoeken, verwachting, uitval en herstel op 6 december 2026 geverifieerd in drie browserengines, met het gewone app-entrypoint en Linux-arm64-Compose. Datumlabels en cacheverval via regressies getest. Fysieke schermacceptatie staat open. |
 
 ## 9. Home Assistant
 
 | ID | Prioriteit | Requirement | Status |
 |---|---|---|---|
-| HA-01 | P0 | Een Home Assistant-weergave binnen het eigen tabblad, met behoud van de vaste hoofdnavigatie. | Gereed (handmatig door gebruiker gevalideerd) |
+| HA-01 | P0 | Een Home Assistant-weergave in het bovenpaneel, met een vergrootstand onder de vaste header. Hetzelfde frame blijft geladen bij wisselen, vergroten en sluiten. | Gereed (handmatig door gebruiker gevalideerd) |
 | HA-02 | P0 | Serveradres en dashboard configureerbaar; geen hardgecodeerde apparaten of entiteiten. | Gereed |
 | HA-03 | P0 | Aanmelding en bediening werken zonder de gezinsapp te verlaten. | Gereed (handmatig door gebruiker gevalideerd) |
 | HA-04 | P0 | Een storing blijft beperkt tot dit onderdeel; Kalender en Immich blijven bereikbaar. | Gereed |
 | HA-05 | P0 | Gevoelige acties en beheerrechten niet standaard ontsluiten op een gedeeld scherm. | Deels: rechten-/iframe-gedrag met echte HA-installatie controleren |
-| HA-06 | P1 | Geselecteerde bediening rechtstreeks integreren, zoals verlichting, scènes en temperatuur. | Open (P1) |
 | HA-07 | P1 | Aanwezigheid en dag/nachtinformatie gebruiken voor optioneel schermgedrag. | Open (P1) |
 | HA-08 | P0 | Home Assistant kan via een lokale apparaatintegratie het gedeelde scherm activeren en een actieve screensaver sluiten, bijvoorbeeld bij een deurbelgebeurtenis. Dit werkt onafhankelijk van camerabeweging en van het geopende dashboardtabblad, zonder paginaherlading of verlies van invoer/spelvoortgang. Scherm uit betekent hier beeld uit met Android en netwerk bereikbaar, geen volledige uitschakeling van het apparaat. | Open: kiosk-app, HA-integratie en deurbelautomatisering nog configureren en fysiek testen |
 
@@ -186,8 +194,8 @@ Tijdens implementatie vaststellen of het bestaande dashboard betrouwbaar kan wor
 | IM-06 | P0 | Niet-beschikbare foto’s overslaan; een duidelijke lege toestand tonen wanneer geen foto’s beschikbaar zijn. | Gereed |
 | IM-07 | P0 | Albumwijzigingen verwerken en niet langer toegestane foto’s uit de cache verwijderen. | Deels: Immich handmatig gevalideerd; intrekking en cache-opruiming niet afzonderlijk bevestigd |
 | IM-08 | P0 | Geen bronfoto’s of albums wijzigen of verwijderen. | Gereed |
-| IM-09 | P0 | Na configureerbare inactiviteit automatisch naar Immich kunnen wisselen; uitschakelbaar per scherm. | Gereed |
-| IM-10 | P0 | De drie hoofdtabs blijven zichtbaar tijdens de diavoorstelling. | Gereed |
+| IM-09 | P0 | Na configureerbare inactiviteit kan alleen het bovenpaneel naar Immich wisselen. Dit is uitschakelbaar per apparaat. | Gereed |
+| IM-10 | P0 | Kalender of Spelletjes blijft toegankelijk tijdens de diavoorstelling. In de vergrootstand blijft de header zichtbaar. | Gereed |
 | IM-11 | P0 | Tijdens invoer of actieve routinebediening niet automatisch wisselen. | Gereed |
 | IM-12 | P0 | Aanraken van een foto activeert geen bediening van een ander tabblad. | Gereed |
 | IM-13 | P1 | Analoge klok met cijfers 1–12 en eerstvolgende agenda-afspraak tonen in het vaste topmenu naast de datum. | Gereed |
@@ -233,6 +241,7 @@ apparaatintegraties volledig werken.
 | SYS-06 | P0 | Back-up en getest herstel van gegevens en configuratie documenteren. | Deels: SQLite getest; herstel naar Docker-volume open |
 | SYS-07 | P0 | Updates, gegevensmigraties en versiecompatibiliteit documenteren. | Gereed (documentatie en migratietests) |
 | SYS-08 | P0 | Instellingen voor een specifiek scherm gescheiden houden van gedeelde gezinsinstellingen. | Gereed |
+| SYS-11 | P0 | Het beheervenster toont onderaan op beide instellingentabs de serverversie. Dezelfde versie staat in het opstartlog en in /api/health. | Gereed in code en regressietests; installatieacceptatie open |
 
 P0-prestatie-eisen voor UI-13, te meten op het fysieke referentieapparaat of
 vergelijkbare hardware onder de omstandigheden uit [TESTING.md](TESTING.md#frontendprestaties-op-android-touchscreens):
@@ -283,7 +292,7 @@ Herhalingssjablonen en concrete uitvoeringen van taken en routines worden afzond
 
 | # | Acceptatiescenario | Status |
 |---|---|---|
-| 1 | Alle drie de hoofdtabs blijven bereikbaar op mobiel, tablet en groot touchscreen, in beide oriëntaties. | Deels: viewporttests gedaan; fysieke apparaten niet getest |
+| 1 | Immich, Home Assistant, Kalender, Spelletjes en Boodschappen blijven bereikbaar op mobiel, tablet en groot touchscreen in beide oriëntaties. | Deels: viewporttests gedaan; fysieke apparaten niet getest |
 | 2 | De interface werkt op een iPhone 13 in staande en liggende oriëntatie zonder horizontale pagina-overflow of essentiële bediening buiten beeld (browser-viewports 390×664 en 750×342 CSS-pixels). | Gereed in browser-viewports; fysieke acceptatie open |
 | 3 | CalDAV-afspraken worden correct ingelezen en bijgewerkt; het dashboard maakt of wijzigt geen afspraken. | Deels: agenda-integratie handmatig bevestigd; alle wijzigings-/duplicaatgevallen niet afzonderlijk bevestigd |
 | 4 | Herhalingen, uitzonderingen en zomer-/wintertijd worden correct weergegeven. | Deels: fixtures geslaagd; volledige live acceptatie van randgevallen niet bevestigd |
@@ -317,9 +326,7 @@ onderzoek en eventuele frontendoptimalisaties zijn aanvullend P0-werk, naast ver
 
 ### P1: bewust uitgestelde uitbreidingen
 
-- **AG-09:** maandoverzicht en herinneringen.
-- **BO-09/BO-10:** boodschappen categoriseren/sorteren en meerdere lijsten.
-- **HA-06/HA-07:** directe bediening van geselecteerde apparaten en aanwezigheid/dag-nachtinformatie.
+- **HA-07:** aanwezigheid en dag/nachtinformatie gebruiken voor schermgedrag.
 - **GH-08:** bijdragerichtlijnen, release-instructies en versiegebonden containerimages.
 
 BEL-01 t/m BEL-05 waren oorspronkelijk P1 maar zijn inmiddels geïmplementeerd. GEZ-06 en SYS-09/SYS-10 zijn op verzoek uit scope verwijderd.

@@ -210,27 +210,40 @@ export function renderCalendarStatus() {
     ? `<section class="footer-agenda-status" aria-label="Agenda-verbindingen"><ul class="footer-agenda-list">${calendars.join('')}</ul></section>`
     : '';
 }
+function agendaRangeControl() {
+  return `<div class="segmented" role="group" aria-label="Agendaweergave">${[
+    ['day', 'Dag'],
+    ['three-day', '3 dagen'],
+    ['week', 'Week']
+  ]
+    .map(
+      ([id, label]) =>
+        `<button data-view="${id}" class="${state.view === id ? 'active' : ''}" aria-pressed="${state.view === id}">${label}</button>`
+    )
+    .join('')}</div>`;
+}
+
 export function calendarShell() {
   const openTasks = filteredRuns('tasks').filter((r) => !r.done.length).length;
-  const datebar = `<div class="toolbar planner-datebar">${dateNav(state.sub === 'agenda' ? (state.view === 'day' ? 'day' : state.view) : 'day')}${state.sub === 'agenda' ? `<div class="segmented" role="group" aria-label="Agendaweergave"><button data-view="day" class="${state.view === 'day' ? 'active' : ''}" aria-pressed="${state.view === 'day'}">Dag</button><button data-view="three-day" class="${state.view === 'three-day' ? 'active' : ''}" aria-pressed="${state.view === 'three-day'}">3 dagen</button><button data-view="week" class="${state.view === 'week' ? 'active' : ''}" aria-pressed="${state.view === 'week'}">Week</button></div>` : ''}</div>`;
+  const nav = `<nav class="subnav" aria-label="Gezinsplanner">${[
+    ['agenda', 'Agenda', 'calendar', ''],
+    ['tasks', 'Taken', 'tasks', openTasks],
+    ['routines', 'Routines', 'routine', ''],
+    ['rewards', 'Beloningen', 'gift', '']
+  ]
+    .map(
+      ([id, label, i, n]) =>
+        `<button data-sub="${id}" class="${state.sub === id ? 'active' : ''}" ${state.sub === id ? 'aria-current="page"' : ''}>${icon(i)}${label}${n !== '' ? `<span class="count">${n}</span>` : ''}</button>`
+    )
+    .join('')}</nav>`;
+  const datebar = `<div class="toolbar planner-datebar">${dateNav(state.sub === 'agenda' ? state.view : 'day')}${state.sub === 'agenda' ? agendaRangeControl() : ''}</div>`;
   const guide = !state.data.members.length
     ? `<section class="setup-guide"><div><h2>Begin met jullie gezin</h2><p>Voeg gezinsleden toe. Daarna kun je samen taken plannen.</p></div><div class="setup-actions"><button class="primary" data-action="admin">${icon('plus')}Gezin instellen</button><button class="secondary small" data-action="admin">CalDAV koppelen (optioneel)</button></div></section>`
     : !state.data.tasks.some((task) => !task.archived) &&
         !state.data.routines.some((routine) => !routine.archived)
       ? `<section class="setup-guide"><div><h2>Jullie agenda is klaar voor de eerste plannen</h2><p>Voeg een taak toe; die verschijnt vanzelf op de geplande dag. CalDAV is optioneel voor privéafspraken.</p></div><div class="setup-actions"><button class="primary" data-new="tasks">${icon('plus')}Eerste taak toevoegen</button><button class="secondary small" data-action="admin">CalDAV koppelen (optioneel)</button></div></section>`
       : '';
-  return `${datebar}<div class="calendar-layout"><section class="family-filter panel" aria-label="Gezinsfilter"><h2 class="section-label">Ons gezin</h2><div class="family-list" role="group" aria-label="Filter agenda op gezinslid"><button class="person ${!state.member ? 'active' : ''}" data-member="" aria-pressed="${!state.member}"><span class="avatar">${icon('people')}</span>Iedereen${!state.member ? '<span class="checkmark" aria-hidden="true">✓</span>' : ''}</button>${state.data.members.map((m) => `<button class="person ${state.member === m.id ? 'active' : ''}" data-member="${m.id}" aria-pressed="${state.member === m.id}">${avatar(m)}${esc(m.name)}${state.member === m.id ? '<span class="checkmark" aria-hidden="true">✓</span>' : ''}</button>`).join('')}</div></section>${guide}<section class="workspace"><nav class="subnav" aria-label="Gezinsplanner">${[
-    ['agenda', 'Agenda', 'calendar', ''],
-    ['tasks', 'Taken', 'tasks', openTasks],
-    ['routines', 'Routines', 'routine', '']
-  ]
-    .map(
-      ([id, label, i, n]) =>
-        `<button data-sub="${id}" class="${state.sub === id ? 'active' : ''}" ${state.sub === id ? 'aria-current="page"' : ''}>${icon(i)}${label}${n !== '' ? `<span class="count">${n}</span>` : ''}</button>`
-    )
-    .join(
-      ''
-    )}</nav>${state.sub === 'agenda' ? agendaView() : state.sub === 'tasks' ? tasksView() : state.sub === 'routines' ? routinesView() : rewardsView()}</section></div>`;
+  return `${datebar}<div class="calendar-layout"><section class="family-filter panel" aria-label="Gezinsfilter"><h2 class="section-label">Ons gezin</h2><div class="family-list" role="group" aria-label="Filter agenda op gezinslid"><button class="person ${!state.member ? 'active' : ''}" data-member="" aria-pressed="${!state.member}"><span class="avatar">${icon('people')}</span>Iedereen${!state.member ? '<span class="checkmark" aria-hidden="true">✓</span>' : ''}</button>${state.data.members.map((m) => `<button class="person ${state.member === m.id ? 'active' : ''}" data-member="${m.id}" aria-pressed="${state.member === m.id}">${avatar(m)}${esc(m.name)}${state.member === m.id ? '<span class="checkmark" aria-hidden="true">✓</span>' : ''}</button>`).join('')}</div></section>${guide}<section class="workspace">${nav}${state.sub === 'agenda' ? agendaView() : state.sub === 'tasks' ? tasksView() : state.sub === 'routines' ? routinesView() : rewardsView()}</section></div>`;
 }
 export function dateNav(mode = 'day') {
   const step = mode === 'week' ? 7 : mode === 'three-day' ? 3 : 1;
@@ -499,7 +512,8 @@ export function agendaView() {
   const currentTime = days.includes(today())
     ? `<div class="current-time-indicator" role="img" aria-label="Huidige tijd" style="--current-time-top:${eventLocalParts(new Date().toISOString()).minutes}px"></div>`
     : '';
-  return `<div class="calendar timetable-calendar ${state.view === 'day' ? 'day-view' : ''} ${state.view === 'three-day' ? 'three-day-view' : ''}" style="--calendar-columns:${columns};--calendar-days:${days.length}" aria-label="${state.view === 'week' ? 'Weekagenda' : state.view === 'three-day' ? '3-daagse agenda' : 'Dagagenda'}"><div class="calendar-row calendar-day-headings"><div class="calendar-row-label"></div>${dayHeaders}</div><div class="calendar-row calendar-task-row"><div class="calendar-row-label">Taken</div>${taskCells}</div>${routineRow}${allDayRow}<div class="calendar-time-scroll" data-days="${days.join(',')}" tabindex="0" aria-label="Tijdlijn, scroll verticaal om andere tijden te bekijken"><div class="calendar-schedule-row"><div class="calendar-time-axis">${hours}</div><div class="calendar-day-schedules">${schedules}${currentTime}</div></div></div></div><div class="bottom-grid"><section class="panel"><div class="card-title"><h2>Te doen op ${fmt(
+  const timetable = `<div class="calendar timetable-calendar ${state.view === 'day' ? 'day-view' : ''} ${state.view === 'three-day' ? 'three-day-view' : ''}" style="--calendar-columns:${columns};--calendar-days:${days.length}" aria-label="${state.view === 'week' ? 'Weekagenda' : state.view === 'three-day' ? '3-daagse agenda' : 'Dagagenda'}"><div class="calendar-row calendar-day-headings"><div class="calendar-row-label"></div>${dayHeaders}</div><div class="calendar-row calendar-task-row"><div class="calendar-row-label">Taken</div>${taskCells}</div>${routineRow}${allDayRow}<div class="calendar-time-scroll" data-days="${days.join(',')}" tabindex="0" aria-label="Tijdlijn, scroll verticaal om andere tijden te bekijken"><div class="calendar-schedule-row"><div class="calendar-time-axis">${hours}</div><div class="calendar-day-schedules">${schedules}${currentTime}</div></div></div></div>`;
+  return `${timetable}<div class="bottom-grid"><section class="panel"><div class="card-title"><h2>Te doen op ${fmt(
     parseDay(state.day),
     {
       day: 'numeric',

@@ -12,7 +12,12 @@ export async function api(url, options = {}) {
       }
     });
   } catch {
-    const error = new Error('Geen verbinding. Je wijziging is niet bevestigd. Probeer opnieuw.');
+    const method = (options.method ?? 'GET').toUpperCase();
+    const error = new Error(
+      method === 'GET' || method === 'HEAD'
+        ? 'Geen verbinding met de server. Probeer opnieuw.'
+        : 'Geen verbinding. Je wijziging is niet bevestigd. Probeer opnieuw.'
+    );
     error.networkError = true;
     throw error;
   }

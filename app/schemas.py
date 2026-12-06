@@ -1,5 +1,7 @@
 """HTTP request envelopes; persisted entity validation lives in validation.py."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, StrictInt, StrictStr
 
 
@@ -48,3 +50,24 @@ class GameActionInput(BaseModel):
     version: int = Field(strict=True, ge=1)
     action: str = Field(max_length=20)
     value: StrictInt | StrictStr | None = None
+
+
+class SavingsGoalInput(BaseModel):
+    request_id: str = Field(min_length=8, max_length=100)
+    version: int = Field(strict=True, ge=0)
+    title: str = Field(min_length=1, max_length=80)
+    icon: str = Field(min_length=1, max_length=12)
+    target: int = Field(strict=True, ge=1, le=100000)
+
+
+class SavingsContributionInput(BaseModel):
+    request_id: str = Field(min_length=8, max_length=100)
+    member_id: str = Field(max_length=100)
+    amount: int = Field(strict=True, ge=1, le=100000)
+
+
+class SavingsDecisionInput(BaseModel):
+    request_id: str = Field(min_length=8, max_length=100)
+    version: int = Field(strict=True, ge=1)
+    action: Literal["complete", "cancel", "refund"]
+    contribution_id: str | None = Field(default=None, max_length=100)

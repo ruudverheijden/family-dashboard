@@ -77,10 +77,7 @@ def test_refresh_preserves_integration_element(dashboard, tab, selector):
     page.route("**/api/state*", state_response)
     base = module_base(page)
     page.evaluate("async base => (await import(base + 'shell.js')).refresh(true)", base)
-    page.evaluate(
-        "async ({base, tab}) => (await import(base + 'shell.js')).navigate(tab)",
-        {"base": base, "tab": tab},
-    )
+    page.get_by_role("tab", name="Home Assistant" if tab == "home" else "Immich").click()
     expect(page.locator(selector)).to_be_visible()
     if tab == "photos":
         expect(page.locator(selector)).to_have_attribute("data-asset-id", "fake")
@@ -168,7 +165,7 @@ def test_selecting_active_photo_tab_keeps_slideshow_running(dashboard):
     page.evaluate(
         "async base => (await import(base + 'shell.js')).refresh(true)", module_base(page)
     )
-    button = page.get_by_role("button", name="Immich", exact=True)
+    button = page.get_by_role("tab", name="Immich", exact=True)
     button.click()
     expect(page.locator("#photo")).to_have_attribute("data-asset-id", "0")
     page.wait_for_function("document.querySelector('#photo').naturalWidth > 0")

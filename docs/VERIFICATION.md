@@ -1217,3 +1217,290 @@ bevestigt dat `0.3.2` en `latest` beide Linux amd64 en arm64 bevatten en digest
 hebben. De herhaalde build heeft een nieuwe digest en heeft beide tags bijgewerkt.
 De eerdere digest blijft de oorspronkelijke build identificeren. De bestaande
 backend-, container- en browserresultaten gelden voor dezelfde broncommit.
+
+## Versie in Beheer en opstartlog — 4 december 2026
+
+- Eén backendbron in `app/version.py` levert de versie voor `/api/health`, de
+  bij paginalading ingevoegde paginametadata en de INFO-melding via de
+  Uvicorn-logger tijdens startup. Beheer toont de versie onder beide tabs.
+- Backendtests geven 132 geslaagd en 4 overgeslagen optionele containerchecks.
+  De nieuwe test vergelijkt health, paginametadata en opstartlog met dezelfde
+  versiebron. Chromium en WebKit geven elk een geslaagde footercontrole.
+- Ruff lint/opmaak, CSS-opmaak, Prettier, JavaScript-syntax, modulecontrole en
+  `git diff --check` slagen. Geen nieuwe image gepubliceerd of geïnstalleerd.
+
+## Weer naast de klok — 4 december 2026
+
+- Backendtests geven 133 geslaagd en 4 overgeslagen optionele containerchecks.
+  Met fictieve Open-Meteo-antwoorden zijn zoeken vanuit Beheer, configuratie,
+  0 °C, een ontbrekende neerslagkans, hergebruik van de gedeelde cache en uitval
+  vóór en na een plaatswijziging gecontroleerd.
+- Ruff lint/opmaak, CSS-opmaak, Prettier, JavaScript-syntax, modulecontrole
+  en `git diff --check` slagen.
+- De geselecteerde Playwright-tests voor weer en klok kwamen niet voorbij
+  het starten van Chromium, Firefox en WebKit in de lokale sandbox.
+  Live Open-Meteo-verzoeken en fysieke iiyama-bediening zijn niet geverifieerd.
+
+## Gezamenlijk spaardoel — 4 december 2026
+
+- Backendtests geven 135 geslaagd en 4 overgeslagen optionele containerchecks.
+  De nieuwe API-regressies dekken gereserveerde sterren, gelijktijdige bijdragen,
+  idempotentie, doelbedrag vergrendelen, terugboeken, annuleren, afronden,
+  beheerrechten en het ongedaan maken van taakpunten na een bijdrage.
+- Ruff lint/opmaak, CSS-opmaak, Prettier, JavaScript-syntax, modulecontrole
+  en `git diff --check` slagen. De herstartte lokale testinstantie serveert de
+  spaarmodule en het beheerendpoint met bestaande tijdelijke opslag.
+- De toegevoegde Playwright-regressie kwam in de lokale sandbox niet voorbij
+  het starten van Chromium. Browserbediening en het iiyama-scherm zijn nog open.
+
+## Weerlocatie zoeken — 5 december 2026
+
+- De herstartte lokale server geeft zoekresultaten voor Amsterdam via Open-Meteo.
+  Een afzonderlijk live verzoek met dezelfde forecastintegratie levert 12 uur
+  en 5 dagen gegevens. De API-tests en statische controles slagen.
+- Handmatige invoer is beschikbaar bij een zoekstoring. De Playwright-test
+  voor dat formulier is toegevoegd. Die flow is niet in de browser geverifieerd.
+
+## Weer op de testserver — 5 december 2026
+
+- De browsertestserver gebruikt vaste Open-Meteo-responsen bij de bron. De weerproeven
+  sturen echte verzoeken naar de app voor zoeken, opslaan en voorspellen.
+- De geïsoleerde API-flow met hetzelfde testweer gaf Eindhoven terug na zoeken
+  en opslaan, met 0 °C, 12 uurwaarden en 5 dagwaarden. De lokale preview levert
+  dezelfde voorbeeldgegevens met de aanduiding Testweer.
+- Backendtests geven 136 geslaagd en 4 overgeslagen. Ruff, Prettier en de
+  frontendmodulecontrole slagen. Chromium startte niet door macOS-permissies
+  van de sandbox, dus de Playwright-stappen zijn hier niet uitgevoerd.
+
+## Wandscherm in portretstand — 5 december 2026
+
+- Backendtests geven 136 geslaagd en 4 overgeslagen optionele containerchecks.
+  Ruff lint/opmaak, CSS-opmaak, Prettier, JavaScript-syntax, modulecontrole en
+  `git diff --check` slagen.
+- Vijf Playwright-scenario’s slagen met Chromium in één proces en HTTP-verzoeken
+  doorgeleid naar een geïsoleerde FastAPI-testclient. Op 1080×1920 en 390×844
+  wisselt het bovenvlak tussen een fictief HA-dashboard in het bestaande iframe
+  en Immich. Het frame behoudt invoer en de kalender behoudt periode, gezinsfilter
+  en scrollpositie. Een afzonderlijk scenario controleert de startvoorkeur in
+  twee browsersessies. De twee bestaande scenario’s voor behoud van het losse
+  HA- en Immich-tabblad bij verversen slagen eveneens.
+- De reguliere Playwright-run met Uvicorn kwam in de lokale sandbox niet voorbij
+  het starten van Chromium, Firefox en WebKit. De sandbox blokkeert ook het
+  openen van een lokale luisterpoort. Fysieke bediening op de iiyama en de
+  koppelingen met de echte Home Assistant- en Immich-installaties zijn nog open.
+
+## Lokale startmodus met echte integraties
+
+- `tools/start-local` start hetzelfde Uvicorn-entrypoint als de NAS-container.
+  Met tijdelijke data/cache, een testwachtwoord en een afwijkende poort zijn
+  de startpagina, healthcheck, het beheerlogin en SQLite-initialisatie
+  gecontroleerd. De shellsyntax en `git diff --check` slagen.
+- Live Open-Meteo via dit startpad is vanuit de beheerde sessie niet getest.
+  Voor die controle moet het proces rechtstreeks in macOS Terminal of op een
+  Docker-host met uitgaande HTTPS-toegang draaien.
+
+## Firefox op macOS — 5 december 2026
+
+- Met Playwright 1.64.1 op macOS 27.2.1 strandde de nieuwe herstarttest al bij
+  de eerste Firefox-start. Het crashrapport toont `SIGABRT` in
+  `_RegisterApplication` bij uitvoering vanuit Codex. Playwright ruimde het
+  tijdelijke profiel daarna op.
+- De herstarttest wordt verzameld in de browsermatrix en is overgeslagen voor
+  Chromium en WebKit. De backendsuite geeft 136 geslaagd en 4 overgeslagen.
+  Ruff, CSS-opmaak, Prettier, JavaScript-syntax en de modulecontrole slagen.
+- Playwright 1.65.3 en Firefox 159 zijn lokaal geïnstalleerd en `pip check` slaagt.
+  Met deze versie worden 411 browsertests verzameld. De herstarttest vanuit Codex
+  stopt nog bij de eerste browserstart met dezelfde `SIGABRT` in
+  `_RegisterApplication`.
+- Vanuit macOS Terminal slaagde de geautomatiseerde herstarttest volgens de
+  gemelde uitvoer: `1 passed in 4.47s`. Firefox startte tweemaal achter elkaar.
+  De volledige browsermatrix met deze versie is nog niet uitgevoerd.
+- Een rechtstreekse permissiecontrole in de beheerde Codex-shell toonde dat
+  macOS toegang tot `com.apple.coreservices.launchservicesd` en
+  `com.apple.windowserver.active` weigert. Hiervoor is Firefox niet gestart.
+
+## Eén lokale dashboardserver
+
+- De tijdelijke weerpreview is gestopt. `tools/start-local` start nu standaard
+  op 8765. Op die poort zijn de HTML, frontendmodule, healthcheck, dashboard-API
+  en beheerlogin van hetzelfde proces gecontroleerd.
+- 136 backendtests slagen, 4 zijn overgeslagen en de frontendmodulecontrole
+  slaagt. De weerfixture wordt alleen in de geautomatiseerde tests geladen.
+  Live Open-Meteo is binnen deze uitvoeromgeving niet geverifieerd.
+
+## Vaste dashboardindeling en Kindmodus
+
+- De backendsuite geeft 136 geslaagd en 4 overgeslagen. Ruff, CSS-opmaak,
+  Prettier, JavaScript-syntax, frontendmodulecontrole en `git diff --check`
+  slagen.
+- De volledige Chromium-suite geeft 137 geslaagd en 1 overgeslagen
+  (de Firefox-specifieke herstarttest), verdeeld over drie runs. Chromium
+  draaide lokaal in één proces per browser wegens macOS-permissies.
+  Tests met twee browsercontexts gebruikten twee afzonderlijke processen.
+  De browsermatrix met Firefox en WebKit is voor deze wijziging nog open.
+- De lokale preview is via de browser gecontroleerd op 390 × 664. Immich en
+  Home Assistant zijn bereikbaar, Vergroten houdt de header zichtbaar en Esc
+  herstelt het kalenderpaneel. De preview gebruikt tijdelijke gegevens.
+- De fysieke bediening op de iiyama en de echte Home Assistant- en
+  Immich-installaties zijn voor deze dashboardindeling nog niet getest.
+
+## Boodschappentab en vergrootstand
+
+- 31 gerichte Chromium-tests slagen. Ze controleren de vaste Boodschappentab,
+  de schermhoogte van het HA-frame en de Immich-fotoweergave, de weergave zonder
+  ingestelde integratie, wijzigingen in schermoriëntatie en terugkeer naar het
+  gekozen onderpaneel. De Chromium-run gebruikte één proces per browser.
+- In Firefox is de lokale preview handmatig gecontroleerd zonder ingestelde
+  integraties. Boodschappen opent via de onderste balk. De vergrote weergaven
+  zijn bereikbaar en Esc herstelt het eerder gekozen onderpaneel.
+- 136 backendtests slagen en 4 zijn overgeslagen. Ruff, CSS-opmaak, Prettier,
+  JavaScript-syntax, frontendmodulecontrole en `git diff --check` slagen.
+
+## Plaats zoeken na wegvallen van de lokale server
+
+- De previewserver op 8766 is opnieuw gestart met dezelfde lokale gegevens.
+  Een afzonderlijke aanvraag bij Open-Meteo liep vanuit deze omgeving tegen
+  een time-out aan.
+- Vier Chromium-tests slagen, waaronder plaatszoeken na een afgebroken
+  verbinding en behoud van de opslagmelding bij een onzekere mutatie.
+- 136 backendtests slagen en 4 zijn overgeslagen. Prettier, Ruff,
+  JavaScript-syntax en `git diff --check` slagen.
+
+## Lokale versie en testversie
+
+- De persoonlijke plaats is verwijderd uit de lokale zoeklijst, regressietest
+  en eerdere verificatienotitie. Een zoekcontrole vond geen verwijzingen meer
+  in de broncode, tests of projectdocumentatie.
+- De normale lokale server antwoordt op 8765. Live plaatszoeken en de
+  verwachting slagen via een geïsoleerde API-test met Open-Meteo. Het
+  losgestarte serverproces geeft voor een plaats buiten de lokale lijst
+  vanuit deze omgeving nog een 502.
+- De afzonderlijke testversie draait op 8767 met tijdelijke testgegevens en
+  herkenbaar voorbeeldweer. Plaatszoeken en de verwachting zijn geverifieerd
+  via de API. Chromium bevestigt de weerspopup, Boodschappen, vergrootstand
+  van beide integratiepanelen en terugkeer uit Kindmodus.
+- 136 backendtests en 7 gerichte Chromium-tests slagen. Ruff en
+  `git diff --check` slagen.
+
+## Lokale weerketen met Open-Meteo
+
+Bij de architectuurbeoordeling van 6 december 2026 zijn de volgende controles uitgevoerd op de werkboom.
+
+| Automatische controle | Resultaat |
+|---|---|
+| Bestaande backendsuite met `.venv/bin/python -m pytest -q -rs` | 136 geslaagd. Vier opt-in-Dockerchecks overgeslagen. De weer-API-regressie gebruikt een vervangen transport. |
+| Bestaande Playwright-tests in `tests/e2e/test_weather.py` | Negen geslaagd, drie per browser in Chromium, Firefox en WebKit. De server gebruikte de vaste weerantwoorden uit de testfixture. De eerste start van Chromium in de macOS-sandbox strandde op een geweigerde Mach-poort. De geslaagde runs draaiden buiten die sandbox. |
+| Afzonderlijke live proef met het normale `./tools/start-local` | Geslaagd in Chromium, Firefox en WebKit. Per browser startte een nieuwe lokale server met lege tijdelijke SQLite- en cachemappen, een tijdelijk beheerwachtwoord en `PYTHON_DOTENV_DISABLED=1`. Alle weerverzoeken liepen via de productieadapter. |
+
+In elke live proef zocht en selecteerde de browser Delft via Beheer, sloeg de locatie op en opende na de opslagbevestiging de weerknop. Delft ontbreekt in de lokale stedenlijst. De zoekdienst gaf een treffer binnen het coördinatenbereik van Delft. De weer-API meldde `stale=false` en een actuele temperatuur van 7,7 °C. De eerste uurwaarde lag binnen twee uur van de controle, de 12 uurwaarden sloten op elkaar aan en de 5 kalenderdagen begonnen op 6 december in Europe/Amsterdam. De mobiele popup toonde een numerieke temperatuur, 12 uurregels en 5 dagregels. Een direct herhaald API-verzoek gaf hetzelfde antwoord.
+
+De live proef is uitgevoerd met een tijdelijk controlescript. De repository heeft nog geen eigen opdracht om deze proef te herhalen. In deze beoordeling zijn geen live storing, tweede gelijktijdig scherm, volledige browserregressiematrix, Docker-installatie, fysieke iiyama of echte CalDAV-, Immich- en Home Assistant-koppelingen getest. De volgende stappen staan in het [verbeterplan](TESTING.md#verbeterplan-voor-lokaal-testen-met-echte-gegevens).
+
+## Lokale live acceptatie met echte testdiensten
+
+Op 6 december 2026 is de implementatie gecontroleerd op macOS arm64 en met de daadwerkelijk uit de werkboom gebouwde Linux-arm64-dashboardcontainer. `tools/test-local` voert de controles uit. `tools/prepare_live.py` heeft een eigen Radicale-, Immich- en Home Assistant-installatie aangemaakt met privéaccounts. De gegenereerde HA-eigenaar en Immich-sleutel met volledige rechten horen bij deze afzonderlijke testinstallaties. Zes openbare foto's zijn via de echte Immich-upload-API in het testalbum opgenomen.
+
+| Uitgevoerde automatische controle | Resultaat |
+|---|---|
+| Backendsuite op de uiteindelijke werkboom | 140 geslaagd. Vier opt-in-containerchecks worden in deze gewone run overgeslagen. |
+| De vier opt-in-containerchecks, met de gebouwde image en Docker-daemon | Vier geslaagd. Inclusief de echte buildcontext met uitsluiting van `.local-test/`, gebruikersrechten en opslagherstel. |
+| Volledige Chromium-regressies | 142 geslaagd, één verwachte skip voor de Firefox-herstartproef. |
+| Volledige Firefox-regressies | 143 geslaagd. |
+| Volledige WebKit-regressies | 142 geslaagd, één verwachte skip voor de Firefox-herstartproef. |
+| Live acceptatie met het gewone app-entrypoint | Vijftien geslaagd, vijf per browser. Echte Open-Meteo-, CalDAV-, Immich- en HA-responsen. |
+| Live acceptatie met de productie-Compose-services uit de huidige broncode | Vijftien geslaagd, vijf per browser. Iedere proef gebruikt eigen volumes, poort en opslagvoorbereiding. |
+| Ruff lint/opmaak, CSS-opmaak, Prettier, JavaScript-syntax, modulegrenzen en `git diff --check` | Geslaagd. `npm ci --ignore-scripts` is uitgevoerd. |
+| Git-uitsluiting van de gegenereerde accounts, settings en browseraanmelding | `git check-ignore` bevestigt de uitsluiting. `git ls-files .local-test` geeft geen bestanden terug. |
+
+De live weerproef configureert Delft via Beheer, controleert uur-/dagwaarden, een tweede browsercontext en herladen, onderbreekt de echte uitgaande weerverbinding en controleert warme uitval, koude uitval en herstel. Tijdens de storing blijft het opslaan van een boodschap werken. De lokale stedenlijst is tijdens de storing herkenbaar als fallback. Een afzonderlijke API-regressie bewijst dat verouderd weer na drie uur vervalt en daarna weer kan herstellen. Deze regressie faalde vóór de wijziging. De browserregressie controleert dat een eerdere dag na een dagovergang het juiste datumlabel krijgt.
+
+De CalDAV-proef maakt via de echte server een tijdelijke afspraak aan, wijzigt en verwijdert die en vergelijkt telkens na een daadwerkelijke appherstart de gesynchroniseerde gegevens. De Immich-proef downloadt zes echte foto's, voltooit Memory en controleert dat intrekken van de albumselectie de fotolijst en downloads meteen intrekt. De andere lokale spelproeven voltooien Dierenorkest en Doolhof via de gewone spel-API. De lokale proef controleert verder taken, routines, punten, beloningen, sparen, historie en opgeslagen boodschappen. Het echte aangemelde HA-frame blijft gekoppeld bij paneelwisselingen.
+
+De volledige browsermatrix bracht ook een statusmelding aan het licht die klikken onderschepte en ResizeObserver-foutmeldingen in WebKit. Statusmeldingen laten nu klikken door. De betrokken observaties plannen hun layoutwijziging via `requestAnimationFrame`. Een Firefox-geometriemeting gebruikt dezelfde tolerantie van 0,001 CSS-pixel als de bestaande regressies. Alle dertien eerder mislukte browsergevallen slaagden bij de gerichte herhaling en de daaropvolgende volledige matrix. De CalDAV-regressie voor een verse installatie faalde vóór de wijziging. Een poging zonder ingestelde accounts start nu de intervalbeperking niet.
+
+De eerste containerbuild strandde op een downloadfout bij de Alpine-pakketbron. De herhaalde build slaagde. De eerste containeracceptatie vond een HA-frameblokkade. De bootstrap stelt bij de huidige HA-versie het HTTP-beleid via de beheer-API in en bevestigt de werkende configuratie. De uiteindelijk geslaagde live matrix is na dit herstel uitgevoerd. Elke browser draait in een eigen pytest-proces. De opstart- en opruimacties van Compose hebben begrensde looptijden.
+
+Rapporten staan lokaal onder `test-results/local/host-matrix/`, `test-results/local/compose-matrix/` en `test-results/local/backend.xml`. De testafhankelijkheden geven nog de eerder zichtbare Starlette/httpx- en pytest-Playwright-deprecationwaarschuwingen. Deze uitvoering omvat geen fysieke iiyama-, camera-, touchscreen- of geluidsacceptatie en geen uitvoering van de nieuwe workflow op GitHub. De Linux-container is hier op arm64 getest.
+
+De definitieve automatische voorbereiding is daarnaast gecontroleerd met `./tools/test-local --live-only --browser chromium --output test-results/local`. De bootstrap hergebruikte de accounts en het album, gevolgd door vijf geslaagde live scenario’s. Het bijbehorende `summary.json` meldt `completed=true` en appversie 0.3.2.
+
+
+## Kerstmodus — 6 december 2026
+
+Geïmplementeerd zijn de lokale schermkeuze Uit/Automatisch/Aan, de automatische
+periode 6–26 december in de ingestelde tijdzone, headerdecoratie en afteller,
+de routineboom op basis van opgeslagen vinkjes en cadeauverpakking voor Memory.
+
+Daadwerkelijk uitgevoerde geautomatiseerde controles op deze werkboom
+
+- Backend en Python-units via `.venv/bin/python -m pytest -q` — 140 geslaagd,
+  4 overgeslagen. Een bestaande Starlette/httpx-deprecationwaarschuwing.
+- `node --test tests/frontend/christmas.test.mjs` — 3 geslaagd. Datumgrenzen
+  over drie jaren, aftelteksten, handmatige standen, tijdzone, ondertitelherstel
+  en boomopbouw bij voltooien en heropenen. Minimale DOM-vervanging, geen browser.
+- Ruff lint en formatcontrole, CSS-formatcontrole, Prettier, JavaScript-syntax
+  en modulecontrole — geslaagd. 28 modules gekoppeld zonder cycli.
+- De drie nieuwe Playwright-scenario's zijn in Chromium en WebKit gestart,
+  maar alle zes uitvoeringen stoppen tijdens browseropstart, vóór paginabezoek.
+  Chromium meldt `MachPortRendezvousServer: Permission denied (1100)` en SIGTRAP.
+  WebKit stopt met `Abort trap: 6` en exitcode 134. Geen geslaagde browseracceptatie.
+
+Open blijven uitvoering van de nieuwe browserscenario's en de bestaande
+wand-/spelletjesregressies met een werkende browser, fysieke visuele controle
+van de kerstversiering en leesbaarheid op het 22-inch Android-wandscherm.
+Firefox en de volledige browsermatrix zijn voor deze wijziging niet uitgevoerd.
+
+## Vormgeving van de weerpopup — 6 december 2026
+
+- De nieuwe browserregressie faalde vóór de wijziging. De popup had 0 pixels binnenmarge, terwijl het gedeelde dialoogpatroon op mobiel 20 pixels gebruikt.
+- De popup deelt nu de regels voor binnenmarges met de overige dialogen, met 26 pixels op desktop en 20 pixels op mobiel. De verwachting heeft afzonderlijke secties, bijpassende tussenruimte, scheidingslijnen en een bronvermelding in de bestaande gedempte tekstkleur.
+- Automatisch zijn 60 weer- en klokcontroles geslaagd in Chromium, Firefox en WebKit. De opmaakproef omvat vier schermformaten en beide thema's. Verder zijn 140 backendtests geslaagd, met vier afzonderlijke opt-in-containerchecks overgeslagen. Ruff, Python-/CSS-/JavaScript-opmaak, JavaScript-syntax, modulegrenzen en `git diff --check` slagen.
+- De bestaande live weerproef is in Chromium geslaagd met de gewone adapter en echte Open-Meteo-gegevens, inclusief twee schermen, herladen, uitval en herstel.
+- Handmatig zijn de vastgelegde Chromium-schermafbeeldingen bekeken voor mobiel staand en liggend, tablet en desktop, verdeeld over het lichte en donkere thema. Dit is een visuele controle van browserbeelden. Fysieke schermacceptatie is niet uitgevoerd.
+- De lokale server op 8765 is met de bijgewerkte frontend herstart. De healthcheck meldt versie 0.3.2 en status `ok`.
+
+
+## Vergrendelde kindmodustaken — 6 december 2026
+
+Afgeronde taken en routinestappen krijgen in kindmodus een uitgeschakelde knop
+met de toegankelijke naam Afgerond. De klikhandler weigert heropenen in kindmodus
+ook bij een achterhaalde ingeschakelde knop en negeert herhaalde klikken tijdens
+een lopend verzoek. De gezinsweergave biedt heropenen voor correcties.
+
+Daadwerkelijk uitgevoerd op de gecombineerde werkboom
+
+- `node --test tests/frontend/*.test.mjs` — 6 geslaagd, waarvan 3 nieuwe controles
+  voor kindmodus. Gedekt zijn vergrendelde taken/stappen, beschikbare open stappen,
+  correcties via ouderbediening, nieuwe dagelijkse uitvoeringen en het negeren
+  van klikken op afgeronde of al verwerkte bediening. Deze tests gebruiken een
+  minimale DOM-vervanging.
+- `.venv/bin/python -m pytest -q` — 140 geslaagd, 4 overgeslagen. De bestaande
+  Starlette/httpx-deprecationwaarschuwing blijft zichtbaar.
+- Ruff lint/opmaak, CSS-formatcontrole, Prettier, JavaScript-syntax,
+  modulegrenzen en `git diff --check` — geslaagd.
+- De gerichte Chromium-kindmodusflow is gestart voor drie viewports. Alle drie
+  uitvoeringen stoppen tijdens browseropstart met MachPortRendezvousServer
+  Permission denied (1100) en SIGTRAP, vóór paginabezoek.
+
+De bestaande kindmodus-, dagovergang- en kerstboomtests zijn aangepast aan de
+vergrendeling. Uitvoering van deze browserscenario's en fysieke touchacceptatie
+blijven open. WebKit en Firefox zijn voor deze wijziging niet uitgevoerd.
+
+
+## Releasevoorbereiding 0.4.0 — 6 december 2026
+
+De minorrelease bundelt de vaste wandindeling met vergrootstand, weer en
+locatiekeuze, samen sparen, kerstmodus, vergrendelde kindtaken, versieherkenning
+en het starten van de lokale testomgeving. Dockerlabel, API-versie en
+documentatie gebruiken 0.4.0.
+
+Vóór publicatie uitgevoerd op de releasewerkboom
+
+- Backend/Python-units — 140 geslaagd, 4 containerchecks overgeslagen.
+- Native frontendtests — 6 geslaagd.
+- Ruff, Python-/CSS-/JavaScript-opmaak, JavaScript-syntax, modulegrenzen en
+  diffcontrole — geslaagd.
+- De lokale Docker-engine is vanuit de uitvoeromgeving ontoegankelijk
+  (permission denied op docker.sock). Browseropstart faalt zoals hierboven
+  vastgelegd. De releaseworkflow voert de container- en volledige browsermatrix
+  op GitHub uit vóór publicatie. Resultaten en digest worden na afloop toegevoegd.

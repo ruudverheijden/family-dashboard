@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from .auth import admin
 from .db import settings
-from .integrations import caldav, immich
+from .integrations import caldav, immich, weather
 from .integrations.common import EndpointChanged, endpoint_secret, log_failure, valid_url
 from .schemas import (
     GameActionInput,
@@ -21,11 +21,15 @@ from .schemas import (
     PointAdjustmentInput,
     RewardDecisionInput,
     RewardRequestInput,
+    SavingsContributionInput,
+    SavingsDecisionInput,
+    SavingsGoalInput,
 )
-from .services import dashboard, entities, games, rewards
+from .services import dashboard, entities, games, rewards, savings
 from .services import settings as configuration
 from .services.points import adjust_points
 from .validation import _uuid
+from .version import VERSION
 
 router = APIRouter()
 
@@ -74,6 +78,51 @@ def decide_reward_request(reward_request_id: str, body: RewardDecisionInput, rt=
 @router.post("/api/admin/points/adjustments", dependencies=[Depends(admin)])
 def adjust_member_points(body: PointAdjustmentInput, rt=Depends(runtime)):
     return adjust_points(body, rt.database)
+
+
+@router.get("/api/weather")
+def get_weather(rt=Depends(runtime)):
+    return rt.weather.get()
+
+
+@router.post("/api/admin/weather/refresh", dependencies=[Depends(admin)])
+def refresh_weather(rt=Depends(runtime)):
+    return rt.weather.refresh()
+
+
+@router.get("/api/admin/weather/locations", dependencies=[Depends(admin)])
+def weather_locations(query: str):
+    query = query.strip()
+    if not 2 <= len(query) <= 80:
+        raise HTTPException(422, "Vul een plaatsnaam in van 2 tot 80 tekens.")
+    return weather.search(query)
+
+
+@router.get("/api/admin/savings-goals", dependencies=[Depends(admin)])
+def savings_goals(rt=Depends(runtime)):
+    return savings.admin_view(rt.database)
+
+
+@router.post("/api/admin/savings-goals", dependencies=[Depends(admin)])
+def create_savings_goal(body: SavingsGoalInput, rt=Depends(runtime)):
+    if body.version != 0:
+        raise HTTPException(422, "Gebruik versie nul voor een nieuw spaardoel.")
+    return savings.save(rt.database, body)
+
+
+@router.put("/api/admin/savings-goals/{goal_id}", dependencies=[Depends(admin)])
+def update_savings_goal(goal_id: str, body: SavingsGoalInput, rt=Depends(runtime)):
+    return savings.save(rt.database, body, goal_id)
+
+
+@router.post("/api/savings-goals/{goal_id}/contributions")
+def contribute_to_savings_goal(goal_id: str, body: SavingsContributionInput, rt=Depends(runtime)):
+    return savings.contribute(rt.database, body, goal_id)
+
+
+@router.post("/api/admin/savings-goals/{goal_id}/decision", dependencies=[Depends(admin)])
+def decide_savings_goal(goal_id: str, body: SavingsDecisionInput, rt=Depends(runtime)):
+    return savings.decide(rt.database, body, goal_id)
 
 
 @router.get("/api/history")
@@ -195,7 +244,7 @@ def get_photo(asset_id: str, rt=Depends(runtime)):
 def health(rt=Depends(runtime)):
     with rt.database.connect() as db:
         db.execute("SELECT 1").fetchone()
-    return {"status": "ok", "version": "0.3.2"}
+    return {"status": "ok", "version": VERSION}
 
 
 @router.post("/api/admin/games/{game_id}", dependencies=[Depends(admin)])

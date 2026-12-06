@@ -4,7 +4,8 @@ import { applyTheme, navigate, operation, refresh, render } from './shell.js';
 import { $ } from './helpers.js';
 import { bindBackdropClose, closeDialog, hasInput } from './dialogs.js';
 import { openAdmin, renderAdmin } from './admin.js';
-import { state } from './state.js';
+import { isAgendaOpen, preferredAgendaView, state } from './state.js';
+import { selectWallPanel } from './wall.js';
 import {
   syncAgendaColumnWidths,
   syncClockToAgendaBlock,
@@ -14,6 +15,8 @@ import {
 import { actions } from './actions.js';
 import { editEntity, showHistory, showTemplates } from './editor.js';
 import { updateChildRoutineSelection } from './child-mode.js';
+import { updateChristmas } from './christmas.js';
+import { bindWeather } from './weather.js';
 
 Object.assign(actions, {
   render,
@@ -36,6 +39,7 @@ $('#dialog').addEventListener('cancel', (e) => {
 document.querySelectorAll('dialog').forEach((dialog) => {
   bindBackdropClose(dialog, dialog === $('#dialog') ? closeDialog : () => dialog.close());
 });
+bindWeather();
 $('#admin').onclick = openAdmin;
 $('#connection-retry').onclick = () => refresh(true);
 const clock = $('#analog-clock');
@@ -83,12 +87,12 @@ setInterval(() => {
     !isGameOpen() &&
     !(state.tab === 'calendar' && state.sub === 'routines') &&
     state.data?.photos.length &&
-    state.tab !== 'photos'
+    document.activeElement?.id !== 'ha-dashboard'
   ) {
-    state.tab = 'photos';
-    render();
+    selectWallPanel('photos');
   }
   updateHeaderDate();
+  updateChristmas();
   if (state.data) {
     updateCurrentTimeIndicator();
     if (updateChildRoutineSelection()) render();
@@ -98,13 +102,19 @@ window.addEventListener('resize', () => {
   syncAgendaColumnWidths();
   syncClockToAgendaBlock();
 });
-new ResizeObserver(syncClockToAgendaBlock).observe($('#calendar-date'));
+new ResizeObserver(() => requestAnimationFrame(syncClockToAgendaBlock)).observe(
+  $('#calendar-date')
+);
 syncClockToAgendaBlock();
-matchMedia('(max-width:760px)').addEventListener('change', (event) => {
-  if (state.calendarViewPreference) return;
-  state.view = event.matches ? 'day' : 'week';
-  if (state.data && state.tab === 'calendar' && state.sub === 'agenda') refresh(true);
-});
+for (const query of ['(max-width:760px)', '(orientation:portrait)']) {
+  matchMedia(query).addEventListener('change', () => {
+    if (state.childMode) return;
+    const view = preferredAgendaView();
+    if (view === state.view) return;
+    state.view = view;
+    if (state.data && isAgendaOpen()) refresh(true);
+  });
+}
 setInterval(() => {
   if (!document.hidden) refresh();
 }, 1500);

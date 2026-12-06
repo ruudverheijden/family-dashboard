@@ -20,6 +20,7 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - run: npm run format:check
+      - run: node --test tests/frontend/*.test.mjs
       - run: node --check app/static/app.js
       - run: node --experimental-vm-modules tools/check_frontend.mjs
   container:

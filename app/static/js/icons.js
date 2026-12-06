@@ -15,6 +15,7 @@ export const paths = {
   right: 'm10 5 7 7-7 7',
   plus: 'M12 4v16 M4 12h16',
   close: 'm6 6 12 12 M6 18 18 6',
+  expand: 'M8 3H3v5 M16 3h5v5 M21 16v5h-5 M8 21H3v-5',
   edit: 'm4 16 12-12 4 4L8 20H4z M14 6l4 4',
   people:
     'M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a6 6 0 0 1 12 0v2 M16 4a4 4 0 0 1 0 8 M17 15a5 5 0 0 1 5 5',

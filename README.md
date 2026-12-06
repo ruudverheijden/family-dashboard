@@ -2,7 +2,7 @@
 
 Een rustige, Nederlandstalige plek voor agenda, taken, routines, boodschappen en herinneringen. Zelf te hosten, zonder abonnement, NAS-afhankelijkheid of externe frontenddiensten.
 
-**Versie 0.3.2 — met snellere agenda-opbouw, efficiëntere databaseopvragingen en stabiele foto-/HA-weergave.** De lokale gezinsplanner is bruikbaar. De eigenaar heeft de agenda-integratie, Home Assistant en Immich handmatig gevalideerd; specifieke randgevallen en technische P0-acceptatie staan nog open. Zie [verificatie en beperkingen](docs/VERIFICATION.md) en het [requirements- en TODO-overzicht](docs/REQUIREMENTS.md).
+**Versie 0.4.0 — met vaste wandindeling, weer, samen sparen, kerstmodus en vergrendelde kindtaken.** De lokale gezinsplanner is bruikbaar. De eigenaar heeft de agenda-integratie, Home Assistant en Immich handmatig gevalideerd; specifieke randgevallen en technische P0-acceptatie staan nog open. Zie [verificatie en beperkingen](docs/VERIFICATION.md) en het [requirements- en TODO-overzicht](docs/REQUIREMENTS.md).
 
 ![Samen gezinsdashboard](docs/screenshot.png)
 
@@ -22,6 +22,7 @@ Een rustige, Nederlandstalige plek voor agenda, taken, routines, boodschappen en
 - Beveiligd beheer, server-side integratiegeheimen, historie, SQLite-back-up en healthcheck.
 - Puntensaldi en herleidbare transacties per gezinslid, beheerbare beloningen, aanvragen met gereserveerde punten en oudergoedkeuring. Ouders kunnen het saldo per gezinslid corrigeren; een reden is optioneel en gereserveerde punten blijven beschermd. Een voltooiing ongedaan maken boekt de bijbehorende punten terug.
 - Home Assistant-dashboard rechtstreeks ingesloten vanuit het zelfgekozen HA-dashboardpad. Immich-fotolijst uit geselecteerde albums, pauze/vorige/volgende, voorladen, begrensde servercache en schermspecifieke voorkeuren.
+- Vaste dashboardindeling met Immich of Home Assistant boven Kalender of Spelletjes.
 
 Beloningsaanvragen zijn zichtbaar voor het gezin; het gezinsprofiel is een filter en geen authenticatie. De kindmodus vereenvoudigt de bediening maar biedt geen toegangsbeveiliging. Alleen een beheerder kan de beloningscatalogus beheren en aanvragen goedkeuren. Recepten en maaltijdplanning zijn niet opgenomen.
 
@@ -32,7 +33,7 @@ Je hoeft de broncode niet te downloaden of zelf te bouwen.
 
 Compose gebruikt standaard `ruudv/family-dashboard:latest`. De image ondersteunt
 **Linux amd64 (Intel/AMD 64-bit)**, waaronder de Synology DS918+, en **Linux arm64**.
-Zet `DASHBOARD_IMAGE=ruudv/family-dashboard:0.3.2` om een versie vast te zetten.
+Zet `DASHBOARD_IMAGE=ruudv/family-dashboard:0.4.0` om een versie vast te zetten.
 
 ### Docker Compose
 
@@ -273,16 +274,69 @@ Synchronisatie gebeurt bij het starten en daarna elke drie minuten (plus looptij
 
 Afspraken worden niet lokaal aangemaakt of gewijzigd; CalDAV blijft de bron. Raadpleeg de [python-caldav zoekdocumentatie](https://caldav.readthedocs.io/stable/caldav/collection.html) voor het gebruikte protocolpad. De gebruikte bibliotheek verwerkt herhalingen lokaal met `recurring-ical-events`.
 
+### Samen sparen
+
+Open **Beheer → Spaardoel beheren** en kies een titel, pictogram en het aantal sterren dat jullie nodig hebben. Er kan één doel tegelijk openstaan. Kinderen zien de gezamenlijke voortgang onder **Mijn beloningen** en kiezen zelf hoeveel beschikbare sterren ze bijdragen. Gereserveerde sterren blijven beschikbaar voor de bijbehorende beloningsaanvraag.
+
+Bij een vergissing kan de beheerder een bijdrage terugboeken. Annuleren geeft alle nog ingelegde sterren terug. Als het doel is bereikt kan een ouder het afronden. Daarmee zijn de bijgedragen sterren besteed en komt er ruimte voor een nieuw doel. Eerdere doelen staan onder **Spaardoel beheren**. Bijdragen volgen, net als het besteden van sterren aan spelletjes, het gekozen kinderprofiel op het gedeelde scherm.
+
+### Weer
+
+Open **Beheer → Weer**, vink **Weer naast de klok tonen** aan en sla op. Amsterdam is de standaardlocatie. Zoek en selecteer desgewenst eerst een andere plaats. Bij uitval van de zoekdienst gebruikt Samen een lokale lijst met Nederlandse steden. Staat je plaats daar niet bij, kies dan **Locatie handmatig invoeren**, vul de naam en decimale coördinaten in en klik op **Locatie gebruiken** voordat je opslaat. Alle schermen gebruiken die plaats. Tik op het weersymbool naast de klok voor de verwachting per uur en per dag.
+
+De server heeft uitgaande HTTPS-toegang nodig tot `geocoding-api.open-meteo.com` voor het zoeken en tot `api.open-meteo.com` voor de verwachting. Bij zoeken gaat de ingevoerde plaatsnaam naar Open-Meteo. Voor de verwachting stuurt de server de geselecteerde coördinaten en tijdzone. De server deelt de verwachting 15 minuten tussen de schermen. Bij uitval toont hij de laatst bekende verwachting maximaal drie uur na de geslaagde ophaling, met een melding. Daarna toont hij dat het weer tijdelijk niet beschikbaar is. Na een serverherstart wordt de verwachting opnieuw opgehaald.
+
+### Dashboard en kindmodus
+
+Samen opent met Immich boven en de Kalender onder. De zijtabs rechts wisselen
+tussen **Immich** en **Home Assistant**. De vaste navigatie onderaan wisselt
+tussen **Kalender**, **Spelletjes** en **Boodschappen**. Onder Kalender staan
+**Agenda**, **Taken**, **Routines** en **Beloningen**.
+
+Tik in het bovenpaneel op **Vergroten** om Immich of Home Assistant de ruimte
+onder de header te geven. Met **Sluiten** keer je terug. Esc werkt ook wanneer
+de focus in Samen staat. Hetzelfde Home Assistant-frame en dezelfde
+diavoorstelling blijven actief. De gekozen
+kalenderdatum, het gezinsfilter en de scrollpositie blijven bewaard. Zonder
+opgeslagen voorkeur opent de agenda op een smal scherm in dagweergave, op een
+breder scherm in portretstand met drie dagen en in landschap met een week.
+
+Via **Beheer → Dit apparaat** kun je instellen wanneer het bovenpaneel bij
+inactiviteit naar Immich wisselt. Het onderpaneel wisselt daardoor niet.
+Tijdens invoer, actief gebruik van het HA-frame, Routines, een open spel,
+Kindmodus of een vergroot bovenpaneel wordt niet automatisch gewisseld.
+
+Tik in de header op een kinderprofiel voor Kindmodus. Die vult het dashboard
+met een eigen klok, **Mijn dag** en **Spelletjes**. Tik op **Kindmodus sluiten**
+om terug te gaan naar de eerdere gezinsweergave. Afgevinkte taken en
+routinestappen zijn in Kindmodus vergrendeld. Voor een correctie kun je Kindmodus
+sluiten en de taak of stap in de gezinsweergave heropenen.
+
+### Kerstmodus
+
+Onder **Beheer → Dit apparaat → Kerstmodus** kies je **Uit**, **Automatisch**
+of **Aan**. Standaard staat deze op Automatisch, actief van 6 tot en met
+26 december in de ingestelde tijdzone. De keuze wordt per browser bewaard.
+De bovenbalk krijgt lampjes, het logo een kerstmuts en de ondertitel telt af
+naar kerst. Op 25 en 26 december verschijnt een kerstgroet. Bij handmatig
+inschakelen buiten december verschijnt “Kerstsfeer in huis”.
+
+In Kindmodus hangt iedere voltooide routinestap een bal in de boom. Na de
+laatste stap verschijnt de piek. Heropenen vanuit de gezinsweergave verwijdert de bijbehorende bal;
+herladen toont de opgeslagen voortgang. Nieuwe ballen wiebelen kort, met
+respect voor de browserinstelling voor verminderde beweging. De gesloten
+Foto-memorykaarten krijgen een cadeauverpakking.
+
 ### Home Assistant
 
-Het HA-tabblad toont je Home Assistant-dashboard rechtstreeks in Samen. De bovenbalk met navigatie blijft staan; het dashboard gebruikt de rest van het scherm. De app haalt geen HA-entiteiten op en rendert ze niet zelf; je maakt en beheert de inhoud en bediening volledig in Home Assistant.
+De zijtab Home Assistant toont je dashboard rechtstreeks in het bovenpaneel van Samen. Kies **Vergroten** voor de volledige ruimte onder de header. De app haalt geen HA-entiteiten op en rendert ze niet zelf; je maakt en beheert de inhoud en bediening volledig in Home Assistant.
 
 1. Open **Beheer → Home Assistant-dashboard**.
 2. Vul het HA-serveradres in, bijvoorbeeld `http://homeassistant.local:8123` (zonder `/api` of dashboardpad).
 3. Stel het dashboardpad in. Standaard is dit `/lovelace/0`; voor een eigen dashboard gebruik je het pad uit Home Assistant, bijvoorbeeld `/dashboard-gezinsdashboard/overzicht`.
 4. Sla de instellingen op en open de tab **Home Assistant**.
 
-Je browser moet het ingestelde HA-adres kunnen bereiken en zo nodig al bij Home Assistant zijn aangemeld. Het HA-dashboard wordt schermvullend onder de bovenbalk getoond; de browser- en HA-configuratie moeten insluiten toestaan. Gebruik op niet-vertrouwde netwerken HTTPS voor zowel Samen als Home Assistant.
+Je browser moet het ingestelde HA-adres kunnen bereiken en zo nodig al bij Home Assistant zijn aangemeld. De browser- en HA-configuratie moeten het insluiten van het HA-dashboard toestaan. Gebruik op niet-vertrouwde netwerken HTTPS voor zowel Samen als Home Assistant.
 
 Krijg je in Firefox de melding dat Home Assistant niet in een andere website mag worden ingesloten? Dan weigert de HA-server dit via `X-Frame-Options`; Samen kan die beveiligingsheader niet omzeilen. In Home Assistant 2026.8 en nieuwer kun je dit aanpassen via **Instellingen → Systeem → Netwerk → HTTP-server**: schakel **Send X-Frame-Options** uit en bevestig de herstart. In oudere versies voeg je aan `configuration.yaml` toe:
 
@@ -297,7 +351,7 @@ Herstart Home Assistant daarna. Gebruik dit alleen op een vertrouwd netwerk: uit
 
 Vul het basisadres **zonder `/api`** en een beperkte lees-API-sleutel met **`album.read`, `asset.read` en `asset.view`** in. Voer bij wijziging van het Immich-serveradres de API-sleutel opnieuw in. Kies **Albums ophalen**, selecteer expliciet de gewenste albums en sla op. Zonder selectie worden geen foto’s getoond. Oudere Immich-versies leveren foto's bij de albuminformatie; bij nieuwere versies haalt het dashboard alle pagina's op via `/api/search/metadata`, gefilterd op het geselecteerde album. Voor previews gebruikt het dashboard [asset previews](https://api.immich.app/endpoints/assets/viewAsset).
 
-De backend vraagt previewafbeeldingen op (geen originele bestanden), bewaart maximaal de ingestelde cacheomvang en verwijdert cachebestanden zodra foto’s uit de toegestane selectie verdwijnen. De albums worden elke drie minuten vernieuwd. Als albumrechten niet gecontroleerd kunnen worden, stopt de fotolijst en wordt de cache geleegd. Afbeeldingen worden niet blijvend in de browsercache opgeslagen. De bronalbums en foto’s worden nooit gewijzigd. De Immich-fotolijst gebruikt, net als het HA-tabblad, de volledige ruimte onder de bovenbalk; de diavoorstellingsbediening ligt over de foto.
+De backend vraagt previewafbeeldingen op (geen originele bestanden), bewaart maximaal de ingestelde cacheomvang en verwijdert cachebestanden zodra foto’s uit de toegestane selectie verdwijnen. De albums worden elke drie minuten vernieuwd. Als albumrechten niet gecontroleerd kunnen worden, stopt de fotolijst en wordt de cache geleegd. Afbeeldingen worden niet blijvend in de browsercache opgeslagen. De bronalbums en foto’s worden nooit gewijzigd. De diavoorstellingsbediening ligt over de foto. Met **Vergroten** gebruikt Immich de ruimte onder de header.
 
 Onder **Beheer → Dit apparaat** kun je een inactiviteitstimer aanzetten. Standaard is deze uit. Open formulieren, niet-opgeslagen boodschappen en het routinescherm verhinderen automatisch wisselen. Aanrakingen in de geïntegreerde HA-weergave tellen mee als activiteit.
 
@@ -368,19 +422,34 @@ Bij een installatie vanuit broncode: maak eerst een back-up. Vervang de broncode
 
 Databaseschema: versie 3 via `PRAGMA user_version`; bestaande versie-1- en versie-2-databases krijgen bij starten automatisch ontbrekende tabellen voor punten, beloningsaanvragen, spelprijzen en spelsessies. De applicatie weigert een database met een nieuwere schemaversie. Downgraden na migraties gebeurt door herstel van een versiepassende back-up. Dependencyversies zijn vastgelegd in `requirements.txt`; de Python-basisimage is een onderhoudstag, nog niet op digest vastgezet.
 
-Lokaal ontwikkelen (Python 3.12+, in de oplevering getest met Python 3.14). De app leest `ADMIN_PASSWORD` automatisch uit `.env` als die niet al in de procesomgeving staat:
+### Lokaal starten
+
+Maak een virtuele Python-omgeving aan en installeer de dependencies als dat
+nog niet is gebeurd. Start daarna het dashboard vanuit de projectmap.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-export ADMIN_PASSWORD='kies-een-uniek-lokaal-wachtwoord'
-.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8080 --reload
-.venv/bin/python -m pytest -q
+./tools/start-local
 ```
 
-De `export`-regel is alleen nodig als je geen `.env` gebruikt of tijdelijk een andere waarde wilt instellen.
+Open [het lokale dashboard](http://127.0.0.1:8765). Eén Uvicorn-proces serveert
+de frontend, alle API's en de achtergrondtaken via hetzelfde app-entrypoint
+als de NAS-container. Home Assistant opent in een iframe vanuit de browser.
+De server haalt Immich en live weergegevens op. Voor een test van de
+Linux-container gebruik je de Docker Compose-opstelling hierboven.
 
-De ontwikkelserver met `--reload` herstart het applicatieproces wanneer Python-bronbestanden wijzigen. Beheersessies staan in het geheugen van dat proces en worden dan gewist; je moet daarna opnieuw aanmelden. De automatische browserverversing van het dashboard vraagt alleen publieke gegevens op en wist of verlengt de beheersessie niet.
+Het dashboard bewaart lokale instellingen in `data/local-integration` en de
+fotocache in `cache/local-integration`. Het standaardwachtwoord is `admin`.
+Gebruik indien nodig `DATA_DIR`, `CACHE_DIR`, `ADMIN_PASSWORD` of `LOCAL_PORT`
+om deze opstelling aan te passen. Stel de koppelingen in via **Beheer**.
+De server moet Open-Meteo via HTTPS kunnen bereiken om live weer te tonen.
+De lokale live acceptatie gebruikt echte integraties en aparte opslag. Voer `./tools/test-local` uit. Deze opdracht maakt ook de privétestdiensten en accounts aan.
+Je kunt ze afzonderlijk voorbereiden met `.venv/bin/python tools/prepare_live.py --start`.
+Wachtwoorden en tokens blijven in `.local-test/`, uitgesloten van Git en
+Docker-builds. `./tools/test-local --live-only` draait alleen de live proeven.
+Met `--container` wordt ook het dashboard uit de huidige broncode gebouwd en
+via de productie-Compose-opstelling getest. Zie [de testinstructies](docs/TESTING.md#uitgevoerde-implementatie-van-de-lokale-testomgeving).
 
 De uitgebreide Playwright-acceptatietests, browsermatrix en koppeling aan de oorspronkelijke requirements staan in [docs/TESTING.md](docs/TESTING.md). Deze tests draaien met afzonderlijke tijdelijke gegevens.
 

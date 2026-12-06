@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from ..db import entities, settings
 from ..errors import DomainError
 from ..integrations import common as integrations
+from ..integrations.weather import location
 from ..validation import _uuid, text_field
 
 
@@ -42,6 +43,12 @@ def save_settings(body: dict, database, photos):
                     "slide_seconds",
                 )
             }
+            enabled = body.get("weather_enabled", old["weather_enabled"])
+            place = body.get("weather_location", old["weather_location"])
+            if type(enabled) is not bool or (enabled and place is None):
+                raise DomainError(422, "Kies een locatie om het weer te tonen.")
+            cfg["weather_enabled"] = enabled
+            cfg["weather_location"] = location(place) if place is not None else None
             cfg.update(
                 {
                     "brand_title": text_field(

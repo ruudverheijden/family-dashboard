@@ -29,11 +29,20 @@ try {
   const saved = localStorage.getItem('samen-calendar-view');
   if (['day', 'three-day', 'week'].includes(saved)) state.calendarViewPreference = saved;
 } catch {}
-state.view =
-  state.calendarViewPreference || (matchMedia('(max-width:760px)').matches ? 'day' : 'week');
 try {
-  state.screen = JSON.parse(localStorage.getItem('samen-screen') || '{}');
+  state.screen = JSON.parse(localStorage.getItem('samen-screen') || '{}') || {};
 } catch {}
+state.view = preferredAgendaView();
 try {
   state.darkMode = localStorage.getItem('samen-theme') === 'dark';
 } catch {}
+
+export function preferredAgendaView() {
+  if (state.calendarViewPreference) return state.calendarViewPreference;
+  if (matchMedia('(max-width:760px)').matches) return 'day';
+  return matchMedia('(orientation:portrait)').matches ? 'three-day' : 'week';
+}
+
+export function isAgendaOpen() {
+  return state.tab === 'calendar' && state.sub === 'agenda';
+}

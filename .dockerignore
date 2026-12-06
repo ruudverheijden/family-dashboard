@@ -13,3 +13,5 @@ __pycache__
 backups
 test-results
 node_modules/
+
+.local-test/

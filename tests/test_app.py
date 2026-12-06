@@ -53,7 +53,7 @@ def create(c, kind, body, id=None, version=0, request_id=None, action="save"):
 
 
 def test_health_reports_release_version(client):
-    assert client.get("/api/health").json() == {"status": "ok", "version": "0.3.2"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": "0.4.0"}
 
 
 def test_frontend_update_changes_module_graph_url(client, tmp_path, monkeypatch):
@@ -1426,3 +1426,174 @@ def test_future_unstarted_routine_respects_changed_schedule_without_deleting_sna
     assert create(client, "routines", body, id=routine_id, version=2)[1].status_code == 200
     restored = client.get("/api/state", params={"day": str(tomorrow)}).json()["runs"]
     assert {run["id"] for run in restored} == {run["id"] for run in old}
+
+
+def test_family_savings_reservations_simultaneous_contributions_and_refunds(client):
+    members = []
+    for name in ("Alex", "Sam"):
+        member, saved = create(client, "members", {"name": name, "color": "#aa7755"})
+        assert saved.status_code == 200
+        assert (
+            client.post(
+                "/api/admin/points/adjustments",
+                json={"member_id": member, "amount": 5, "request_id": str(uuid.uuid4())},
+            ).status_code
+            == 200
+        )
+        members.append(member)
+
+    base = "/api/admin/savings-goals"
+    goal = {
+        "request_id": str(uuid.uuid4()),
+        "version": 0,
+        "title": "Bioscoop",
+        "icon": "⭐",
+        "target": 3,
+    }
+    response = client.post(base, json=goal)
+    assert response.status_code == 200, response.text
+    goal_id = response.json()["id"]
+    assert client.post(base, json=goal).json() == response.json()
+    assert client.post(base, json=goal | {"request_id": str(uuid.uuid4())}).status_code == 409
+
+    url = f"/api/savings-goals/{goal_id}/contributions"
+    reward, response = create(client, "rewards", {"title": "Boek", "icon": "📚", "price": 4})
+    assert response.status_code == 200
+    response = client.post(
+        "/api/reward-requests",
+        json={"request_id": str(uuid.uuid4()), "member_id": members[0], "reward_id": reward},
+    )
+    assert response.status_code == 200
+    contribution = {"request_id": str(uuid.uuid4()), "member_id": members[0], "amount": 2}
+    assert client.post(url, json=contribution).status_code == 409
+
+    first = contribution | {"amount": 1}
+    paid = client.post(url, json=first)
+    assert paid.status_code == 200
+    assert client.post(url, json=first).json() == paid.json()
+    assert client.post(url, json=first | {"amount": 2}).status_code == 409
+
+    def send(_):
+        payload = {"request_id": str(uuid.uuid4()), "member_id": members[1], "amount": 2}
+        return client.post(url, json=payload).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(send, range(2))) == [200, 409]
+    state = client.get("/api/state").json()
+    assert state["savings_goal"]["status"] == "reached"
+    assert state["savings_goal"]["by_member"] == {members[0]: 1, members[1]: 2}
+    assert state["balances"][members[0]] == {"balance": 4, "reserved": 4, "available": 0}
+    assert state["balances"][members[1]]["balance"] == 3
+
+    goal_url = f"{base}/{goal_id}"
+    version = state["savings_goal"]["version"]
+    assert (
+        client.put(
+            goal_url, json=goal | {"request_id": str(uuid.uuid4()), "version": version, "target": 4}
+        ).status_code
+        == 409
+    )
+    decision = {
+        "request_id": str(uuid.uuid4()),
+        "action": "refund",
+        "version": version,
+        "contribution_id": paid.json()["id"],
+    }
+    assert client.post(f"{goal_url}/decision", json=decision).status_code == 200
+    assert client.post(f"{goal_url}/decision", json=decision).status_code == 200
+    state = client.get("/api/state").json()
+    assert state["savings_goal"]["status"] == "saving"
+    assert state["savings_goal"]["total"] == 2
+    assert state["balances"][members[0]]["balance"] == 5
+    cancel = {"request_id": str(uuid.uuid4()), "action": "cancel", "version": version + 1}
+    assert client.post(f"{goal_url}/decision", json=cancel).status_code == 200
+    assert client.post(f"{goal_url}/decision", json=cancel).status_code == 200
+    state = client.get("/api/state").json()
+    assert state["savings_goal"] is None
+    assert [state["balances"][member]["balance"] for member in members] == [5, 5]
+    assert client.get(base).json()["history"][0]["status"] == "cancelled"
+
+
+def test_family_savings_preserves_completion_undo_and_finalized_history(client):
+    task_id, _, _ = setup_task(client)
+    state = client.get("/api/state").json()
+    member = state["members"][0]["id"]
+    run = next(run for run in state["runs"] if run["template_id"] == task_id)
+    assert (
+        create(client, "runs", {"done": [0]}, id=run["id"], version=run["version"])[1].status_code
+        == 200
+    )
+
+    base = "/api/admin/savings-goals"
+    saved = client.post(
+        base,
+        json={
+            "request_id": str(uuid.uuid4()),
+            "version": 0,
+            "title": "Uitje",
+            "icon": "⭐",
+            "target": 5,
+        },
+    )
+    goal_id = saved.raise_for_status().json()["id"]
+    url = f"{base}/{goal_id}/decision"
+    finish = {"request_id": str(uuid.uuid4()), "version": 1, "action": "complete"}
+    assert client.post(url, json=finish).status_code == 409
+
+    # As with tasks and games, everyday use is available without the admin cookie.
+    client.cookies.clear()
+    assert client.get(base).status_code == 401
+    assert client.post(url, json=finish).status_code == 401
+    paid = client.post(
+        f"/api/savings-goals/{goal_id}/contributions",
+        json={
+            "request_id": str(uuid.uuid4()),
+            "member_id": member,
+            "amount": 5,
+        },
+    )
+    assert paid.status_code == 200
+    assert paid.json()["reached"] is True
+
+    updated = next(row for row in client.get("/api/state").json()["runs"] if row["id"] == run["id"])
+    assert (
+        create(client, "runs", {"done": []}, id=run["id"], version=updated["version"])[
+            1
+        ].status_code
+        == 200
+    )
+    state = client.get("/api/state").json()
+    assert state["savings_goal"]["total"] == 5
+    assert state["balances"][member]["available"] == -5
+
+    client.cookies.set("family_admin", "test-admin")
+    finish["version"] = state["savings_goal"]["version"]
+    assert client.post(url, json=finish).status_code == 200
+    assert client.post(url, json=finish).status_code == 200
+    assert client.get("/api/state").json()["savings_goal"] is None
+    history = client.get(base).json()["history"]
+    assert history[0]["status"] == "completed" and history[0]["total"] == 5
+    events = [row for row in client.get("/api/history").json() if row["kind"] == "savings-goals"]
+    assert len(events) == 1
+
+
+def test_local_admin_password_default_and_environment_override(monkeypatch):
+    from app import config
+
+    monkeypatch.setattr(config, "load_environment", lambda: None)
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    assert AppConfig.from_environment().admin_password == "admin"
+    monkeypatch.setenv("ADMIN_PASSWORD", "fixture-override")
+    assert AppConfig.from_environment().admin_password == "fixture-override"
+
+
+def test_empty_caldav_does_not_delay_first_configured_sync(tmp_path, monkeypatch):
+    database = db.Database(tmp_path)
+    database.init()
+    synchronizer = caldav.CalendarSync(database)
+    synchronizer.sync()
+    assert synchronizer.last_sync is None
+    calls = []
+    monkeypatch.setattr(synchronizer, "fetch_and_publish", lambda: calls.append(True))
+    synchronizer.sync()
+    assert calls == [True]

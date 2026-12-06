@@ -1,0 +1,109 @@
+"""Kerstmodus op echte scherminstellingen, klok en routinevoortgang."""
+
+from datetime import datetime, timezone
+
+from conftest import add_member, login, save, section
+from playwright.sync_api import expect
+
+
+def test_automatic_season_follows_configured_midnight(dashboard):
+    page = dashboard
+    page.clock.install(time=datetime(2026, 12, 5, 22, 59, 58, tzinfo=timezone.utc))
+    page.clock.pause_at(datetime(2026, 12, 5, 22, 59, 59, tzinfo=timezone.utc))
+    page.reload()
+    expect(page.locator("html")).not_to_have_class("christmas")
+    page.clock.run_for(2000)
+    expect(page.locator("html")).to_have_class("christmas")
+    expect(page.locator("#brand-caption")).to_have_text("Nog 19 nachtjes tot kerst")
+    for day, caption in [(24, "Morgen is het kerst!"), (25, "Fijne kerst!"), (26, "Fijne kerst!")]:
+        page.clock.set_fixed_time(datetime(2026, 12, day, 12, tzinfo=timezone.utc))
+        page.clock.run_for(1000)
+        expect(page.locator("#brand-caption")).to_have_text(caption)
+    page.clock.set_fixed_time(datetime(2026, 12, 26, 22, 59, 59, tzinfo=timezone.utc))
+    page.clock.run_for(2000)
+    expect(page.locator("html")).not_to_have_class("christmas")
+    expect(page.locator("#brand-caption")).not_to_have_text("Fijne kerst!")
+
+
+def test_screen_preference_persists_and_memory_unwraps_photos(dashboard):
+    page = dashboard
+    login(page)
+    page.get_by_role("tab", name="Dit apparaat").click()
+    page.get_by_label("Kerstmodus").select_option("off")
+    page.get_by_role("button", name="Opslaan op dit scherm").click()
+    expect(page.locator("html")).not_to_have_class("christmas")
+    page.reload()
+    expect(page.locator("html")).not_to_have_class("christmas")
+    page.get_by_role("button", name="Beheerinstellingen", exact=True).click()
+    page.get_by_role("tab", name="Dit apparaat").click()
+    expect(page.get_by_label("Kerstmodus")).to_have_value("off")
+    page.get_by_label("Kerstmodus").select_option("on")
+    page.get_by_role("button", name="Opslaan op dit scherm").click()
+    expect(page.locator("html")).to_have_class("christmas")
+    page.reload()
+    expect(page.locator("html")).to_have_class("christmas")
+    # Exercise the existing renderer with the server's hidden/revealed card representation.
+    page.evaluate("""async () => {
+      const {mount} = await import('/static/js/games/memory.js');
+      const root = document.createElement('section');
+      root.id = 'memory-fixture'; document.body.append(root);
+      mount(root, {cards: [null, null], matched: [], open: [], moves: 0}, () => {
+        mount(root, {cards: ['fixture', null], matched: [], open: [0], moves: 1}, () => {});
+      });
+    }""")
+    page.route("**/api/photos/fixture", lambda route: route.fulfill(status=204))
+    expect(page.locator("#memory-fixture .memory-back-christmas")).to_have_count(2)
+    expect(page.locator("#memory-fixture .memory-back-christmas").first).to_be_visible()
+    expect(page.locator("#memory-fixture .memory-back-default").first).to_be_hidden()
+    page.locator('#memory-fixture [data-card="0"]').click()
+    expect(page.locator('#memory-fixture [data-card="0"] img')).to_have_attribute(
+        "src", "/api/photos/fixture"
+    )
+    expect(page.locator("#memory-fixture .memory-back-christmas")).to_have_count(1)
+
+
+def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
+    page = dashboard
+    page.add_init_script("localStorage.setItem('samen-screen', JSON.stringify({christmas:'on'}))")
+    page.reload()
+    login(page)
+    add_member(page)
+    section(page, "Routines")
+    page.get_by_role("button", name="Nieuwe routine", exact=True).click()
+    page.get_by_label("Titel", exact=True).fill("Ochtend")
+    page.get_by_label("Alex", exact=True).check()
+    page.get_by_label("Titel stap 1").fill("Poetsen")
+    page.get_by_role("button", name="Stap toevoegen").click()
+    page.get_by_label("Titel stap 2").fill("Aankleden")
+    save(page)
+    page.get_by_role("button", name="Kindmodus voor Alex").click()
+    tree = page.locator(".christmas-tree")
+    expect(tree).to_be_visible()
+    expect(tree.locator("[data-ornament]")).to_have_count(0)
+    page.get_by_role("button", name="Voltooi Poetsen voor Alex").click()
+    expect(tree.locator("[data-ornament]")).to_have_count(1)
+    expect(tree.locator(".christmas-ornament-new")).to_have_count(1)
+    page.reload()
+    page.get_by_role("button", name="Kindmodus voor Alex").click()
+    expect(tree.locator("[data-ornament]")).to_have_count(1)
+    expect(tree.locator(".christmas-ornament-new")).to_have_count(0)
+    page.get_by_role("button", name="Voltooi Aankleden voor Alex").click()
+    expect(tree.locator(".christmas-tree-star")).to_be_visible()
+    page.get_by_role("button", name="Verder", exact=True).click()
+    expect(page.get_by_role("button", name="Afgerond Poetsen voor Alex")).to_be_disabled()
+    page.get_by_role("button", name="Kindmodus sluiten").click()
+    section(page, "Routines")
+    page.get_by_role("button", name="Heropen Poetsen").click()
+    page.get_by_role("button", name="Kindmodus voor Alex").click()
+    expect(tree.locator("[data-ornament]")).to_have_count(1)
+    expect(tree.locator(".christmas-tree-star")).to_have_count(0)
+    for width, height in [(390, 664), (750, 342), (1080, 1920)]:
+        page.set_viewport_size({"width": width, "height": height})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.emulate_media(reduced_motion="reduce")
+    page.get_by_role("button", name="Voltooi Poetsen voor Alex").click()
+    expect(tree.locator(".christmas-tree-star")).to_be_visible()
+    assert (
+        tree.locator(".christmas-ornament-new").evaluate("el => getComputedStyle(el).animationName")
+        == "none"
+    )

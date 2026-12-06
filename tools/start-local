@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+
+export DATA_DIR="${DATA_DIR:-$PWD/data/local-integration}"
+export CACHE_DIR="${CACHE_DIR:-$PWD/cache/local-integration}"
+export ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin}"
+export COOKIE_SECURE=false
+
+exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 \
+    --port "${LOCAL_PORT:-8765}" --workers 1 --no-access-log

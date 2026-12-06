@@ -70,11 +70,14 @@ class CalendarSync:
             if self.last_sync is not None and now - self.last_sync < CALENDAR_SYNC_INTERVAL:
                 return
             self.last_sync = now
-            self.fetch_and_publish()
+            if self.fetch_and_publish() is False:
+                self.last_sync = None
 
     def fetch_and_publish(self):
         with self.database.connect() as db:
             cfg = settings(db)
+        if not cfg["caldav"]:
+            return False
         tz = ZoneInfo(cfg["timezone"])
         today = datetime.now(tz).date()
         start = datetime.combine(today - timedelta(days=90), datetime.min.time(), tzinfo=tz)

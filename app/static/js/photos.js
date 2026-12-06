@@ -1,11 +1,33 @@
 import { state } from './state.js';
 import { icon } from './icons.js';
 import { $, empty, esc } from './helpers.js';
-import { actions } from './actions.js';
+
+const photoImage = '<img id="photo" alt="Foto uit geselecteerd Immich-album">';
+
+function pauseLabel() {
+  return state.paused ? 'Diavoorstelling hervatten' : 'Diavoorstelling pauzeren';
+}
+
+function pauseContent() {
+  return `${icon(state.paused ? 'play' : 'pause')} ${state.paused ? 'Afspelen' : 'Pauzeren'}`;
+}
+
+function scheduleNextPhoto() {
+  if (!state.paused)
+    state.photoTimer = setTimeout(() => showPhoto(1), state.data.config.slide_seconds * 1000);
+}
+
+export function toggleSlideshow(button) {
+  state.paused = !state.paused;
+  button.setAttribute('aria-label', pauseLabel());
+  button.innerHTML = pauseContent();
+  clearTimeout(state.photoTimer);
+  if ($('#photo')?.naturalWidth) scheduleNextPhoto();
+}
 
 export function photosView() {
   return state.data.photos.length
-    ? `<section class="photo-view"><div class="photo-stage"><img id="photo" alt="Foto uit geselecteerd Immich-album"></div><div class="photo-controls"><button class="secondary" data-photo="prev" aria-label="Vorige foto">${icon('left')}</button><button class="primary" data-photo="pause" aria-label="${state.paused ? 'Diavoorstelling hervatten' : 'Diavoorstelling pauzeren'}">${icon(state.paused ? 'play' : 'pause')} ${state.paused ? 'Afspelen' : 'Pauzeren'}</button><button class="secondary" data-photo="next" aria-label="Volgende foto">${icon('right')}</button></div><div class="photo-caption" id="photo-caption"></div></section>`
+    ? `<section class="photo-view"><div class="photo-stage">${photoImage}</div><div class="photo-controls"><button class="secondary" data-photo="prev" aria-label="Vorige foto">${icon('left')}</button><button class="primary" data-photo="pause" aria-label="${pauseLabel()}">${pauseContent()}</button><button class="secondary" data-photo="next" aria-label="Volgende foto">${icon('right')}</button></div><div class="photo-caption" id="photo-caption"></div></section>`
     : empty(
         'Jullie herinneringen verdienen een plekje.',
         'Selecteer in Beheer de Immich-albums die hier mogen verschijnen. Alleen foto’s uit die albums worden getoond.',
@@ -61,7 +83,7 @@ export function loadPhoto(id) {
 export async function showPhoto(direction = 0) {
   clearTimeout(state.photoTimer);
   const request = ++photoRequest;
-  if (state.tab !== 'photos' || !state.data.photos.length) {
+  if (!state.data.photos.length || !$('.photo-view')) {
     clearPhotoCache();
     return;
   }
@@ -78,12 +100,9 @@ export async function showPhoto(direction = 0) {
     state.photoIndex = 0;
   }
   state.photoIndex = (state.photoIndex + direction + photoOrder.length) % photoOrder.length;
-  const current = photoOrder[state.photoIndex],
-    img = $('#photo');
-  if (!img) {
-    actions.render();
-    return;
-  }
+  const current = photoOrder[state.photoIndex];
+  if (!$('#photo')) $('.photo-stage').innerHTML = photoImage;
+  const img = $('#photo');
   const upcoming = Array.from(
     {
       length: Math.min(5, photoOrder.length - 1)
@@ -97,10 +116,7 @@ export async function showPhoto(direction = 0) {
   try {
     const url = await loadPhoto(current.id);
     if (request !== photoRequest || !img.isConnected) return;
-    img.onload = () => {
-      if (!state.paused)
-        state.photoTimer = setTimeout(() => showPhoto(1), state.data.config.slide_seconds * 1000);
-    };
+    img.onload = scheduleNextPhoto;
     img.onerror = () => {
       clearTimeout(state.photoTimer);
       $('.photo-stage').innerHTML =
@@ -117,6 +133,8 @@ export async function showPhoto(direction = 0) {
 }
 
 export function stopPhotos() {
+  clearTimeout(state.photoTimer);
+  state.photoTimer = undefined;
   ++photoRequest;
   clearPhotoCache();
 }

@@ -26,7 +26,7 @@ class AppConfig:
         return cls(
             data_dir=Path(os.getenv("DATA_DIR", "./data")),
             cache_dir=Path(os.getenv("CACHE_DIR", "./cache")),
-            admin_password=os.getenv("ADMIN_PASSWORD", ""),
+            admin_password=os.getenv("ADMIN_PASSWORD", "admin"),
             cookie_secure=os.getenv("COOKIE_SECURE", "false") == "true",
             cache_limit=int(os.getenv("CACHE_MB", "128")) * 1024 * 1024,
         )

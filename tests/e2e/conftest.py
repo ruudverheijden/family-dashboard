@@ -32,8 +32,9 @@ def server(tmp_path):
             [
                 sys.executable,
                 "-c",
-                "import os,sys; from pathlib import Path; import uvicorn; "
+                "import os,runpy,sys; from pathlib import Path; import uvicorn; "
                 "from app.application import create_app; from app.config import AppConfig; "
+                "runpy.run_path('tests/weather_fixture.py')['install'](); "
                 "cfg=AppConfig(Path(os.environ['DATA_DIR']), Path(os.environ['CACHE_DIR']), "
                 "os.environ['ADMIN_PASSWORD']); "
                 "uvicorn.run(create_app(cfg), host='127.0.0.1', port=int(sys.argv[1]))",
@@ -47,7 +48,7 @@ def server(tmp_path):
         try:
             for _ in range(100):
                 try:
-                    if httpx.get(url + "/api/health").status_code == 200:
+                    if httpx.get(url + "/api/health", trust_env=False).status_code == 200:
                         break
                 except httpx.TransportError:
                     pass
@@ -110,17 +111,12 @@ def save(page):
 
 
 def section(page, name):
+    nav = page.get_by_role("navigation", name="Hoofdnavigatie")
     if name == "Boodschappen":
-        page.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
-            "button", name=name, exact=True
-        ).click()
-    else:
-        page.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
-            "button", name="Kalender", exact=True
-        ).click()
-        page.get_by_role("navigation", name="Gezinsplanner").get_by_role(
-            "button", name=name
-        ).click()
+        nav.get_by_role("button", name=name, exact=True).click()
+        return
+    nav.get_by_role("button", name="Kalender", exact=True).click()
+    page.get_by_role("navigation", name="Gezinsplanner").get_by_role("button", name=name).click()
 
 
 def grocery(page, name="Melk"):

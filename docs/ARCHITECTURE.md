@@ -45,9 +45,11 @@ npm-installatie of bundler nodig voor productie. Alleen de ontwikkelchecks gebru
 | `shell.js` | Vernieuwen, navigatie, schermopbouw, routinepaneel en gedeelde actiecoördinatie. |
 | `api.js` | HTTP-verkeer, foutvertaling en mutatie-enveloppen. |
 | `calendar.js` | Agenda, taken/routines, gedeelde routinekaart-/stappenmarkup, datumweergave en klok. |
+| `wall.js` | Bovenpaneel met zijtabs en vergrootstand. Hetzelfde HA-frame blijft gekoppeld. De onderste navigatie staat hier los van. |
 | `groceries.js`, `rewards.js`, `photos.js`, `home.js` | Weergave en functies voor boodschappen, beloningen, Immich en Home Assistant. |
 | `editor.js`, `admin.js`, `dialogs.js` | Bewerkformulieren, instellingen, dialooggedrag en invoerbehoud. |
 | `helpers.js`, `icons.js`, `celebrations.js` | Gedeelde presentatiehulpen, pictogrammen en voltooiingsanimaties. |
+| `christmas.js` | Seizoensdatum, headerdecoratie en decoratieve routineboom, aangestuurd door de lokale schermvoorkeur. `app.js` ververst de datum en `shell.js` werkt de presentatie na rendering bij. |
 | `actions.js` | Kleine verzameling callbacks voor coördinatie tussen schermonderdelen. |
 
 `actions` wordt één keer door `app.js` gevuld vóórdat gebruikersinteractie wordt gekoppeld.
@@ -268,3 +270,11 @@ gewone poll zet geen uitgestelde UI-verversing meer klaar. Geforceerde
 vervolgverzoeken en uitgestelde updates bij invoer blijven afzonderlijk werken.
 De fotomodule beheert de diatimer bij navigatie. Het beloningenoverzicht wordt
 eenmaal opgebouwd.
+
+## Lokale live acceptatie en weer
+
+`tools/test-local` coördineert de checks en `tests/live/`. De live fixtures starten het normale `app.main:app` met lege opslag en uitgeschakelde project-`.env`, of de huidige image met de productie-Compose-services. `tools/prepare_live.py` maakt uitsluitend de eigen testdiensten en privéaccounts aan onder `.local-test/`. De bestaande `tests/e2e/`-suite blijft haar vaste integratieresponsen expliciet installeren.
+
+`integrations/weather.py` bezit de gedeelde cache en het synchronisatieslot. Een geslaagde ophaling wordt 15 minuten gedeeld. Na een fout volgt na 60 seconden een nieuwe poging. Eerder opgehaalde gegevens vervallen na drie uur. `last_success` blijft beschikbaar als de verwachting is verlopen. `POST /api/admin/weather/refresh` vereist een beheersessie en vraagt direct een nieuwe ophaling aan. De adapter sluit de configuratietransactie vóór netwerkverkeer en controleert de configuratie opnieuw vóór publicatie. Foutdiagnose gebruikt de bestaande geschoonde logging. Zoekresultaten uit de lokale noodlijst krijgen `source=local`. De frontend meldt dat de zoekdienst niet bereikbaar is en bepaalt “Vandaag” via de werkelijke datum in de ingestelde tijdzone.
+
+Een CalDAV-poging zonder ingestelde accounts start de drie-minutenbeperking niet. Zo kan een nieuw gekoppeld account direct synchroniseren. Bestaande ingestelde koppelingen behouden de intervalbeperking.

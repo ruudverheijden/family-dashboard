@@ -1,0 +1,39 @@
+name: Live integratieacceptatie
+on:
+  workflow_dispatch:
+    inputs:
+      container:
+        description: Test ook de dashboardcontainer uit de huidige broncode
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements-dev.txt
+          .venv/bin/python -m playwright install --with-deps chromium firefox webkit
+      - run: .venv/bin/python tools/prepare_live.py --start
+      - if: ${{ !inputs.container }}
+        run: ./tools/test-local --live-only
+      - if: ${{ inputs.container }}
+        run: ./tools/test-local --live-only --container
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: live-acceptance
+          path: test-results/local/
+          retention-days: 7
+      - if: always()
+        run: |
+          if [ -f .local-test/services.yaml ]; then
+            docker compose --env-file .local-test/.env -f .local-test/compose.yaml -f .local-test/services.yaml down --volumes
+          fi

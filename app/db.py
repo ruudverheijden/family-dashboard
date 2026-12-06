@@ -56,6 +56,17 @@ def init(data_dir=None):
             reverses_id TEXT UNIQUE,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS savings_goals (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            icon TEXT NOT NULL,
+            target INTEGER NOT NULL CHECK(target > 0),
+            status TEXT NOT NULL CHECK(status IN ('active','completed','cancelled')),
+            version INTEGER NOT NULL,
+            closed_at TEXT
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS savings_goals_active
+            ON savings_goals(status) WHERE status='active';
         CREATE TABLE IF NOT EXISTS reward_requests (
             id TEXT PRIMARY KEY,
             member_id TEXT NOT NULL,
@@ -119,6 +130,8 @@ def settings(db):
         "brand_title": "samen",
         "brand_subtitle": "een plek voor ons allemaal",
         "brand_image": "",
+        "weather_enabled": False,
+        "weather_location": {"name": "Amsterdam", "latitude": 52.37, "longitude": 4.89},
         **stored,
         "version": row["version"],
     }

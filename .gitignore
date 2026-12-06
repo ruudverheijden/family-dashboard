@@ -11,3 +11,5 @@ backups/
 .DS_Store
 test-results/
 node_modules/
+
+.local-test/

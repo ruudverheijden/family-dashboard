@@ -30,7 +30,7 @@ def test_clock_opens_large_popup_and_can_be_closed_with_keyboard(dashboard):
 def test_clock_and_navigation_do_not_overlap(dashboard, width):
     page = dashboard
     page.set_viewport_size({"width": width, "height": 900})
-    for tab in ["Home Assistant", "Immich", "Boodschappen", "Kalender"]:
+    for tab in ["Spelletjes", "Kalender"]:
         navigation = page.get_by_role("navigation", name="Hoofdnavigatie")
         navigation.get_by_role("button", name=tab, exact=True).click()
         assert page.locator(".main-tabs").evaluate("""nav => {
@@ -45,33 +45,16 @@ def test_clock_and_navigation_do_not_overlap(dashboard, width):
     expect(page.get_by_role("dialog", name="Hoe laat is het?")).to_be_visible()
 
 
-@pytest.mark.parametrize(
-    ("width", "labels_visible"),
-    [(390, False), (760, False), (761, True), (850, True)],
-)
-def test_header_tab_labels_hide_when_space_is_limited(dashboard, width, labels_visible):
+@pytest.mark.parametrize("width", [390, 760, 761, 850])
+def test_bottom_navigation_keeps_labels_visible(dashboard, width):
     page = dashboard
     page.set_viewport_size({"width": width, "height": 900})
     navigation = page.get_by_role("navigation", name="Hoofdnavigatie")
 
-    for label in ["Kalender", "Spelletjes", "Home Assistant", "Immich", "Boodschappen"]:
+    for label in ["Kalender", "Spelletjes", "Boodschappen"]:
         button = navigation.get_by_role("button", name=label, exact=True)
-        expect(button).to_have_attribute("aria-label", label)
-        text = button.locator('span:not([data-icon]):not([aria-hidden="true"])')
-        if labels_visible:
-            expect(text).to_be_visible()
-            assert button.evaluate(
-                """button => {
-                    const buttonBox = button.getBoundingClientRect();
-                    const labelBox = button.querySelector(
-                        'span:not([data-icon]):not([aria-hidden="true"])'
-                    ).getBoundingClientRect();
-                    return labelBox.left >= buttonBox.left &&
-                        labelBox.right <= buttonBox.right;
-                }"""
-            )
-        else:
-            expect(text).to_be_hidden()
+        expect(button).to_be_in_viewport()
+        expect(button.get_by_text(label, exact=True)).to_be_visible()
 
     game_icon = navigation.get_by_role("button", name="Spelletjes").locator(
         '[data-icon="gamepad"] svg[aria-hidden="true"]'

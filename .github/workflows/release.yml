@@ -30,7 +30,7 @@ jobs:
             exit 1
           fi
           grep -Fx "LABEL org.opencontainers.image.version=\"$VERSION\"" Dockerfile
-          grep -F "\"version\": \"$VERSION\"" app/routes.py
+          python -c 'import os; from app.version import VERSION; assert VERSION == os.environ["VERSION"]'
 
   checks:
     needs: validate

@@ -40,9 +40,9 @@ def test_child_day_rollover_resets_daily_runs_and_shows_date(dashboard, resume):
     expect(shown_date).to_be_visible()
     expect(shown_date).to_have_attribute("datetime", day.isoformat())
     p.get_by_role("button", name="Voltooi Opruimen", exact=True).click()
-    expect(p.get_by_role("button", name="Heropen Opruimen")).to_be_visible()
+    expect(p.get_by_role("button", name="Afgerond Opruimen")).to_be_disabled()
     p.get_by_role("button", name="Voltooi Tanden poetsen voor Alex").click()
-    expect(p.get_by_role("button", name="Heropen Tanden poetsen voor Alex")).to_be_visible()
+    expect(p.get_by_role("button", name="Afgerond Tanden poetsen voor Alex")).to_be_disabled()
     p.locator(".routine-celebration-close").click()
 
     if resume:
@@ -62,9 +62,7 @@ def test_child_day_rollover_resets_daily_runs_and_shows_date(dashboard, resume):
     old_runs = p.request.get(p.url + f"api/state?day={day}").json()["runs"]
     assert len(old_runs) == 2
     assert all(run["done"] == [0] for run in old_runs)
-    p.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
-        "button", name="Kalender", exact=True
-    ).click()
+    p.get_by_role("button", name="Kindmodus sluiten").click()
     # The saved parent view was also showing today and must advance with it.
     expect(p.locator(".date-nav h2")).to_contain_text(str((day + timedelta(days=1)).day))
 

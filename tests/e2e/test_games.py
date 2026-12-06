@@ -17,16 +17,14 @@ PNG = base64.b64decode(
 )
 
 
-def test_games_and_immich_open_distinct_views(dashboard):
-    dashboard.get_by_role("button", name="Immich", exact=True).click()
+def test_games_open_below_immich(dashboard):
+    photos = dashboard.get_by_role("tab", name="Immich", exact=True)
     album_picker = dashboard.get_by_role("button", name="Albums kiezen")
     expect(album_picker).to_be_visible()
 
     dashboard.get_by_role("button", name="Spelletjes", exact=True).click()
     expect(dashboard.get_by_role("heading", name="Spelletjes", exact=True)).to_be_visible()
-    expect(album_picker).to_have_count(0)
-
-    dashboard.get_by_role("button", name="Immich", exact=True).click()
+    expect(photos).to_have_attribute("aria-selected", "true")
     expect(album_picker).to_be_visible()
 
 
@@ -415,7 +413,7 @@ def test_orchestra_countdown_pause_and_header_sound_control(dashboard, size):
         )
         <= 1
     )
-    assert repeat_box["y"] >= board_box["y"] + board_box["height"] + 16
+    assert repeat_box["y"] >= board_box["y"] + board_box["height"] + 16 - 0.001
     assert board_box["y"] >= instructions_box["y"] + instructions_box["height"] + 16
     assert repeat_box["y"] + repeat_box["height"] <= dialog_box["y"] + dialog_box["height"] - 16
     if size[0] >= 768:

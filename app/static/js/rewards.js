@@ -65,7 +65,9 @@ export function rewardsView() {
                           completion: 'Taak of routine voltooid',
                           'completion-undone': 'Voltooiing ongedaan gemaakt',
                           'reward-redemption': 'Beloning goedgekeurd',
-                          'game-purchase': 'Spelsessie gekocht'
+                          'game-purchase': 'Spelsessie gekocht',
+                          'savings-contribution': 'Bijdrage aan spaardoel',
+                          'savings-refund': 'Bijdrage teruggekregen'
                         }[t.reason] || t.reason
                 )} <strong class="${t.amount < 0 ? 'negative' : ''}">${t.amount > 0 ? '+' : ''}${t.amount}</strong><small>${fmt(
                   new Date(t.created_at.replace(' ', 'T') + 'Z'),

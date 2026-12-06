@@ -424,9 +424,10 @@ export async function showHistory() {
                 routines: 'Routine',
                 groceries: 'Boodschap',
                 members: 'Gezinslid',
-                runs: 'Voortgang'
+                runs: 'Voortgang',
+                'savings-goals': 'Gezamenlijk spaardoel'
               }[r.kind]
-            )} · ${esc(b.after?.title || b.after?.name || b.before?.title || b.before?.name || (Array.isArray(b.after) ? `${b.after.length} stap(pen) voltooid` : 'Verwijderd'))}<small>${fmt(
+            )} · ${esc(b.after?.title || b.after?.name || b.before?.title || b.before?.name || b.title || (Array.isArray(b.after) ? `${b.after.length} stap(pen) voltooid` : 'Verwijderd'))}<small>${fmt(
               new Date(r.at.replace(' ', 'T') + 'Z'),
               {
                 dateStyle: 'short',

@@ -13,7 +13,7 @@ fotolijst samen op één scherm.
 ## Beschikbare image
 
 Compose gebruikt standaard `ruudv/family-dashboard:latest` voor **Linux amd64 en arm64**,
-waaronder de Synology DS918+ (amd64). Gebruik `ruudv/family-dashboard:0.3.2`
+waaronder de Synology DS918+ (amd64). Gebruik `ruudv/family-dashboard:0.4.0`
 om de versie vast te zetten.
 
 0.2.1 bevat de beveiligingsupdate voor python-dotenv en verwijdert pip uit de runtime.
@@ -163,22 +163,23 @@ De broncode is beschikbaar; de licentie beperkt commercieel gebruik en is geen
 OSI-open-sourcelicentie. Componenten van derden behouden hun eigen licenties.
 
 
-## Publicatiestatus 0.3.2
+## Publicatiestatus 0.4.0
 
-Versie 0.3.2 en `latest` zijn beschikbaar voor amd64 en arm64 en wijzen
-naar dezelfde geverifieerde image. Gebruik
-`DASHBOARD_IMAGE=ruudv/family-dashboard:0.3.2` om deze versie vast te zetten.
-Zie `VERIFICATION.md` voor de geteste commit, workflow en registrydigest.
+Versie 0.4.0 wordt voorbereid met vaste wandindeling, weer, samen sparen,
+kerstmodus en vergrendelde kindtaken. Publicatie en de gedeelde digest van
+`0.4.0` en `latest` worden na de releaseworkflow geverifieerd.
+Gebruik na publicatie `DASHBOARD_IMAGE=ruudv/family-dashboard:0.4.0`
+om deze versie vast te zetten. Zie `VERIFICATION.md` voor de uitslagen.
 
 ## Publiceren vanuit GitHub Actions
 
 1. Stel in GitHub onder **Settings → Secrets and variables → Actions** het
    repositorygeheim `DOCKERHUB_TOKEN` in. Gebruik een token van `ruudv` met
    schrijfrechten voor de Docker Hub-repository.
-2. Werk het versielabel in `Dockerfile` en de versie in `/api/health` bij en
+2. Werk het versielabel in `Dockerfile` en `VERSION` in `app/version.py` bij en
    zet de releasewijzigingen op `main`.
 3. Kies **Actions → Release Docker Hub → Run workflow**, selecteer `main` en
-   vul de versie in, bijvoorbeeld `0.3.2`.
+   vul de versie in, bijvoorbeeld `0.4.0`.
 4. Controleer de samenvatting. De workflow publiceert na de backend-,
    container- en browsertests en verifieert dat de versietag en `latest`
    dezelfde digest hebben en Linux amd64 en arm64 aanbieden.
@@ -189,3 +190,10 @@ eventuele nieuwere releases voordat je opnieuw probeert. Voor herstel in
 Portainer maak je eerst een back-up, zet je `DASHBOARD_IMAGE` op de gewenste
 eerdere versie en laat je de stack de image opnieuw ophalen met dezelfde
 volumes. Gebruik bij een incompatibele database de bijbehorende back-up.
+
+## Draaiende versie controleren
+
+Onderaan Beheer staat op beide instellingentabs `Samen · versie …`.
+Bij serverstart verschijnt `Samen gezinsdashboard versie … gestart` in de
+containerlogs. Dezelfde backendversie staat in `/api/health`. Deze weergave
+wordt beschikbaar zodra een image met deze wijziging is geïnstalleerd.

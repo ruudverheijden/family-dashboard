@@ -19,7 +19,7 @@ def test_missing_asset_view_shows_instruction(dashboard):
         ),
     )
     page.reload()
-    page.get_by_role("button", name="Immich", exact=True).click()
+    page.get_by_role("tab", name="Immich", exact=True).click()
     expect(page.get_by_role("alert")).to_contain_text("asset.view")
 
 
@@ -49,8 +49,7 @@ def test_only_next_five_photos_are_preloaded_and_reused(dashboard, shuffle):
     page.reload()
     entry_url = page.locator('script[type="module"]').get_attribute("src")
     module_url = entry_url.rsplit("/", 1)[0] + "/js/photos.js"
-    assert requests == []
-    page.get_by_role("button", name="Immich", exact=True).click()
+    page.get_by_role("tab", name="Immich", exact=True).click()
     wait_for_preloads(page, module_url)
     expected = page.evaluate(
         "async (url) => (await import(url)).photoOrder.slice(0,6).map(p => p.id)",
@@ -65,7 +64,7 @@ def test_only_next_five_photos_are_preloaded_and_reused(dashboard, shuffle):
     wait_for_preloads(page, module_url)
     assert len(requests) == 7
     assert len(set(requests)) == 7
-    page.get_by_role("button", name="Kalender", exact=True).click()
+    page.get_by_role("tab", name="Home Assistant", exact=True).click()
     assert page.evaluate("async (url) => (await import(url)).photoCache.size", module_url) == 0
 
 

@@ -1,3 +1,5 @@
+import { christmasTree } from './christmas.js';
+import { savingsCard } from './savings.js';
 import { state } from './state.js';
 import { avatar, esc, fmt, parseDay, person, personName } from './helpers.js';
 import { icon } from './icons.js';
@@ -119,7 +121,7 @@ export function navigateChildRoutine(offset) {
 function taskCard(run) {
   const task = state.data.tasks.find((item) => item.id === run.template_id) || run.body;
   const done = run.done.length > 0;
-  return `<article class="child-task ${done ? 'done' : ''}"><button class="checkbox ${done ? 'done' : ''}" data-run="${run.id}" data-step="0" aria-label="${done ? 'Heropen' : 'Voltooi'} ${esc(task.title)}" aria-pressed="${done}">${icon('check')}</button><div class="child-task-copy"><span class="child-task-icon" aria-hidden="true">${esc(task.icon)}</span><div><h3>${esc(task.title)}</h3>${task.description ? `<p>${esc(task.description)}</p>` : ''}${done ? '<span class="child-done-label">Klaar!</span>' : ''}</div></div></article>`;
+  return `<article class="child-task ${done ? 'done' : ''}"><button class="checkbox ${done ? 'done' : ''}" data-run="${run.id}" data-step="0" aria-label="${done ? 'Afgerond' : 'Voltooi'} ${esc(task.title)}" aria-pressed="${done}" ${done ? 'disabled' : ''}>${icon('check')}</button><div class="child-task-copy"><span class="child-task-icon" aria-hidden="true">${esc(task.icon)}</span><div><h3>${esc(task.title)}</h3>${task.description ? `<p>${esc(task.description)}</p>` : ''}${done ? '<span class="child-done-label">Klaar!</span>' : ''}</div></div></article>`;
 }
 
 function routineClock(startTime) {
@@ -134,10 +136,10 @@ function routineCard(run) {
   const doneCount = run.done.length;
   const allDone = doneCount === routine.steps.length;
   const scheduledClock = routine.start_time ? routineClock(routine.start_time) : '';
-  return `<section class="child-routine-card ${allDone ? 'done' : ''}"><header class="${scheduledClock ? 'has-time' : ''}"><div class="child-routine-heading"><h2>${esc(routine.icon)} ${esc(routine.title)}</h2><p>${allDone ? 'Alles klaar! Goed gedaan!' : `${doneCount} van ${routine.steps.length} klaar`}</p></div>${scheduledClock}<div class="child-progress child-routine-progress" role="progressbar" aria-label="Voortgang ${esc(routine.title)}" aria-valuemin="0" aria-valuemax="${routine.steps.length}" aria-valuenow="${doneCount}"><span style="width:${(doneCount / routine.steps.length) * 100}%"></span></div></header><ol>${routine.steps
+  return `<section class="child-routine-card ${allDone ? 'done' : ''}"><header class="${scheduledClock ? 'has-time' : ''}"><div class="child-routine-heading"><h2>${esc(routine.icon)} ${esc(routine.title)}</h2><p>${allDone ? 'Alles klaar! Goed gedaan!' : `${doneCount} van ${routine.steps.length} klaar`}</p></div>${scheduledClock}<div class="child-progress child-routine-progress" role="progressbar" aria-label="Voortgang ${esc(routine.title)}" aria-valuemin="0" aria-valuemax="${routine.steps.length}" aria-valuenow="${doneCount}"><span style="width:${(doneCount / routine.steps.length) * 100}%"></span></div></header>${christmasTree(run)}<ol>${routine.steps
     .map((step, index) => {
       const done = run.done.includes(index);
-      return `<li class="${done ? 'done' : ''}"><span class="child-step-label"><span aria-hidden="true">${esc(step.icon)}</span>${esc(step.text)}</span><button class="checkbox ${done ? 'done' : ''}" data-run="${run.id}" data-step="${index}" aria-label="${done ? 'Heropen' : 'Voltooi'} ${esc(step.text)} voor ${esc(personName(state.member))}" aria-pressed="${done}">${icon('check')}</button></li>`;
+      return `<li class="${done ? 'done' : ''}"><span class="child-step-label"><span aria-hidden="true">${esc(step.icon)}</span>${esc(step.text)}</span><button class="checkbox ${done ? 'done' : ''}" data-run="${run.id}" data-step="${index}" aria-label="${done ? 'Afgerond' : 'Voltooi'} ${esc(step.text)} voor ${esc(personName(state.member))}" aria-pressed="${done}" ${done ? 'disabled' : ''}>${icon('check')}</button></li>`;
     })
     .join('')}</ol></section>`;
 }
@@ -200,5 +202,5 @@ export function childModeView() {
   const tasks = runsForMember('tasks');
   const routines = routinesForMember();
 
-  return `<section class="child-mode-page"><header class="child-welcome">${avatar(member)}<div><h1>Hoi ${esc(member.name)}!</h1><p>${date}</p><p>Dit kun jij vandaag doen.</p></div></header><section class="child-activities" aria-labelledby="child-tasks-title"><h2 id="child-tasks-title">Mijn taken</h2><div class="child-task-list">${tasks.map(taskCard).join('') || '<p class="child-empty">Geen taken voor vandaag. Fijn!</p>'}</div></section><section class="child-activities" aria-labelledby="child-routines-title"><h2 id="child-routines-title">Mijn routines</h2><div class="child-routine-list">${routineCarousel(routines)}</div></section>${rewardsView()}<section class="child-activities"><h2>Spelletjes</h2><p>Koop een spelsessie met je sterren.</p><button class="primary" data-tab="games">🎮 Naar de spelletjes</button></section></section>`;
+  return `<section class="child-mode-page"><header class="child-welcome">${avatar(member)}<div><h1>Hoi ${esc(member.name)}!</h1><p>${date}</p><p>Dit kun jij vandaag doen.</p></div></header><section class="child-activities" aria-labelledby="child-tasks-title"><h2 id="child-tasks-title">Mijn taken</h2><div class="child-task-list">${tasks.map(taskCard).join('') || '<p class="child-empty">Geen taken voor vandaag. Fijn!</p>'}</div></section><section class="child-activities" aria-labelledby="child-routines-title"><h2 id="child-routines-title">Mijn routines</h2><div class="child-routine-list">${routineCarousel(routines)}</div></section>${rewardsView()}${savingsCard()}<section class="child-activities"><h2>Spelletjes</h2><p>Koop een spelsessie met je sterren.</p><button class="primary" data-tab="games">🎮 Naar de spelletjes</button></section></section>`;
 }
