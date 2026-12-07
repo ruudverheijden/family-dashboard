@@ -461,6 +461,27 @@ Gebruik **één Uvicorn-worker**: de beheersessies, integratiescheduler en foto-
 
 Code, voorbeeldconfiguratie en tests bevatten uitsluitend generieke of fictieve gegevens. `.env`, database, cache en back-ups staan in `.gitignore` en `.dockerignore`. De broncode staat op [GitHub](https://github.com/ruudverheijden/family-dashboard) en de gebouwde amd64- en arm64-image op [Docker Hub](https://hub.docker.com/r/ruudv/family-dashboard). De projectlicentie is **PolyForm Noncommercial 1.0.0**. Activeer vóór publicatie private vulnerability reporting. Zie [SECURITY.md](SECURITY.md).
 
+### Publiceren via GitHub Actions
+
+Zet het versienummer in `app/version.py` en het versielabel in `Dockerfile` gelijk,
+en merge de releasecommit naar `main`. Maak op die commit een nieuwe Git-tag
+zoals `v0.4.1` en push alleen die tag. Dat kan vanaf elke omgeving met schrijftoegang:
+
+```sh
+git fetch origin main
+git tag v0.4.1 origin/main
+git push origin refs/tags/v0.4.1
+```
+
+Controleer vóór het taggen dat `origin/main` de bedoelde releasecommit is; een tag
+op een oudere commit op `main` kan ook een release starten. De
+[releaseworkflow](.github/workflows/release.yml) verifieert de versie, draait de
+checks en browsertests en publiceert daarna de versietag én `latest` naar Docker Hub.
+De workflow draait bij GitHub; er hoeft geen lokale browser open te staan.
+Een handmatige start op `main` blijft als fallback beschikbaar.
+
+### Handmatig bouwen
+
 Voor een Docker Hub-release bouw je opnieuw vanuit de huidige broncode. De Docker-context
 sluit ook geneste Python-cachebestanden uit: die kunnen lokale gebruikersnamen en paden
 bevatten. Gebruik onderstaande opdracht om daarnaast de automatische Git-bronmetadata

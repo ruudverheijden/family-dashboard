@@ -1,5 +1,7 @@
 name: Release Docker Hub
 on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
     inputs:
       version:
@@ -16,21 +18,53 @@ concurrency:
 
 jobs:
   validate:
+    if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@v5
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Controleer branch en versie
+      - name: Controleer ref en versie
+        id: release
         env:
-          VERSION: ${{ inputs.version }}
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Kies main en vul een versie in zoals 0.3.1." >&2
+          set -euo pipefail
+
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              if [[ ! "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+                echo "Gebruik een releasetag zoals v0.4.1." >&2
+                exit 1
+              fi
+              VERSION="${BASH_REMATCH[1]}"
+              if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+                echo "De releasetag moet verwijzen naar een commit op main." >&2
+                exit 1
+              fi
+              ;;
+            workflow_dispatch)
+              if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+                echo "Kies main voor een handmatige release." >&2
+                exit 1
+              fi
+              VERSION="$REQUESTED_VERSION"
+              ;;
+            *)
+              exit 1
+              ;;
+          esac
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Gebruik een versie zoals 0.4.1." >&2
             exit 1
           fi
           grep -Fx "LABEL org.opencontainers.image.version=\"$VERSION\"" Dockerfile
-          python -c 'import os; from app.version import VERSION; assert VERSION == os.environ["VERSION"]'
+          VERSION="$VERSION" python -c 'import os; from app.version import VERSION; assert VERSION == os.environ["VERSION"]'
+          printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
 
   checks:
     needs: validate
@@ -41,11 +75,11 @@ jobs:
     uses: ./.github/workflows/browser-tests.yml
 
   publish:
-    needs: [checks, browsers]
+    needs: [validate, checks, browsers]
     runs-on: ubuntu-latest
     env:
       IMAGE: docker.io/ruudv/family-dashboard
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.validate.outputs.version }}
     steps:
       - uses: actions/checkout@v5
         with:
