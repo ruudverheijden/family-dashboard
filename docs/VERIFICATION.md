@@ -1504,3 +1504,14 @@ Vóór publicatie uitgevoerd op de releasewerkboom
   (permission denied op docker.sock). Browseropstart faalt zoals hierboven
   vastgelegd. De releaseworkflow voert de container- en volledige browsermatrix
   op GitHub uit vóór publicatie. Resultaten en digest worden na afloop toegevoegd.
+
+
+## Docker Hub-release 0.4.0
+
+De [releaseworkflow](https://github.com/ruudverheijden/family-dashboard/actions/runs/47701951747)
+slaagde voor commit `1f3f8c9b8bed1bd341b342684750fb3ca8d192ad`, inclusief backend,
+container, Chromium, Firefox, WebKit en de verificatie van beide Docker-tags.
+Op 7 december 2026 is de Git-tag `v0.4.0` op die commit bevestigd met
+`git ls-remote`. Docker Hub meldde toen voor `0.4.0` en `latest` dezelfde
+digest `sha256:1e28632873f7e72494185ac9a573e6b5292d430f25957384656f7b004c591f36`
+voor Linux amd64 en arm64.

@@ -20,6 +20,7 @@ from app.application import create_app
 from app.config import AppConfig, load_environment
 from app.integrations import caldav, immich
 from app.schemas import Login
+from app.version import VERSION
 
 HEAD = {"X-Family-Request": "1"}
 
@@ -53,7 +54,7 @@ def create(c, kind, body, id=None, version=0, request_id=None, action="save"):
 
 
 def test_health_reports_release_version(client):
-    assert client.get("/api/health").json() == {"status": "ok", "version": "0.4.0"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": VERSION}
 
 
 def test_frontend_update_changes_module_graph_url(client, tmp_path, monkeypatch):

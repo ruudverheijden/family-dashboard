@@ -13,7 +13,7 @@ fotolijst samen op één scherm.
 ## Beschikbare image
 
 Compose gebruikt standaard `ruudv/family-dashboard:latest` voor **Linux amd64 en arm64**,
-waaronder de Synology DS918+ (amd64). Gebruik `ruudv/family-dashboard:0.4.0`
+waaronder de Synology DS918+ (amd64). Gebruik `ruudv/family-dashboard:0.4.1`
 om de versie vast te zetten.
 
 0.2.1 bevat de beveiligingsupdate voor python-dotenv en verwijdert pip uit de runtime.
@@ -163,13 +163,11 @@ De broncode is beschikbaar; de licentie beperkt commercieel gebruik en is geen
 OSI-open-sourcelicentie. Componenten van derden behouden hun eigen licenties.
 
 
-## Publicatiestatus 0.4.0
+## Publicatiestatus
 
-Versie 0.4.0 wordt voorbereid met vaste wandindeling, weer, samen sparen,
-kerstmodus en vergrendelde kindtaken. Publicatie en de gedeelde digest van
-`0.4.0` en `latest` worden na de releaseworkflow geverifieerd.
-Gebruik na publicatie `DASHBOARD_IMAGE=ruudv/family-dashboard:0.4.0`
-om deze versie vast te zetten. Zie `VERIFICATION.md` voor de uitslagen.
+De laatste geverifieerde publicatie staat in
+[het verificatielogboek](VERIFICATION.md). Daar vind je de broncommit, de
+GitHub Actions-run en de digest waarmee je de image kunt vastzetten.
 
 ## Publiceren vanuit GitHub Actions
 
@@ -178,8 +176,9 @@ om deze versie vast te zetten. Zie `VERIFICATION.md` voor de uitslagen.
    schrijfrechten voor de Docker Hub-repository.
 2. Werk het versielabel in `Dockerfile` en `VERSION` in `app/version.py` bij en
    zet de releasewijzigingen op `main`.
-3. Kies **Actions → Release Docker Hub → Run workflow**, selecteer `main` en
-   vul de versie in, bijvoorbeeld `0.4.0`.
+3. Maak op de releasecommit de Git-tag `vX.Y.Z`, met hetzelfde versienummer,
+   en push die tag naar `origin`. De push start **Release Docker Hub** op GitHub.
+   De [release-instructies](../README.md#publiceren-via-github-actions) geven de Git-opdrachten.
 4. Controleer de samenvatting. De workflow publiceert na de backend-,
    container- en browsertests en verifieert dat de versietag en `latest`
    dezelfde digest hebben en Linux amd64 en arm64 aanbieden.
