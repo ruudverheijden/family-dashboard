@@ -520,8 +520,8 @@ voltooien/heropenen. Deze logische controles gebruiken native frontendmodules
 met een minimale DOM-vervanging en vormen geen visuele browseracceptatie.
 
 `tests/e2e/test_christmas.py` controleert een open dashboard rond middernacht,
-het bewaren van de schermkeuze via Beheer, het uitpakken van een Memorykaart
-en echte routinevoortgang via de normale bediening, inclusief herladen,
+het bewaren van de schermkeuze via Beheer, de kalenderdecoraties, de eenmalige
+sneeuwanimatie, het uitpakken van een Memorykaart en echte routinevoortgang via de normale bediening, inclusief herladen,
 heropenen, smalle schermen en verminderde beweging.
 
 ```sh

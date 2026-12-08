@@ -317,15 +317,18 @@ sluiten en de taak of stap in de gezinsweergave heropenen.
 Onder **Beheer → Dit apparaat → Kerstmodus** kies je **Uit**, **Automatisch**
 of **Aan**. Standaard staat deze op Automatisch, actief van 6 tot en met
 26 december in de ingestelde tijdzone. De keuze wordt per browser bewaard.
-De bovenbalk krijgt lampjes, het logo een kerstmuts en de ondertitel telt af
-naar kerst. Op 25 en 26 december verschijnt een kerstgroet. Bij handmatig
-inschakelen buiten december verschijnt “Kerstsfeer in huis”.
+Op brede schermen krijgt het logo een getekende kerstmuts en verschijnt rechts
+een besneeuwde dennentak met besjes. Bij het openen van het dashboard of het
+inschakelen van de kerstmodus dwarrelen er ongeveer acht seconden sneeuwvlokken.
+De ondertitel telt af naar kerst. Op 25 en 26 december verschijnt een kerstgroet.
+Bij handmatig inschakelen buiten december verschijnt “Kerstsfeer in huis”.
+In de agenda krijgen 24, 25 en 26 december een ster, dennenboom en belletjes.
 
 In Kindmodus hangt iedere voltooide routinestap een bal in de boom. Na de
 laatste stap verschijnt de piek. Heropenen vanuit de gezinsweergave verwijdert de bijbehorende bal;
-herladen toont de opgeslagen voortgang. Nieuwe ballen wiebelen kort, met
-respect voor de browserinstelling voor verminderde beweging. De gesloten
-Foto-memorykaarten krijgen een cadeauverpakking.
+herladen toont de opgeslagen voortgang. Nieuwe ballen wiebelen kort. Bij verminderde beweging staan de boom en de
+dennentak stil. De gesloten Foto-memorykaarten krijgen een getekende
+cadeauverpakking met een rood lint.
 
 ### Home Assistant
 

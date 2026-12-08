@@ -51,7 +51,7 @@ def create_app(config: AppConfig | None = None):
     # Relative imports keep the entire module graph under the same cache key.
     frontend = sha256()
     for asset in sorted(STATIC.rglob("*")):
-        if asset.suffix in {".html", ".css", ".js"} and asset.is_file():
+        if asset.suffix in {".html", ".css", ".js", ".svg"} and asset.is_file():
             frontend.update(asset.relative_to(STATIC).as_posix().encode())
             frontend.update(asset.read_bytes())
     frontend_path = f"/frontend/{frontend.hexdigest()[:16]}"

@@ -6,6 +6,35 @@ from conftest import add_member, login, save, section
 from playwright.sync_api import expect
 
 
+def test_illustrations_and_bounded_snow_in_automatic_mode(dashboard):
+    page = dashboard
+    page.set_viewport_size({"width": 1080, "height": 1920})
+    page.emulate_media(reduced_motion="no-preference")
+    year = datetime.now(timezone.utc).year
+    page.clock.set_fixed_time(datetime(year, 12, 24, 10, tzinfo=timezone.utc))
+    page.add_init_script("localStorage.setItem('samen-calendar-view', 'three-day')")
+    page.reload()
+    expect(page.locator("html")).to_have_class("christmas")
+    expect(page.locator(".christmas-sprig")).to_be_visible()
+    assert "hat.svg" in page.locator(".brandmark").evaluate(
+        "el => getComputedStyle(el, '::after').backgroundImage"
+    )
+    flakes = page.locator(".christmas-sprig i")
+    expect(flakes).to_have_count(8)
+    assert flakes.last.evaluate("el => getComputedStyle(el).animationIterationCount") == "1"
+    page.get_by_role("button", name="Vandaag", exact=True).click()
+    for day, artwork in [(24, "star"), (25, "fir"), (26, "bells")]:
+        marker = page.locator(f'[data-day="{year}-12-{day}"] strong')
+        assert f"{artwork}.svg" in marker.evaluate(
+            "el => getComputedStyle(el, '::after').backgroundImage"
+        )
+    page.emulate_media(reduced_motion="reduce")
+    expect(flakes.last).to_have_css("animation-name", "none")
+    for width, height in [(1920, 1080), (850, 1024), (761, 1024), (390, 664)]:
+        page.set_viewport_size({"width": width, "height": height})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def test_automatic_season_follows_configured_midnight(dashboard):
     page = dashboard
     page.clock.install(time=datetime(2026, 12, 5, 22, 59, 58, tzinfo=timezone.utc))
@@ -32,6 +61,7 @@ def test_screen_preference_persists_and_memory_unwraps_photos(dashboard):
     page.get_by_label("Kerstmodus").select_option("off")
     page.get_by_role("button", name="Opslaan op dit scherm").click()
     expect(page.locator("html")).not_to_have_class("christmas")
+    expect(page.locator(".christmas-sprig")).to_be_hidden()
     page.reload()
     expect(page.locator("html")).not_to_have_class("christmas")
     page.get_by_role("button", name="Beheerinstellingen", exact=True).click()
@@ -52,8 +82,10 @@ def test_screen_preference_persists_and_memory_unwraps_photos(dashboard):
       });
     }""")
     page.route("**/api/photos/fixture", lambda route: route.fulfill(status=204))
-    expect(page.locator("#memory-fixture .memory-back-christmas")).to_have_count(2)
-    expect(page.locator("#memory-fixture .memory-back-christmas").first).to_be_visible()
+    backs = page.locator("#memory-fixture .memory-back-christmas")
+    expect(backs).to_have_count(2)
+    expect(backs.first).to_be_visible()
+    assert "gift.svg" in backs.first.evaluate("el => getComputedStyle(el).backgroundImage")
     expect(page.locator("#memory-fixture .memory-back-default").first).to_be_hidden()
     page.locator('#memory-fixture [data-card="0"]').click()
     expect(page.locator('#memory-fixture [data-card="0"] img')).to_have_attribute(
@@ -79,6 +111,7 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     page.get_by_role("button", name="Kindmodus voor Alex").click()
     tree = page.locator(".christmas-tree")
     expect(tree).to_be_visible()
+    assert "tree.svg" in tree.evaluate("el => getComputedStyle(el).backgroundImage")
     expect(tree.locator("[data-ornament]")).to_have_count(0)
     page.get_by_role("button", name="Voltooi Poetsen voor Alex").click()
     expect(tree.locator("[data-ornament]")).to_have_count(1)

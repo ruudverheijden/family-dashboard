@@ -5518,137 +5518,216 @@ body.media-expanded {
   }
 }
 
-/* Seasonal decorations use the existing layout and never receive pointer events. */
-.christmas .topbar::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 7px;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, #fff4bd 0 22%, #d7ac59 25% 35%, transparent 40%) 8px 0 / 32px 7px repeat-x
+/* Seasonal illustrations never intercept pointer events. */
+.christmas .brandmark {
+  overflow: visible;
+}
+
+.christmas .brandmark img {
+  border-radius: inherit;
 }
 
 .christmas .brandmark::after {
   content: "";
   position: absolute;
-  width: 23px;
-  height: 23px;
-  background: #ba3f38;
-  border-radius: 80% 10% 0 0;
-  border-bottom: 6px solid #fff4e5;
-  top: -7px;
-  right: -5px;
-  transform: rotate(20deg);
-  pointer-events: none
+  width: 43px;
+  aspect-ratio: 90 / 76;
+  top: -13px;
+  right: -9px;
+  background: url("./christmas/hat.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #4f27182d);
+  pointer-events: none;
 }
 
+.christmas .brand-caption {
+  display: block;
+}
+
+.christmas-sprig,
 .christmas-routine,
 .memory-back-christmas {
-  display: none
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .christmas .christmas-sprig {
+    display: block;
+    position: relative;
+    flex: 0 0 clamp(58px, 8vw, 112px);
+    align-self: stretch;
+    min-height: 48px;
+    background: url("./christmas/sprig.svg") center / contain no-repeat;
+    pointer-events: none;
+  }
+}
+
+.christmas-sprig i {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border: 1px solid #a9c5c6;
+  border-radius: 50%;
+  background: #f9fff9;
+  opacity: 0;
+}
+
+.christmas .christmas-sprig i {
+  animation: christmas-snow 5.7s var(--delay) ease-in-out;
+}
+
+@keyframes christmas-snow {
+  0% {
+    opacity: 0;
+    transform: translate(0, -4px);
+  }
+
+  18%,
+  68% {
+    opacity: .9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), 44px);
+  }
+}
+
+.christmas [data-day$="-12-24"] {
+  --holiday-illustration: url("./christmas/star.svg");
+}
+
+.christmas [data-day$="-12-25"] {
+  --holiday-illustration: url("./christmas/fir.svg");
+}
+
+.christmas [data-day$="-12-26"] {
+  --holiday-illustration: url("./christmas/bells.svg");
+}
+
+.christmas .day-heading:is([data-day$="-12-24"], [data-day$="-12-25"], [data-day$="-12-26"]) strong {
+  position: relative;
+}
+
+.christmas .day-heading:is([data-day$="-12-24"], [data-day$="-12-25"], [data-day$="-12-26"]) strong::after {
+  content: "";
+  position: absolute;
+  left: calc(100% - 3px);
+  width: 17px;
+  height: 17px;
+  background: var(--holiday-illustration) center / contain no-repeat;
+  pointer-events: none;
 }
 
 .christmas .memory-back-default {
-  display: none
+  display: none;
 }
 
 .christmas .memory-back-christmas {
-  display: inline;
-  font-size: 36px
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    url("./christmas/gift.svg") center / 69% no-repeat,
+    radial-gradient(ellipse at 42% 34%, #f5f2e7, #dde8dd);
+}
+
+:root[data-theme="dark"].christmas .memory-back-christmas {
+  background:
+    url("./christmas/gift.svg") center / 69% no-repeat,
+    radial-gradient(ellipse at 42% 34%, #344b42, #253731);
 }
 
 .christmas .christmas-routine {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
   margin: 0 0 16px;
-  color: var(--muted);
+  padding: 4px 8px 8px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 74%, #e0eae0, #f3f5ec 72%);
+  color: #405e51;
   font-size: 14px;
-  pointer-events: none
+  font-weight: 650;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"].christmas .christmas-routine {
+  background: radial-gradient(ellipse at 50% 74%, #324e44, #253630 72%);
+  color: #d3e6da;
 }
 
 .christmas-tree {
   position: relative;
-  flex: 0 0 76px;
-  height: 96px
-}
-
-.christmas-tree-trunk {
-  position: absolute;
-  width: 10px;
-  height: 18px;
-  background: #886043;
-  bottom: 0;
-  left: calc(50% - 5px)
-}
-
-.christmas-tree-leaves {
-  position: absolute;
-  inset: 10px 0 10px;
-  background: #35674b;
-  clip-path: polygon(50% 0, 76% 34%, 66% 34%, 88% 65%, 77% 65%, 100% 100%, 0 100%, 23% 65%, 12% 65%, 34% 34%, 24% 34%)
+  width: 123px;
+  aspect-ratio: 146 / 166;
+  background: url("./christmas/tree.svg") center / contain no-repeat;
 }
 
 .christmas-tree i {
   position: absolute;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #63392b54;
   border-radius: 50%;
-  background: var(--ball-color);
-  box-shadow: inset -1px -1px 0 #0003;
-  transform: translate(-50%, -50%);
-  transform-origin: center -3px
+  background: radial-gradient(circle at 30% 25%, #f3ad91, #b44b4f 52%, #88333c);
+  transform: translate(-50%, -22%);
+  transform-origin: center -3px;
+}
+
+.christmas-tree i.gold {
+  background: radial-gradient(circle at 30% 25%, #ffebba, #e0a554 55%, #ae7033);
+}
+
+.christmas-tree.dense i {
+  width: 7px;
+  height: 7px;
+}
+
+.christmas-tree i::before {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 3px;
+  bottom: 100%;
+  left: 50%;
+  border-radius: 1px;
+  background: #d7ad71;
+  transform: translateX(-50%);
 }
 
 .christmas-tree-star {
   position: absolute;
-  color: #e9b64b;
-  font-size: 22px;
-  left: 50%;
-  top: -5px;
-  transform: translateX(-50%)
+  width: 24px;
+  height: 24px;
+  left: 49%;
+  top: 2%;
+  transform: translateX(-50%);
+  background: url("./christmas/star.svg") center / contain no-repeat;
 }
 
 .christmas .christmas-ornament-new {
-  animation: ornament-swing 650ms ease-out
+  animation: ornament-swing 650ms ease-out;
 }
 
 @keyframes ornament-swing {
   25% {
-    transform: translate(-50%, -50%) rotate(25deg)
+    transform: translate(-50%, -22%) rotate(25deg);
   }
 
   65% {
-    transform: translate(-50%, -50%) rotate(-18deg)
+    transform: translate(-50%, -22%) rotate(-18deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .christmas .christmas-ornament-new {
-    animation: none
+
+  .christmas .christmas-ornament-new,
+  .christmas .christmas-sprig i {
+    animation: none;
   }
 }
-
-.christmas .brandmark::before {
-  content: "";
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #fff4e5;
-  top: -6px;
-  right: -9px;
-  z-index: 1;
-  pointer-events: none
-}
-
-.christmas .brandmark {
-  overflow: visible
-}
-
-.christmas .brandmark img {
-  border-radius: inherit
-}
-
 
 .child-mode .checkbox.done:disabled {
   opacity: 1;

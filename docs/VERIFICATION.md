@@ -1552,3 +1552,19 @@ blijft bij GitHub als `queued` staan zonder jobs. Ook `force-cancel` geeft
 HTTP 409 met `Cannot cancel a workflow re-run that has not yet queued`.
 Een geslaagde publicatie met push als trigger is voor deze versie daarmee
 open. De geslaagde publicatie hierboven gebruikt de API-fallback.
+
+## Vernieuwde kerstillustraties — 8 december 2026
+
+- Backend — 140 geslaagd, 4 overgeslagen en één bestaande Starlette/httpx-waarschuwing.
+- Frontend — 6 native moduletests geslaagd. Ruff, de opmaakcontroles,
+  JavaScript-syntax, modulegrenzen en `git diff --check` slagen.
+- Alle zes SVG-bestanden kwamen via het versiegebonden frontendpad terug met
+  HTTP 200 en het juiste MIME-type. De SVG-bestanden zijn als XML gevalideerd.
+- Met fictieve gegevens in de ingebouwde browser op 1280 × 720 gecontroleerd:
+  de muts en de besneeuwde tak in de bovenbalk, de drie agenda-illustraties
+  in de kerstweek en het afronden van de vierde routinestap. De boom kreeg
+  vier ballen en een gouden piek. De voltooide stap bleef vergrendeld.
+- Playwright kwam op macOS voor Chromium, Firefox en WebKit niet voorbij
+  het starten van de browser. De automatisering voor de nieuwe illustraties,
+  verminderde beweging en Foto-memory, en de fysieke touchscreenproef
+  blijven open.
