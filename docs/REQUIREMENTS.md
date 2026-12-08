@@ -266,11 +266,11 @@ Aanvullende synchronisatiedoelen onder gedocumenteerde testomstandigheden:
 | GH-01 | P0 | Broncode bevat geen persoonlijke gegevens, echte serveradressen, geheimen of privéfoto’s. | Bron en lokale image gecontroleerd op 31 oktober; bytecodelek hersteld. Git-auteursmetadata bevat persoonsgegevens; zie PRIVACY_AUDIT.md |
 | GH-02 | P0 | Voorbeeldconfiguratie met placeholders en uitsluitend fictieve demonstratiegegevens. | Gereed (bestandscontrole) |
 | GH-03 | P0 | README met functies, installatie, configuratie, updates, back-up/herstel en bekende beperkingen. | Gereed |
-| GH-04 | P0 | Reproduceerbare build en geautomatiseerde controles voor relevante applicatielogica en containerbuilds. | Deels: workflows aanwezig; CI/containerbuild niet op GitHub uitgevoerd |
+| GH-04 | P0 | Reproduceerbare build en geautomatiseerde controles voor relevante applicatielogica en containerbuilds. | Backend-/frontendchecks, amd64/arm64-builds, containeropslag en healthcheck op GitHub geslaagd voor 0.4.1; zie VERIFICATION.md |
 | GH-05 | P0 | Beveiligingsbeleid met instructies voor het melden van kwetsbaarheden. | Gereed |
 | GH-06 | P0 | Geen Hive-merkassets, overgenomen recepten of andere niet-vrij beschikbare inhoud meeleveren. | Gereed (bestandscontrole) |
 | GH-07 | P0 | Projectlicentie is PolyForm Noncommercial 1.0.0 en wordt met de broncode en container meegeleverd. Publiek zichtbare broncode is niet automatisch open source. | Gereed |
-| GH-08 | P1 | Bijdragerichtlijnen, release-instructies en versiegebonden containerimages. | Open (P1) |
+| GH-08 | P1 | Bijdragerichtlijnen, release-instructies en versiegebonden containerimages. | Gereed; AGENTS.md en publicatie via Git-tags beschreven, API-fallback en Docker-tags 0.4.1/latest geverifieerd |
 
 ## 14. Technische indeling
 
@@ -327,7 +327,6 @@ onderzoek en eventuele frontendoptimalisaties zijn aanvullend P0-werk, naast ver
 ### P1: bewust uitgestelde uitbreidingen
 
 - **HA-07:** aanwezigheid en dag/nachtinformatie gebruiken voor schermgedrag.
-- **GH-08:** bijdragerichtlijnen, release-instructies en versiegebonden containerimages.
 
 BEL-01 t/m BEL-05 waren oorspronkelijk P1 maar zijn inmiddels geïmplementeerd. GEZ-06 en SYS-09/SYS-10 zijn op verzoek uit scope verwijderd.
 

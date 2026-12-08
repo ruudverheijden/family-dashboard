@@ -1515,3 +1515,40 @@ Op 7 december 2026 is de Git-tag `v0.4.0` op die commit bevestigd met
 `git ls-remote`. Docker Hub meldde toen voor `0.4.0` en `latest` dezelfde
 digest `sha256:1e28632873f7e72494185ac9a573e6b5292d430f25957384656f7b004c591f36`
 voor Linux amd64 en arm64.
+
+
+## Release 0.4.1 via Git en Actions-API — 8 december 2026
+
+Git-tag `v0.4.1` wijst op GitHub naar commit
+`3e7e112cddd71c1ca601bef8ea6c6c20bd86e18e`. De Git-tagpush heeft de
+releaseworkflow gestart. Tijdens de Actions-storing op 7 december stopte
+deze vóór de eerste job met `startup_failure`. De herstarts bleven hangen.
+Na herstel is dezelfde commit via de `workflow_dispatch`-API op `main`
+gestart met versie `0.4.1`.
+
+De [release-uitvoering 48127707092](https://github.com/ruudverheijden/family-dashboard/actions/runs/48127707092)
+is volledig geslaagd. De resultaten zijn gecontroleerd in de joblogs en
+rechtstreeks bij Docker Hub.
+
+- Backend — 140 geslaagd, 4 optionele containerchecks overgeslagen en één
+  Starlette/httpx-deprecationwaarschuwing.
+- Frontend — 6 native moduletests geslaagd. Ruff, Python-/CSS-/JavaScript-opmaak,
+  syntax en modulegrenzen slagen.
+- Chromium en WebKit — elk 153 geslaagd en één Firefox-specifieke proef
+  overgeslagen. Firefox — 154 geslaagd. Totaal 460 geslaagde browserscenario's.
+- Container — amd64/arm64-builds en 3 expliciete container-/opslagtests geslaagd.
+  De Compose-healthcheck geeft `{"status":"ok","version":"0.4.1"}`.
+- Publicatie en de verificatiestap voor beide tags — geslaagd.
+  `ruudv/family-dashboard:0.4.1` en `latest` bevatten Linux amd64 en arm64
+  met dezelfde digest
+  `sha256:72dfbe0c15fde20e2b9270aeeec53deaf7a34c40bd374f977edbd20ebd14d2d3`.
+
+De API-start en herstelroute staan in DOCKER_HUB.md en de releaseskill.
+Alle browsers in deze uitvoering draaien op GitHub.
+Fysieke Android-/touchscreenacceptatie blijft open.
+
+De oorspronkelijke tagrun 47900885479 is geannuleerd. De herstart 47904704304
+blijft bij GitHub als `queued` staan zonder jobs. Ook `force-cancel` geeft
+HTTP 409 met `Cannot cancel a workflow re-run that has not yet queued`.
+Een geslaagde publicatie met push als trigger is voor deze versie daarmee
+open. De geslaagde publicatie hierboven gebruikt de API-fallback.

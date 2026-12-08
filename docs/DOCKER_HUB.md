@@ -190,6 +190,29 @@ Portainer maak je eerst een back-up, zet je `DASHBOARD_IMAGE` op de gewenste
 eerdere versie en laat je de stack de image opnieuw ophalen met dezelfde
 volumes. Gebruik bij een incompatibele database de bijbehorende back-up.
 
+## Release starten en herstellen via de API
+
+Met een aangemelde GitHub CLI kun je de fallback op `main` starten. Controleer
+eerst dat `main` naar de bedoelde releasecommit wijst en dat de versie overeenkomt.
+
+```sh
+gh workflow run release.yml --repo ruudverheijden/family-dashboard --ref main -f version=0.4.1
+gh run list --repo ruudverheijden/family-dashboard --workflow release.yml --limit 5
+```
+
+Dezelfde start is beschikbaar via `POST /repos/ruudverheijden/family-dashboard/actions/workflows/release.yml/dispatches`
+met `{"ref":"main","inputs":{"version":"0.4.1"}}`. Volg de run en de jobs via de
+GitHub Actions-API. Gebruik de bestaande GitHub-aanmelding voor deze aanvragen.
+Alle browsers draaien op GitHub.
+
+Een GitHub-storing kan `startup_failure` geven voordat jobs worden aangemaakt.
+Controleer de servicestatus en bestaande Docker-tags. Bij herstel kun je een
+volledige herstart proberen. Blijft die vóór de jobs hangen, annuleer de
+vastgelopen run via `force-cancel` en start de fallback voor dezelfde commit.
+Geeft annuleren HTTP 409 terwijl de oude run nog geen jobs heeft, leg die status
+vast en volg ook de oude run tijdens de fallback.
+Verifieer na afloop beide Docker-tags en hun platformen.
+
 ## Draaiende versie controleren
 
 Onderaan Beheer staat op beide instellingentabs `Samen · versie …`.
