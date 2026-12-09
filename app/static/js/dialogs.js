@@ -23,13 +23,22 @@ export function bindBackdropClose(dialog, onClose = () => dialog.close()) {
     if (event.target === dialog && outside) onClose();
   });
 }
-export function modal(title, content) {
+let returnFromDialog;
+
+export function modal(title, content, { fullPage = false, onClose, onCloseLabel } = {}) {
+  const dialog = $('#dialog');
   state.dialogDirty = false;
-  $('#dialog-content').innerHTML =
-    `<div class="modal-head"><h2>${title}</h2><button id="close-dialog" aria-label="Sluiten">${icon('close')}</button></div>${content}<div id="form-error" class="form-error hidden" role="alert"></div>`;
+  returnFromDialog = onClose;
+  dialog.classList.toggle('admin-dialog', fullPage);
+  dialog.setAttribute('aria-labelledby', 'dialog-title');
+  $('#dialog-content').innerHTML = fullPage
+    ? `<div class="admin-shell"><header class="admin-header"><button type="button" class="admin-back" id="close-dialog">${icon('left')}<span>Terug naar dashboard</span></button><h1 id="dialog-title">${title}</h1><button type="button" id="logout" class="secondary">${icon('lock')}<span>Vergrendelen</span></button></header>${content}</div>`
+    : `<div class="modal-head"><h2 id="dialog-title">${title}</h2><button id="close-dialog" type="button" aria-label="${esc(onCloseLabel || (onClose ? 'Terug naar Beheer' : 'Sluiten'))}">${icon(onClose ? 'left' : 'close')}</button></div>${content}<div id="form-error" class="form-error hidden" role="alert"></div>`;
   $('#close-dialog').onclick = closeDialog;
-  if (!$('#dialog').open) $('#dialog').showModal();
-  $('#dialog').oninput = () => (state.dialogDirty = true);
+  if (!dialog.open) dialog.showModal();
+  dialog.oninput = (event) => {
+    if (!fullPage || event.target.closest('form')) state.dialogDirty = true;
+  };
 }
 export function confirmDiscard(onLeave, message = 'Niet-opgeslagen invoer verlaten?') {
   const confirmation = $('#discard-confirmation');
@@ -42,11 +51,16 @@ export function confirmDiscard(onLeave, message = 'Niet-opgeslagen invoer verlat
   confirmation.showModal();
 }
 export function closeDialog() {
-  if (state.dialogDirty) return confirmDiscard(() => finishCloseDialog());
-  finishCloseDialog();
+  if ($('[data-dialog-saving]')) return;
+  const close = returnFromDialog || finishCloseDialog;
+  if (state.dialogDirty) return confirmDiscard(close);
+  close();
 }
 export function finishCloseDialog() {
-  $('#dialog').close();
+  const dialog = $('#dialog');
+  dialog.close();
+  if (dialog.classList.contains('admin-dialog')) $('#dialog-content').replaceChildren();
+  returnFromDialog = undefined;
   state.dialogDirty = false;
   if (state.pendingRefresh) actions.render();
 }
@@ -61,8 +75,10 @@ export function errorInForm(err) {
 export function bindForm(fn, afterSave, onSaved) {
   $('#edit-form').onsubmit = async (e) => {
     e.preventDefault();
+    const form = e.target;
     const buttons = e.target.querySelectorAll('button');
     buttons.forEach((b) => (b.disabled = true));
+    if (returnFromDialog) form.setAttribute('data-dialog-saving', '');
     $('#form-error').classList.add('hidden');
     try {
       await fn(new FormData(e.target));
@@ -75,7 +91,51 @@ export function bindForm(fn, afterSave, onSaved) {
       errorInForm(err);
       if (err.status === 409) await actions.refresh();
     } finally {
+      form.removeAttribute('data-dialog-saving');
       buttons.forEach((b) => (b.disabled = false));
+    }
+  };
+}
+export function bindAdminForm(save) {
+  const form = $('#edit-form');
+  const feedback = $('#admin-feedback');
+  const error = $('#form-error');
+  const submit = form.querySelector('[type="submit"]');
+  form.after(feedback, error);
+  form.addEventListener('input', () => {
+    feedback.textContent = '';
+  });
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (form.inert) return;
+    const data = new FormData(form);
+    const restoreFocus = form.contains(document.activeElement);
+    const navigation = [
+      ...document.querySelectorAll(
+        '.admin-shell :is(.admin-header button, [data-admin-page]):enabled'
+      )
+    ];
+    navigation.forEach((button) => {
+      button.disabled = true;
+    });
+    form.setAttribute('data-dialog-saving', '');
+    form.inert = true;
+    feedback.textContent = 'Opslaan…';
+    error.classList.add('hidden');
+    try {
+      await save(data);
+      state.dialogDirty = false;
+      feedback.textContent = 'Opgeslagen';
+    } catch (failure) {
+      feedback.textContent = '';
+      if (form.isConnected) errorInForm(failure);
+    } finally {
+      form.inert = false;
+      form.removeAttribute('data-dialog-saving');
+      navigation.forEach((button) => {
+        button.disabled = false;
+      });
+      if (restoreFocus && form.isConnected) submit.focus({ preventScroll: true });
     }
   };
 }

@@ -32,7 +32,7 @@ export function photosView() {
         'Jullie herinneringen verdienen een plekje.',
         'Selecteer in Beheer de Immich-albums die hier mogen verschijnen. Alleen foto’s uit die albums worden getoond.',
         'image',
-        `<button class="primary" data-action="admin">${icon('image')}Albums kiezen</button>`
+        `<button class="primary" data-action="admin" data-integration="immich">${icon('image')}Albums kiezen</button>`
       ) +
         (state.data.status.immich?.ok === false
           ? `<p class="notice">${esc(state.data.status.immich.message)}</p>`

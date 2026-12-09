@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from . import scheduler
 from .config import AppConfig
 from .errors import DomainError
+from .maintenance import MaintenanceMiddleware
 from .routes import router
 from .runtime import Runtime
 from .security import MAX_REQUEST_BODY_BYTES, RequestBodyLimitMiddleware, security
@@ -35,6 +36,7 @@ def create_app(config: AppConfig | None = None):
             await scheduler.stop(tasks)
 
     app = FastAPI(title="Samen · gezinsdashboard", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.add_middleware(MaintenanceMiddleware)
     app.add_middleware(RequestBodyLimitMiddleware, max_body_size=MAX_REQUEST_BODY_BYTES)
     app.middleware("http")(security)
 
@@ -66,6 +68,8 @@ def create_app(config: AppConfig | None = None):
     )
 
     @app.get("/")
+    @app.get("/beheer", include_in_schema=False)
+    @app.get("/beheer/{page:path}", include_in_schema=False)
     def index():
         return HTMLResponse(index_html, headers={"Cache-Control": "no-cache"})
 

@@ -41,7 +41,7 @@ function mountWall(media) {
   $('#wall-expand').onclick = () => setExpanded(!expanded);
   media.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (button?.dataset.action === 'admin') actions.openAdmin();
+    if (button?.dataset.action === 'admin') actions.openAdmin(button.dataset.integration);
     if (button?.dataset.photo === 'pause') toggleSlideshow(button);
     if (button?.dataset.photo === 'prev') showPhoto(-1);
     if (button?.dataset.photo === 'next') showPhoto(1);

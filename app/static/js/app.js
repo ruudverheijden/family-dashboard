@@ -3,7 +3,7 @@ import { icon } from './icons.js';
 import { applyTheme, navigate, operation, refresh, render } from './shell.js';
 import { $ } from './helpers.js';
 import { bindBackdropClose, closeDialog, hasInput } from './dialogs.js';
-import { openAdmin, renderAdmin } from './admin.js';
+import { initAdminNavigation, openAdmin } from './admin.js';
 import { isAgendaOpen, preferredAgendaView, state } from './state.js';
 import { selectWallPanel } from './wall.js';
 import {
@@ -26,8 +26,7 @@ Object.assign(actions, {
   openAdmin,
   editEntity,
   showTemplates,
-  showHistory,
-  renderAdmin
+  showHistory
 });
 
 document.querySelectorAll('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)));
@@ -40,7 +39,7 @@ document.querySelectorAll('dialog').forEach((dialog) => {
   bindBackdropClose(dialog, dialog === $('#dialog') ? closeDialog : () => dialog.close());
 });
 bindWeather();
-$('#admin').onclick = openAdmin;
+$('#admin').onclick = () => openAdmin();
 $('#connection-retry').onclick = () => refresh(true);
 const clock = $('#analog-clock');
 const clockDialog = $('#clock-dialog');
@@ -121,4 +120,4 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refresh(true);
 });
-refresh();
+initAdminNavigation();

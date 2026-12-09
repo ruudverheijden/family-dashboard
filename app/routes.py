@@ -4,6 +4,8 @@ import asyncio
 import base64
 import binascii
 import json
+from datetime import date
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -12,6 +14,7 @@ from .auth import admin
 from .db import settings
 from .integrations import caldav, immich, weather
 from .integrations.common import EndpointChanged, endpoint_secret, log_failure, valid_url
+from .maintenance import complete_thread
 from .schemas import (
     GameActionInput,
     GamePriceInput,
@@ -25,7 +28,7 @@ from .schemas import (
     SavingsDecisionInput,
     SavingsGoalInput,
 )
-from .services import dashboard, entities, games, rewards, savings
+from .services import backups, dashboard, entities, games, rewards, savings
 from .services import settings as configuration
 from .services.points import adjust_points
 from .validation import _uuid
@@ -212,8 +215,13 @@ def discover(service: str, body: dict, rt=Depends(runtime)):
 
 
 @router.post("/api/admin/sync", dependencies=[Depends(admin)])
-async def sync(rt=Depends(runtime)):
-    await asyncio.gather(asyncio.to_thread(rt.calendars.sync), asyncio.to_thread(rt.photos.sync))
+async def sync(service: Literal["calendar", "immich"] | None = None, rt=Depends(runtime)):
+    if service == "calendar":
+        await complete_thread(rt.calendars.sync)
+    elif service == "immich":
+        await complete_thread(rt.photos.sync)
+    else:
+        await asyncio.gather(complete_thread(rt.calendars.sync), complete_thread(rt.photos.sync))
     return {"ok": True}
 
 
@@ -265,3 +273,50 @@ def get_game_session(session_id: str, rt=Depends(runtime)):
 @router.post("/api/game-sessions/{session_id}/actions")
 def play_game(session_id: str, body: GameActionInput, rt=Depends(runtime)):
     return games.play(session_id, body, rt.database)
+
+
+@router.get("/api/admin/backups", dependencies=[Depends(admin)])
+def backup_status(rt=Depends(runtime)):
+    return backups.status(rt)
+
+
+@router.get("/api/admin/backups/export", dependencies=[Depends(admin)])
+def export_database(kind: str = "test", agenda: bool = False, rt=Depends(runtime)):
+    return Response(
+        backups.export(rt, kind, agenda),
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="samen-{kind}-{date.today()}-v{VERSION}.db"'
+        },
+    )
+
+
+@router.post("/api/admin/backups/inspect", dependencies=[Depends(admin)])
+async def inspect_database(request: Request, rt=Depends(runtime)):
+    return await complete_thread(backups.inspect_or_restore, rt, await request.body())
+
+
+@router.post("/api/admin/backups/import", dependencies=[Depends(admin)])
+async def import_database(request: Request, rt=Depends(runtime)):
+    return await complete_thread(backups.inspect_or_restore, rt, await request.body(), True)
+
+
+@router.post("/api/admin/backups/resume", dependencies=[Depends(admin)])
+def resume_integrations(rt=Depends(runtime)):
+    (rt.database.data_dir / "integrations-paused").unlink(missing_ok=True)
+    rt.calendars.last_sync = None
+    return {"ok": True}
+
+
+@router.get("/api/admin/backups/download", dependencies=[Depends(admin)])
+def download_backup(name: str, rt=Depends(runtime)):
+    if not backups.DAILY_NAME.fullmatch(name) and not backups.SAFETY_NAME.fullmatch(name):
+        raise HTTPException(404, "Back-up bestaat niet.")
+    path = rt.database.data_dir / "backups" / name
+    if path.is_symlink() or not path.is_file():
+        raise HTTPException(404, "Back-up bestaat niet.")
+    return Response(
+        path.read_bytes(),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )

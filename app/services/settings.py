@@ -17,7 +17,7 @@ from ..validation import _uuid, text_field
 
 def get_settings(database):
     with database.connect() as db:
-        cfg = settings(db)
+        cfg = settings(db, include_paused=True)
     cfg["immich_configured"] = bool(cfg.pop("immich_key", ""))
     for a in cfg["caldav"]:
         a["configured"] = bool(a.pop("password", ""))
@@ -25,13 +25,15 @@ def get_settings(database):
 
 
 def save_settings(body: dict, database, photos):
+    if (database.data_dir / "integrations-paused").exists():
+        raise DomainError(409, "Hervat eerst de koppelingen via Back-up en herstel.")
     with photos.lock, database.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         old = settings(db)
         if body.get("version") != old["version"]:
             raise DomainError(409, "Instellingen zijn intussen gewijzigd. Open beheer opnieuw.")
         try:
-            ZoneInfo(body.get("timezone", "Europe/Amsterdam"))
+            ZoneInfo(body.get("timezone", old["timezone"]))
             cfg = {
                 k: body.get(k, old[k])
                 for k in (

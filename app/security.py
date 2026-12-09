@@ -17,6 +17,11 @@ class RequestBodyLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
+        limit = (
+            100 * 1024 * 1024
+            if scope["path"] in ("/api/admin/backups/inspect", "/api/admin/backups/import")
+            else self.max_body_size
+        )
         content_length = next(
             (
                 value
@@ -30,7 +35,7 @@ class RequestBodyLimitMiddleware:
                 declared_size = int(content_length)
             except ValueError:
                 declared_size = 0
-            if declared_size > self.max_body_size:
+            if declared_size > limit:
                 await self.reject(scope, receive, send)
                 return
 
@@ -46,7 +51,7 @@ class RequestBodyLimitMiddleware:
             chunk = message.get("body", b"")
             total_size += len(chunk)
             chunk_count += 1
-            if total_size > self.max_body_size or chunk_count > MAX_REQUEST_BODY_CHUNKS:
+            if total_size > limit or chunk_count > MAX_REQUEST_BODY_CHUNKS:
                 await self.reject(scope, receive, send)
                 return
             body.extend(chunk)

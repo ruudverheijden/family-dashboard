@@ -2,7 +2,7 @@ import { state } from './state.js';
 import { $, empty, esc, fmt, parseDay, person, uuid } from './helpers.js';
 import { actions } from './actions.js';
 import { api } from './api.js';
-import { confirmDiscard, errorInForm, toast } from './dialogs.js';
+import { errorInForm, toast } from './dialogs.js';
 import { icon } from './icons.js';
 
 export const rewardRequestRetries = new Map();
@@ -110,41 +110,39 @@ export function rewardAdminMarkup() {
         )
         .join('')}</tbody></table>`
     : '<p class="muted">Nog geen beloningen ingesteld.</p>';
-  return `<section class="settings-section"><h3>Beloningen</h3><p>Voltooide taken en volledig afgeronde routines boeken punten automatisch. Routinepunten worden één keer toegekend, niet per stap.</p>${rewards}<button type="button" class="secondary reward-admin-add" data-reward-new>${icon('plus')}Beloning toevoegen</button><h3 style="margin-top:22px">Openstaande aanvragen</h3>${pending.map((r) => `<div class="history-item"><strong>${esc(r.member_name)}</strong> vraagt ${esc(r.reward_name)} aan · ${r.cost} punten<div class="inline"><button type="button" class="primary small" data-reward-decision="approve" data-request-id="${r.id}">Goedkeuren</button><button type="button" class="secondary small" data-reward-decision="reject" data-request-id="${r.id}">Afwijzen</button></div></div>`).join('') || '<p class="muted">Geen openstaande aanvragen.</p>'}</section>`;
+  return `<section class="settings-section">
+    <h3>Openstaande aanvragen</h3>
+    ${pending.map((r) => `<div class="history-item"><strong>${esc(r.member_name)}</strong> vraagt ${esc(r.reward_name)} aan · ${r.cost} punten<div class="inline"><button type="button" class="primary small" data-reward-decision="approve" data-request-id="${r.id}">Goedkeuren</button><button type="button" class="secondary small" data-reward-decision="reject" data-request-id="${r.id}">Afwijzen</button></div></div>`).join('') || '<p class="muted">Geen openstaande aanvragen.</p>'}
+  </section><section class="settings-section">
+    <h3>Beloningen</h3>
+    ${rewards}
+    <button type="button" class="secondary reward-admin-add" data-reward-new>${icon('plus')}Beloning toevoegen</button>
+  </section>`;
 }
 export function bindRewardAdmin() {
-  $('#edit-form').insertAdjacentHTML('beforebegin', rewardAdminMarkup());
-  document.querySelector('[data-reward-new]').onclick = () => {
-    if (state.dialogDirty)
-      return confirmDiscard(
-        () => actions.editEntity('rewards'),
-        'Niet-opgeslagen instellingen verlaten?'
+  document.querySelector('[data-reward-new]').onclick = () => actions.editEntity('rewards');
+  document.querySelectorAll('[data-reward-edit]').forEach((button) => {
+    button.onclick = () =>
+      actions.editEntity(
+        'rewards',
+        state.data.rewards.find((r) => r.id === button.dataset.rewardEdit)
       );
-    actions.editEntity('rewards');
-  };
-  document.querySelectorAll('[data-reward-edit]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const reward = state.data.rewards.find((r) => r.id === b.dataset.rewardEdit);
-        if (state.dialogDirty)
-          return confirmDiscard(
-            () => actions.editEntity('rewards', reward),
-            'Niet-opgeslagen instellingen verlaten?'
-          );
-        actions.editEntity('rewards', reward);
-      })
-  );
-  document
-    .querySelectorAll('[data-reward-decision]')
-    .forEach(
-      (b) => (b.onclick = () => decideReward(b.dataset.requestId, b.dataset.rewardDecision, b))
-    );
+  });
+  document.querySelectorAll('[data-reward-decision]').forEach((button) => {
+    button.onclick = () =>
+      decideReward(button.dataset.requestId, button.dataset.rewardDecision, button);
+  });
 }
-export async function decideReward(id, action, button) {
+async function decideReward(id, action, button) {
+  if ($('[data-dialog-saving]')) return;
   const key = `${id}:${action}`;
   const requestId = rewardDecisionRetries.get(key) || uuid();
   rewardDecisionRetries.set(key, requestId);
-  button.disabled = true;
+  const requestButtons = [...document.querySelectorAll(`[data-request-id="${id}"]`)];
+  requestButtons.forEach((item) => {
+    item.disabled = true;
+  });
+  button.setAttribute('data-dialog-saving', '');
   try {
     await api(`/api/admin/reward-requests/${encodeURIComponent(id)}/decision`, {
       method: 'POST',
@@ -154,17 +152,23 @@ export async function decideReward(id, action, button) {
       })
     });
     rewardDecisionRetries.delete(key);
-    state.dialogDirty = false;
-    await actions.refresh(true);
-    await actions.openAdmin();
-    toast(
+    const message =
       action === 'approve'
         ? 'Beloning goedgekeurd; punten afgeschreven.'
-        : 'Aanvraag afgewezen; gereserveerde punten vrijgegeven.'
-    );
+        : 'Aanvraag afgewezen; gereserveerde punten vrijgegeven.';
+    if (button.isConnected && $('#dialog').open) await actions.openAdmin('rewards', message);
+    else {
+      await actions.refresh(true);
+      toast(message);
+    }
   } catch (error) {
-    errorInForm(error);
+    if (button.isConnected && $('#dialog').open) errorInForm(error);
+    else toast(error.message);
     if (error.status === 409) await actions.refresh(true);
-    button.disabled = false;
+  } finally {
+    button.removeAttribute('data-dialog-saving');
+    requestButtons.forEach((item) => {
+      item.disabled = false;
+    });
   }
 }

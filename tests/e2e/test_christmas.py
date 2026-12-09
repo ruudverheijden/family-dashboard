@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from conftest import add_member, login, save, section
+from conftest import add_member, admin_page, login, save, section
 from playwright.sync_api import expect
 
 
@@ -57,21 +57,21 @@ def test_automatic_season_follows_configured_midnight(dashboard):
 def test_screen_preference_persists_and_memory_unwraps_photos(dashboard):
     page = dashboard
     login(page)
-    page.get_by_role("tab", name="Dit apparaat").click()
+    admin_page(page, "Dit scherm")
     page.get_by_label("Kerstmodus").select_option("off")
-    page.get_by_role("button", name="Opslaan op dit scherm").click()
+    page.get_by_role("button", name="Opslaan", exact=True).click()
     expect(page.locator("html")).not_to_have_class("christmas")
     expect(page.locator(".christmas-sprig")).to_be_hidden()
     page.reload()
     expect(page.locator("html")).not_to_have_class("christmas")
-    page.get_by_role("button", name="Beheerinstellingen", exact=True).click()
-    page.get_by_role("tab", name="Dit apparaat").click()
+    expect(page.locator("#admin-page-title")).to_have_text("Dit scherm")
     expect(page.get_by_label("Kerstmodus")).to_have_value("off")
     page.get_by_label("Kerstmodus").select_option("on")
-    page.get_by_role("button", name="Opslaan op dit scherm").click()
+    page.get_by_role("button", name="Opslaan", exact=True).click()
     expect(page.locator("html")).to_have_class("christmas")
     page.reload()
     expect(page.locator("html")).to_have_class("christmas")
+    page.get_by_role("button", name="Terug naar dashboard").click()
     # Exercise the existing renderer with the server's hidden/revealed card representation.
     page.evaluate("""async () => {
       const {mount} = await import('/static/js/games/memory.js');

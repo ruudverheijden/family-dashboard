@@ -2,11 +2,12 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta, timezone
+from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
-from conftest import add_member, grocery, login, save, section
+from conftest import add_member, admin_page, grocery, login, save, section
 from playwright.sync_api import expect
 
 # Bounding rectangles can report 48 CSS pixels as 47.99997 in Firefox.
@@ -29,7 +30,7 @@ def assert_touch_targets(page):
 
 def test_three_day_agenda_shows_today_and_next_two_days(dashboard):
     p = dashboard
-    today = date.fromisoformat(p.request.get(p.url + "api/state").json()["day"])
+    today = date.fromisoformat(p.request.get(urljoin(p.url, "/api/state")).json()["day"])
 
     def calendar_with_events(route):
         response = route.fetch()
@@ -327,9 +328,9 @@ def test_iphone13_touch_navigation_and_settings(browser, playwright, server, dev
         expect(p.get_by_label("Na inactiviteit")).to_be_visible()
         assert p.locator("#dialog").evaluate("(el) => el.scrollWidth <= el.clientWidth")
         p.get_by_label("Na inactiviteit").fill("2")
-        p.get_by_role("button", name="Opslaan op dit scherm").tap()
-        expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-        p.get_by_role("button", name="Sluiten", exact=True).click()
+        p.get_by_role("button", name="Opslaan", exact=True).tap()
+        expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+        p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
 
 
 @pytest.mark.parametrize("size", [(390, 664), (1440, 1000)])
@@ -363,7 +364,8 @@ def test_profile_photos_fit_round_avatars(dashboard, size):
     assert_round_photos()
     p.locator("[data-admin-member]").click()
     assert_round_photos()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    p.get_by_role("button", name="Terug naar Beheer", exact=True).click()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     p.locator("[data-child-profile]").click()
     expect(p.locator(".child-welcome .avatar img")).to_be_visible()
     assert_round_photos()
@@ -371,7 +373,7 @@ def test_profile_photos_fit_round_avatars(dashboard, size):
 
 def test_admin_profile_lifecycle_GEZ01_05(dashboard):
     p = dashboard
-    assert p.request.get(p.url + "api/admin/settings").status == 401
+    assert p.request.get(urljoin(p.url, "/api/admin/settings")).status == 401
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
     p.get_by_label("Beheerwachtwoord").fill("wrong-password")
     p.get_by_role("button", name="Ontgrendelen").click()
@@ -386,8 +388,8 @@ def test_admin_profile_lifecycle_GEZ01_05(dashboard):
     p.locator("[data-admin-member]").click()
     p.get_by_label("Naam", exact=True).fill("Robin")
     p.get_by_role("button", name="Opslaan", exact=True).click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     expect(p.locator("[data-member]").filter(has_text="Robin")).to_be_visible()
     expect(
         p.locator("[data-member]").filter(has_text="Robin").locator(".avatar img")
@@ -397,14 +399,14 @@ def test_admin_profile_lifecycle_GEZ01_05(dashboard):
     p.get_by_role("button", name="Foto verwijderen", exact=True).click()
     expect(p.locator("#member-avatar-preview img")).to_have_count(0)
     p.get_by_role("button", name="Opslaan", exact=True).click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     expect(
         p.locator("[data-member]").filter(has_text="Robin").locator(".avatar img")
     ).to_have_count(0)
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
     p.get_by_role("button", name="Vergrendelen").click()
-    assert p.request.get(p.url + "api/admin/settings").status == 401
+    assert p.request.get(urljoin(p.url, "/api/admin/settings")).status == 401
     grocery(p)
 
 
@@ -414,12 +416,14 @@ def test_dark_theme_toggle_persists_per_screen(dashboard):
         "(element) => getComputedStyle(element).backdropFilter"
     )
     login(p)
-    p.get_by_role("tab", name="Dit apparaat").click()
-    toggle = p.get_by_role("switch", name="Donkere modus Alleen op dit scherm opgeslagen")
-    expect(toggle).to_have_attribute("aria-checked", "false")
-    toggle.click()
-    expect(toggle).to_have_attribute("aria-checked", "true")
-    assert p.locator("html").get_attribute("data-theme") == "dark"
+    admin_page(p, "Dit scherm")
+    toggle = p.get_by_label("Donkere modus", exact=True)
+    expect(toggle).not_to_be_checked()
+    toggle.check()
+    assert p.locator("html").get_attribute("data-theme") == "light"
+    p.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.locator("#admin-feedback")).to_have_text("Opgeslagen")
+    expect(p.locator("html")).to_have_attribute("data-theme", "dark")
     assert (
         p.locator("body").evaluate("(element) => getComputedStyle(element).backgroundColor")
         == "rgb(17, 20, 28)"
@@ -429,35 +433,41 @@ def test_dark_theme_toggle_persists_per_screen(dashboard):
     )
 
     p.reload()
-    assert p.locator("html").get_attribute("data-theme") == "dark"
-    p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
-    p.get_by_role("tab", name="Dit apparaat").click()
-    toggle = p.get_by_role("switch", name="Donkere modus Alleen op dit scherm opgeslagen")
-    expect(toggle).to_have_attribute("aria-checked", "true")
-    toggle.click()
-    expect(toggle).to_have_attribute("aria-checked", "false")
+    expect(p.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(p.locator("#admin-page-title")).to_have_text("Dit scherm")
+    expect(toggle).to_be_checked()
+    toggle.uncheck()
+    p.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.locator("html")).to_have_attribute("data-theme", "light")
 
 
-def test_admin_tabs_preserve_unsaved_settings(dashboard):
+def test_admin_pages_keep_draft_when_navigation_is_cancelled(dashboard):
     p = dashboard
     p.set_viewport_size({"width": 390, "height": 664})
     login(p)
-    expect(p.locator("#screen-settings")).to_have_count(0)
+    admin_page(p, "Dashboard")
     p.get_by_label("Tijdzone").fill("Europe/London")
-    p.get_by_role("tab", name="Dit apparaat").click()
-    expect(p.get_by_label("Tijdzone")).not_to_be_visible()
-    p.get_by_label("Na inactiviteit").fill("4")
-    p.get_by_role("tab", name="Algemeen", exact=True).click()
+    admin_page(p, "Dit scherm")
+    expect(p.locator("#discard-confirmation")).to_be_visible()
+    p.get_by_role("button", name="Verder bewerken", exact=True).click()
     expect(p.get_by_label("Tijdzone")).to_have_value("Europe/London")
-    p.get_by_role("button", name="Instellingen opslaan", exact=True).click()
-    expect(p.get_by_role("status").filter(has_text="Opgeslagen")).to_be_visible()
-    expect(p.locator("#dialog")).to_be_visible()
-    p.get_by_role("tab", name="Dit apparaat").click()
-    expect(p.get_by_label("Na inactiviteit")).to_have_value("4")
+    p.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.locator("#admin-feedback")).to_have_text("Opgeslagen")
+    expect(p.locator("#admin-page-title")).to_have_text("Dashboard")
+
+    admin_page(p, "Dit scherm")
+    p.get_by_label("Na inactiviteit").fill("4")
+    admin_page(p, "Dashboard")
+    p.locator("#leave-without-saving").click()
+    expect(p.get_by_label("Tijdzone")).to_have_value("Europe/London")
+    admin_page(p, "Dit scherm")
+    expect(p.get_by_label("Na inactiviteit")).to_have_value("0")
+    p.get_by_label("Na inactiviteit").fill("4")
+    p.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.locator("#admin-feedback")).to_have_text("Opgeslagen")
+    expect(p.locator("#admin-page-title")).to_have_text("Dit scherm")
     assert p.locator("#dialog").evaluate("(el) => el.scrollWidth <= el.clientWidth")
-    p.get_by_role("button", name="Opslaan op dit scherm").click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     assert p.evaluate("JSON.parse(localStorage.getItem('samen-screen')).idle") == 4
 
 
@@ -466,6 +476,7 @@ def test_branding_can_be_customized_from_admin(dashboard):
     p.add_init_script("localStorage.setItem('samen-screen', JSON.stringify({christmas:'off'}))")
     p.reload()
     login(p)
+    admin_page(p, "Dashboard")
     p.get_by_label("Titel", exact=True).fill("Familie Jansen")
     p.get_by_label("Subtitel", exact=True).fill("Samen thuis")
     p.evaluate("""async () => {
@@ -480,18 +491,20 @@ def test_branding_can_be_customized_from_admin(dashboard):
         input.dispatchEvent(new Event('change', {bubbles: true}));
     }""")
     expect(p.locator("#brand-image-preview img")).to_be_visible()
-    p.get_by_role("button", name="Instellingen opslaan", exact=True).click()
+    p.get_by_role("button", name="Opslaan", exact=True).click()
     expect(p.locator("#brand-title")).to_have_text("Familie Jansen")
     expect(p.locator("#brand-caption")).to_have_text("Samen thuis")
     expect(p.locator(".brandmark img")).to_be_visible()
     assert p.locator(".brandmark img").get_attribute("src").startswith("/brand-image/")
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
 
 
 def test_immich_album_selection_uses_popup_and_shows_only_chosen(dashboard):
     p = dashboard
     login(p)
+    admin_page(p, "Koppelingen")
+    p.get_by_role("button", name="Immich Albums en wisseltijd", exact=False).click()
     p.get_by_label("Serveradres (zonder /api)").fill("http://immich.local:2283")
     p.route(
         "**/api/admin/discover/immich",
@@ -577,7 +590,10 @@ def test_two_devices_polling_and_conflict_BO07_08(dashboard, browser, server):
         p.get_by_role("button", name="Opslaan", exact=True).click()
         expect(p.get_by_role("alert")).to_contain_text("Je invoer blijft staan")
         expect(p.get_by_label("Notitie")).to_have_value("Mijn invoer")
-        assert p.request.get(p.url + "api/state").json()["groceries"][0]["note"] == "Ander apparaat"
+        assert (
+            p.request.get(urljoin(p.url, "/api/state")).json()["groceries"][0]["note"]
+            == "Ander apparaat"
+        )
 
 
 def test_draft_navigation_and_escape_UI10(dashboard):
@@ -621,7 +637,7 @@ def test_failed_save_preserves_input_SYS02(dashboard, response):
     p.get_by_role("button", name="Opslaan", exact=True).click()
     expect(p.get_by_role("alert")).to_be_visible()
     expect(p.get_by_label("Wat hebben we nodig?")).to_have_value("Brood")
-    assert not p.request.get(p.url + "api/state").json()["groceries"]
+    assert not p.request.get(urljoin(p.url, "/api/state")).json()["groceries"]
     p.unroute("**/api/entities/groceries")
     save(p)
     expect(p.locator(".grocery-row")).to_have_count(1)
@@ -720,7 +736,7 @@ def test_task_overview_shows_all_owners_and_active_weekdays(dashboard):
     p.get_by_label("Alex", exact=True).check()
     p.get_by_label("Sam", exact=True).check()
     p.get_by_label("Herhaling").select_option("weekly")
-    current_weekday = p.request.get(p.url + "api/state").json()["day"]
+    current_weekday = p.request.get(urljoin(p.url, "/api/state")).json()["day"]
     first_day = date.fromisoformat(current_weekday).weekday()
     active_days = {first_day, (first_day + 2) % 7}
     for index, checkbox in enumerate(p.locator('input[name="weekdays"]').all()):
@@ -742,7 +758,7 @@ def test_calendar_always_shows_local_tasks_without_caldav(dashboard):
     p = dashboard
     login(p)
     add_member(p)
-    today = date.fromisoformat(p.request.get(p.url + "api/state").json()["day"])
+    today = date.fromisoformat(p.request.get(urljoin(p.url, "/api/state")).json()["day"])
     monday = today - timedelta(days=today.weekday())
     section(p, "Taken")
     p.get_by_role("button", name="Nieuwe taak", exact=True).click()
@@ -786,7 +802,9 @@ def test_calendar_always_shows_local_tasks_without_caldav(dashboard):
     expect(selected_items).to_have_count(1)
     expect(selected_items.first).to_contain_text("CalDAV-afspraak")
     expect(cards.first).to_have_css("background-color", "rgb(255, 240, 194)")
-    assert p.request.get(p.url + "api/state").json()["config"]["caldav_configured"] is False
+    assert (
+        p.request.get(urljoin(p.url, "/api/state")).json()["config"]["caldav_configured"] is False
+    )
 
     p.get_by_role("button", name="Voltooi Dagelijks opruimen").first.click()
     expect(p.locator(".agenda-task.done")).to_have_count(1)
@@ -865,7 +883,7 @@ def test_calendar_positions_events_on_duration_based_timeline(dashboard):
     assert dimensions["scrollHeight"] == 1440, dimensions
     now_minute = p.evaluate(
         '(timezone) => {const parts = new Intl.DateTimeFormat("en-CA", {timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).formatToParts(new Date()); const value = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, part.value])); return Number(value.hour) * 60 + Number(value.minute)}',
-        p.request.get(p.url + "api/state").json()["config"]["timezone"],
+        p.request.get(urljoin(p.url, "/api/state")).json()["config"]["timezone"],
     )
     assert dimensions["scrollTop"] == max(0, min(1080, now_minute - 120)), dimensions
     current_time = p.locator(".current-time-indicator")
@@ -1023,6 +1041,7 @@ def test_media_icons_are_shared_across_all_icon_pickers(dashboard):
     p.locator("#close-dialog").click()
 
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
+    admin_page(p, "Punten en beloningen")
     p.get_by_role("button", name="Beloning toevoegen").click()
     assert picker_values() == task_values
 
@@ -1213,13 +1232,26 @@ def test_ha_custom_dashboard_is_embedded_without_entity_api(dashboard):
         "http://homeassistant.example.test:8123/**",
         lambda route: route.fulfill(content_type="text/html", body="<h1>Mijn HA-dashboard</h1>"),
     )
-    login(p)
+    section(p, "Boodschappen")
+    p.get_by_role("tab", name="Home Assistant", exact=True).click()
+    p.get_by_role("button", name="Home Assistant instellen").click()
+    p.get_by_label("Beheerwachtwoord").fill("fictional-playwright-password")
+    p.get_by_role("button", name="Ontgrendelen").click()
+    expect(p.get_by_role("heading", name="Home Assistant", exact=True)).to_be_visible()
     p.get_by_label("Serveradres", exact=True).fill("http://homeassistant.example.test:8123")
     p.get_by_label("Dashboardpad", exact=True).fill("/dashboard-family/overview")
-    p.get_by_role("button", name="Instellingen opslaan").click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
-    p.get_by_role("tab", name="Home Assistant", exact=True).click()
+    p.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.locator("#admin-feedback")).to_have_text("Opgeslagen")
+    expect(p.locator("#admin-page-title")).to_have_text("Home Assistant")
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
+    expect(p.get_by_role("tab", name="Home Assistant", exact=True)).to_have_attribute(
+        "aria-selected", "true"
+    )
+    expect(
+        p.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
+            "button", name="Boodschappen"
+        )
+    ).to_have_attribute("aria-current", "page")
     frame = p.locator("#ha-dashboard")
     expect(frame).to_be_visible()
     expect(frame).to_have_attribute(
@@ -1362,7 +1394,7 @@ def open_device_settings(page):
     if page.get_by_label("Beheerwachtwoord").is_visible():
         page.get_by_label("Beheerwachtwoord").fill("fictional-playwright-password")
         page.get_by_role("button", name="Ontgrendelen").click()
-    page.get_by_role("tab", name="Dit apparaat").click()
+    admin_page(page, "Dit scherm")
 
 
 @pytest.mark.parametrize("guard", ["none", "draft", "dialog", "routine"])
@@ -1371,9 +1403,9 @@ def test_idle_guards_IM09_11(dashboard, guard):
     photos(p)
     open_device_settings(p)
     p.get_by_label("Na inactiviteit").fill("1")
-    p.get_by_role("button", name="Opslaan op dit scherm").click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    p.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     p.get_by_role("tab", name="Home Assistant").click()
     if guard == "draft":
         section(p, "Boodschappen")
@@ -1396,9 +1428,9 @@ def test_preferences_local_SYS08(dashboard, browser, server):
     open_device_settings(p)
     p.get_by_label("Na inactiviteit").fill("3")
     p.get_by_label("Foto’s beeldvullend uitsnijden").check()
-    p.get_by_role("button", name="Opslaan op dit scherm").click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    p.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     p.reload()
     open_device_settings(p)
     expect(p.get_by_label("Na inactiviteit")).to_have_value("3")
@@ -1493,7 +1525,7 @@ def test_lost_response_retry_no_duplicate_BO08(dashboard):
     expect(p.locator("#toast")).to_contain_text("niet bevestigd")
     p.get_by_role("button", name="Toevoegen", exact=True).click()
     expect(p.locator(".grocery-row")).to_have_count(1)
-    assert len(p.request.get(p.url + "api/state").json()["groceries"]) == 1
+    assert len(p.request.get(urljoin(p.url, "/api/state")).json()["groceries"]) == 1
 
 
 def test_simultaneous_completion_SYS03(dashboard, browser, server):
@@ -1536,7 +1568,7 @@ def test_simultaneous_completion_SYS03(dashboard, browser, server):
             )
         expect(p.get_by_role("button", name="Heropen Samen opruimen")).to_be_visible()
         expect(q.get_by_role("button", name="Heropen Samen opruimen")).to_be_visible()
-        history = p.request.get(p.url + "api/history").json()
+        history = p.request.get(urljoin(p.url, "/api/history")).json()
         assert len([h for h in history if h["kind"] == "runs"]) == 1
 
 
@@ -1564,12 +1596,13 @@ def test_points_reward_request_and_parent_approval_BEL01_05(dashboard):
     p.locator("[data-member]").filter(has_text="Alex").click()
     expect(p.locator(".rewards-summary")).to_contain_text("5 beschikbaar")
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
+    admin_page(p, "Punten en beloningen")
     p.get_by_role("button", name="Beloning toevoegen").click()
     p.get_by_label("Naam", exact=True).fill("Filmavond")
     p.get_by_label("Prijs in punten").fill("4")
     p.get_by_role("button", name="Opslaan", exact=True).click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
 
     section(p, "Beloningen")
     p.get_by_role("button", name="Aanvragen").click()
@@ -1577,9 +1610,13 @@ def test_points_reward_request_and_parent_approval_BEL01_05(dashboard):
     expect(p.get_by_text("In afwachting")).to_be_visible()
 
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
+    expect(p.locator(".admin-count")).to_have_text("1")
+    admin_page(p, "Punten en beloningen")
     p.get_by_role("button", name="Goedkeuren").click()
     expect(p.get_by_text("Beloning goedgekeurd; punten afgeschreven.")).to_be_visible()
-    p.get_by_role("button", name="Sluiten").click()
+    expect(p.locator("#admin-page-title")).to_have_text("Punten en beloningen")
+    expect(p.locator(".admin-count")).to_have_count(0)
+    p.get_by_role("button", name="Terug naar dashboard").click()
     section(p, "Beloningen")
     expect(p.locator(".rewards-summary")).to_contain_text("1 beschikbaar")
     expect(p.get_by_text("Goedgekeurd", exact=True)).to_be_visible()
@@ -1626,12 +1663,13 @@ def test_admin_reward_list_spacing_and_price_alignment(dashboard, width):
     add_member(p)
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
 
+    admin_page(p, "Punten en beloningen")
     for title, price in (("Filmavond", "4"), ("Iets kiezen", "12")):
         p.get_by_role("button", name="Beloning toevoegen").click()
         p.get_by_label("Naam", exact=True).fill(title)
         p.get_by_label("Prijs in punten").fill(price)
         p.get_by_role("button", name="Opslaan", exact=True).click()
-        expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
+        expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
 
     rows = p.locator(".reward-admin-table tbody tr")
     expect(rows).to_have_count(2)
@@ -1641,10 +1679,6 @@ def test_admin_reward_list_spacing_and_price_alignment(dashboard, width):
     assert len(set(alignment)) == 1
     assert (
         p.locator("[data-reward-new]").evaluate("(button) => getComputedStyle(button).marginTop")
-        == "12px"
-    )
-    assert (
-        p.locator("#new-member").evaluate("(button) => getComputedStyle(button).marginTop")
         == "12px"
     )
     widths = p.locator(".reward-admin-table").evaluate(
@@ -1673,10 +1707,10 @@ def test_parent_can_adjust_member_points_without_a_reason(dashboard):
         p.get_by_text("Na correctie: 5 totaal · 0 gereserveerd · 5 beschikbaar.")
     ).to_be_visible()
     p.get_by_role("button", name="Correctie opslaan").click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
+    expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
     expect(p.get_by_text("5 totaal · 0 gereserveerd · 5 beschikbaar")).to_be_visible()
 
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     section(p, "Beloningen")
     p.locator("[data-member]").filter(has_text="Alex").click()
     expect(p.get_by_text("Handmatige correctie", exact=False)).to_be_visible()
@@ -1687,7 +1721,8 @@ def test_parent_can_adjust_member_points_without_a_reason(dashboard):
 def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     p = dashboard
     p.set_viewport_size(dict(zip(("width", "height"), size)))
-    state_data = p.request.get(p.url + "api/state").json()
+    p.add_init_script("localStorage.setItem('samen-screen', JSON.stringify({christmas:'off'}))")
+    state_data = p.request.get(urljoin(p.url, "/api/state")).json()
     today = date.fromisoformat(state_data["day"])
     p.clock.install(
         time=datetime.combine(today, time(10, 30), ZoneInfo(state_data["config"]["timezone"]))
@@ -1778,6 +1813,7 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     section(p, "Beloningen")
     p.locator("[data-member]").filter(has_text="Alex").click()
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
+    admin_page(p, "Punten en beloningen")
     p.get_by_role("button", name="Beloning toevoegen").click()
     p.locator(".task-icon-trigger").click()
     p.get_by_role("searchbox", name="Zoek pictogrammen").fill("verjaardag")
@@ -1786,8 +1822,8 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     p.get_by_label("Naam", exact=True).fill("Film kiezen")
     p.get_by_label("Prijs in punten").fill("5")
     p.get_by_role("button", name="Opslaan", exact=True).click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
 
     section(p, "Agenda")
     expect(p.locator(".child-profile-switcher .child-profile-button")).to_have_count(2)
