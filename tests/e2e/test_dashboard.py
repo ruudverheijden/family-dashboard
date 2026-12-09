@@ -116,14 +116,14 @@ def test_navigation_responsive_UI01_09(dashboard, size):
         assert clock["height"] == pytest.approx(logo["height"], abs=1)
     else:
         expect(p.locator(".brand")).to_be_hidden()
-    admin_button = p.locator("#admin").bounding_box()
-    admin_icon = p.locator("#admin svg").bounding_box()
-    assert admin_icon["x"] + admin_icon["width"] / 2 == pytest.approx(
-        admin_button["x"] + admin_button["width"] / 2, abs=1
-    )
-    assert admin_icon["y"] + admin_icon["height"] / 2 == pytest.approx(
-        admin_button["y"] + admin_button["height"] / 2, abs=1
-    )
+    button_center, icon_center = p.locator("#admin").evaluate("""button => {
+        const center = element => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return [x + width / 2, y + height / 2];
+        };
+        return [center(button), center(button.querySelector("svg"))];
+    }""")
+    assert icon_center == pytest.approx(button_center, abs=1)
     p.get_by_role("button", name="Week", exact=True).click()
     expect(p.get_by_role("button", name="Week", exact=True)).to_have_attribute(
         "aria-pressed", "true"
