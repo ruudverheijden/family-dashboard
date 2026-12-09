@@ -3,6 +3,7 @@
 import argparse
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from .db import DATA
@@ -19,8 +20,8 @@ def create_backup(destination, source_path=None):
     completed = False
     try:
         with (
-            sqlite3.connect(f"file:{source_path}?mode=ro", uri=True) as source,
-            sqlite3.connect(destination) as backup,
+            closing(sqlite3.connect(f"file:{source_path}?mode=ro", uri=True)) as source,
+            closing(sqlite3.connect(destination)) as backup,
         ):
             source.backup(backup)
             if backup.execute("PRAGMA integrity_check").fetchone()[0] != "ok":

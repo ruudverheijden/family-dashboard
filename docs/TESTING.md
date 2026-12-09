@@ -24,6 +24,14 @@ Op Linux is voor installatie van browserafhankelijkheden `python -m playwright i
 
 Iedere browsertest start een echte Uvicorn-server op een vrije lokale poort met een nieuwe tijdelijke SQLite-database, een afzonderlijke fotocache en een fictief beheerwachtwoord. De tests lezen geen `.env`, gebruiken geen echte integratieaccounts en raken `data/family.db` niet aan. Twee-apparatentests gebruiken afzonderlijke browsercontexts met eigen cookies en localStorage. Playwright bewaart bij fouten screenshots en traces in `test-results/`. De GitHub-workflow voert dezelfde suite per browser uit en bewaart die bestanden 14 dagen.
 
+De beheerregressies gebruiken de navigatie **Beheeronderdelen**. Ze controleren
+onder andere directe toegang vanuit Home Assistant na het ontgrendelen, omgaan
+met niet-opgeslagen wijzigingen, afzonderlijke opslag van dashboard- en
+spelinstellingen, en back-upcontrole voorafgaand aan het bevestigen van herstel.
+`test_admin_navigation.py` dekt ook directe links met ontgrendeling, herladen,
+browsernavigatie met niet-opgeslagen wijzigingen en de Home Assistant-voorvertoning
+met een fictief inlogscherm op een andere oorsprong.
+
 ## Verbeterplan voor lokaal testen met echte gegevens
 
 `./tools/start-local` start de frontend, API, SQLite en achtergrondtaken uit de huidige werkboom. Beheer kan de echte diensten instellen. Open-Meteo levert plaatsgegevens en verwachtingen aan de server. CalDAV en Immich zijn ook vanaf de server bereikbaar te maken. Voor Home Assistant moet juist de **browser** het ingestelde adres kunnen openen en zich kunnen aanmelden. De handmatige lokale installatie mag haar eigen instellingen tussen starts bewaren.
@@ -520,8 +528,8 @@ voltooien/heropenen. Deze logische controles gebruiken native frontendmodules
 met een minimale DOM-vervanging en vormen geen visuele browseracceptatie.
 
 `tests/e2e/test_christmas.py` controleert een open dashboard rond middernacht,
-het bewaren van de schermkeuze via Beheer, het uitpakken van een Memorykaart
-en echte routinevoortgang via de normale bediening, inclusief herladen,
+het bewaren van de schermkeuze via Beheer, de kalenderdecoraties, de eenmalige
+sneeuwanimatie, het uitpakken van een Memorykaart en echte routinevoortgang via de normale bediening, inclusief herladen,
 heropenen, smalle schermen en verminderde beweging.
 
 ```sh
@@ -543,3 +551,22 @@ De bestaande kindmodusflow in `test_dashboard.py` controleert ook dat opnieuw
 aanroepen van de klikhandler geen geluid of gewijzigde voortgang veroorzaakt.
 De dagovergang- en kerstboomproeven volgen dezelfde vergrendeling en laten
 correcties vanuit de ouderweergave uitvoeren.
+
+
+## Back-up, export en import — SYS-06
+
+`tests/test_backups.py` gebruikt uitsluitend tijdelijke databases en fictieve
+gezinsgegevens en geheimen. De suite controleert volledige en opgeschoonde
+export/import, optionele offline agenda, retentie, toegangscontrole, herstelkopie,
+pauzeren van koppelingen en weigeren van onbekende schema’s en triggers.
+`tests/e2e/test_backups.py` doorloopt downloaden, uploaden, inhoudscontrole,
+vervangen en opnieuw aanmelden voor beide exportvarianten.
+
+`tools/start-local` bewaart standaard zijn database en cache onder
+`~/Library/Application Support/Family Dashboard/Testkopie/`, buiten de checkout
+en Synology Drive. Bestaande opslag onder `data/local-integration` wordt niet
+verplaatst. Na starten kun je een export via de lokale beheerinterface importeren.
+Kies een privémap buiten Git voor browserdownloads. `DATA_DIR` en `CACHE_DIR`
+kunnen het standaardpad overschrijven. Gebruik bij echte data uitsluitend een pad
+buiten de checkout en synchronisatiemappen. Automatische tests gebruiken tijdelijke
+fictieve data en mogen nooit op deze privétestkopie worden gericht.

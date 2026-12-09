@@ -2,7 +2,7 @@
 
 Een rustige, Nederlandstalige plek voor agenda, taken, routines, boodschappen en herinneringen. Zelf te hosten, zonder abonnement, NAS-afhankelijkheid of externe frontenddiensten.
 
-**Versie 0.4.1 — met vaste wandindeling, weer, samen sparen, kerstmodus en vergrendelde kindtaken.** De lokale gezinsplanner is bruikbaar. De eigenaar heeft de agenda-integratie, Home Assistant en Immich handmatig gevalideerd; specifieke randgevallen en technische P0-acceptatie staan nog open. Zie [verificatie en beperkingen](docs/VERIFICATION.md) en het [requirements- en TODO-overzicht](docs/REQUIREMENTS.md).
+**Versie 0.5.0 — met vernieuwd beheer, dagelijkse back-ups, herstel vanuit de browser en uitgebreide kerstmodus.** De lokale gezinsplanner is bruikbaar. De eigenaar heeft de agenda-integratie, Home Assistant en Immich handmatig gevalideerd; specifieke randgevallen en technische P0-acceptatie staan nog open. Zie [verificatie en beperkingen](docs/VERIFICATION.md) en het [requirements- en TODO-overzicht](docs/REQUIREMENTS.md).
 
 ![Samen gezinsdashboard](docs/screenshot.png)
 
@@ -33,7 +33,7 @@ Je hoeft de broncode niet te downloaden of zelf te bouwen.
 
 Compose gebruikt standaard `ruudv/family-dashboard:latest`. De image ondersteunt
 **Linux amd64 (Intel/AMD 64-bit)**, waaronder de Synology DS918+, en **Linux arm64**.
-Zet `DASHBOARD_IMAGE=ruudv/family-dashboard:0.4.1` om een versie vast te zetten.
+Zet `DASHBOARD_IMAGE=ruudv/family-dashboard:0.5.0` om een versie vast te zetten.
 
 ### Docker Compose
 
@@ -212,7 +212,7 @@ dat verwijdert de volumes.
 
 Een bestaande configuratie verhuis je via een consistente databaseback-up,
 plus je eigen omgevingsvariabelen. Volg [Back-up en herstel](#back-up-en-herstel);
-kopieer geen live databasebestand. Browservoorkeuren onder **Dit apparaat**
+kopieer geen live databasebestand. Browservoorkeuren onder **Dit scherm**
 worden bij een nieuw adres opnieuw ingesteld. Bij herstel is
 `family-backup.db` de naam van je back-upbestand, niet de naam van de actieve database.
 
@@ -255,20 +255,29 @@ De standaardpoort luistert op de netwerkinterfaces van de Docker-host. Beperk in
 | `DATA_VOLUME`, `CACHE_VOLUME` | `.env` / Portainer | Optionele absolute hostpaden; standaard benoemde Docker-volumes |
 | `PORT` | `.env` | Gepubliceerde poort; standaard 8080 |
 | `TZ` | `.env` | Containertijdzone; standaard Europe/Amsterdam |
-| Tijdzone | Beheer | Functionele agenda-/uitvoeringstijdzone, standaard Europe/Amsterdam |
-| Logo en teksten | Beheer → Algemeen | Titel, subtitel en gezinsfoto voor de header; foto’s worden verkleind in SQLite opgeslagen |
+| Tijdzone | Beheer → Dashboard | Functionele agenda-/uitvoeringstijdzone, standaard Europe/Amsterdam |
+| Logo en teksten | Beheer → Dashboard | Titel, subtitel en gezinsfoto voor de header; foto’s worden verkleind in SQLite opgeslagen |
 | `COOKIE_SECURE` | `.env` | `true` bij uitsluitend HTTPS; standaard `false` voor lokaal HTTP |
 | `CACHE_MB` | `.env` | Bovengrens vervangbare fotocache; standaard 128 MB |
-| CalDAV, HA en Immich | Beheer | Gezamenlijke instellingen, persistent in SQLite |
-| Inactiviteit, shuffle, uitsnijden | Beheer → Dit apparaat | Alleen deze browser, in localStorage |
+| CalDAV, HA en Immich | Beheer → Koppelingen | Gezamenlijke instellingen, persistent in SQLite |
+| Donkere modus, kerstmodus en fotoweergave | Beheer → Dit scherm | Alleen deze browser, in localStorage |
 
 De volumes `family-data` en `family-cache` bevatten respectievelijk database/configuratie en vervangbare foto’s. Compose geeft ze een projectprefix. Voor eigen opslagpaden kunnen de volumemounts worden gewijzigd; de container draait als UID/GID 10001 en moet daar kunnen schrijven. Gebruik een lokale schijf voor SQLite, geen databasebestand op SMB/NFS.
+
+Open **Beheerinstellingen** via het tandwiel. **Gezin** is de startpagina. Onder
+**Punten en beloningen** staan openstaande aanvragen bovenaan, gevolgd door
+beloningen, het gezamenlijke spaardoel en spelprijzen. Met **Opslaan** bewaar je
+de wijzigingen op de huidige pagina. Kies **Terug naar dashboard** om verder te
+gaan op dezelfde plek, of **Vergrendelen** om ook de beheersessie te beëindigen.
+Beheer heeft een eigen adres onder `/beheer`. Bewaar een link naar het gewenste
+onderdeel als bladwijzer. Bij het openen van de link vraagt Samen zo nodig het
+beheerwachtwoord en opent daarna het gekozen onderdeel.
 
 ### Optionele privéagenda via CalDAV
 
 Een CalDAV-koppeling is niet nodig voor de gezinsplanner: taken en routines worden lokaal beheerd en verschijnen vanzelf op hun geplande datum in het agendaoverzicht. Voeg alleen een CalDAV-account toe als je ook privéafspraken uit een externe agenda wilt zien.
 
-Open **Beheer → Account toevoegen**, vul een CalDAV-serveradres, gebruikersnaam en wachtwoord in en kies **Agenda’s ophalen**. Selecteer agenda’s, wijs een gezinslid toe en sla op. Meerdere accounts zijn mogelijk. Bij hetzelfde serveradres behoudt een leeg wachtwoord het bestaande geheim. Vul bij wijziging van het CalDAV-serveradres opnieuw het wachtwoord in; verwijderen van het account verwijdert ook de gekoppelde lokale agenda’s.
+Open **Beheer → Koppelingen → Agenda → Account toevoegen**, vul een CalDAV-serveradres, gebruikersnaam en wachtwoord in en kies **Agenda’s ophalen**. Selecteer agenda’s, wijs een gezinslid toe en sla op. Meerdere accounts zijn mogelijk. Bij hetzelfde serveradres behoudt een leeg wachtwoord het bestaande geheim. Vul bij wijziging van het CalDAV-serveradres opnieuw het wachtwoord in; verwijderen van het account verwijdert ook de gekoppelde lokale agenda’s.
 
 Synchronisatie gebeurt bij het starten en daarna elke drie minuten (plus looptijd), of met **Nu synchroniseren**. Ook die knop respecteert voor CalDAV de minimumafstand van drie minuten tussen synchronisatiestarts. De app vervangt de lokale kopie pas nadat alle geselecteerde agenda’s van dat account succesvol zijn opgehaald. Wijzigingen en verwijderingen worden zo zonder extra kopieën verwerkt. Bij fouten blijft de vorige kopie staan en worden fout en laatste succesmoment getoond. Het venster loopt van 90 dagen terug tot ongeveer één jaar vooruit. Agenda’s daarbuiten worden niet geladen.
 
@@ -276,13 +285,13 @@ Afspraken worden niet lokaal aangemaakt of gewijzigd; CalDAV blijft de bron. Raa
 
 ### Samen sparen
 
-Open **Beheer → Spaardoel beheren** en kies een titel, pictogram en het aantal sterren dat jullie nodig hebben. Er kan één doel tegelijk openstaan. Kinderen zien de gezamenlijke voortgang onder **Mijn beloningen** en kiezen zelf hoeveel beschikbare sterren ze bijdragen. Gereserveerde sterren blijven beschikbaar voor de bijbehorende beloningsaanvraag.
+Open **Beheer → Punten en beloningen → Spaardoel beheren** en kies een titel, pictogram en het aantal sterren dat jullie nodig hebben. Er kan één doel tegelijk openstaan. Kinderen zien de gezamenlijke voortgang onder **Mijn beloningen** en kiezen zelf hoeveel beschikbare sterren ze bijdragen. Gereserveerde sterren blijven beschikbaar voor de bijbehorende beloningsaanvraag.
 
 Bij een vergissing kan de beheerder een bijdrage terugboeken. Annuleren geeft alle nog ingelegde sterren terug. Als het doel is bereikt kan een ouder het afronden. Daarmee zijn de bijgedragen sterren besteed en komt er ruimte voor een nieuw doel. Eerdere doelen staan onder **Spaardoel beheren**. Bijdragen volgen, net als het besteden van sterren aan spelletjes, het gekozen kinderprofiel op het gedeelde scherm.
 
 ### Weer
 
-Open **Beheer → Weer**, vink **Weer naast de klok tonen** aan en sla op. Amsterdam is de standaardlocatie. Zoek en selecteer desgewenst eerst een andere plaats. Bij uitval van de zoekdienst gebruikt Samen een lokale lijst met Nederlandse steden. Staat je plaats daar niet bij, kies dan **Locatie handmatig invoeren**, vul de naam en decimale coördinaten in en klik op **Locatie gebruiken** voordat je opslaat. Alle schermen gebruiken die plaats. Tik op het weersymbool naast de klok voor de verwachting per uur en per dag.
+Open **Beheer → Dashboard → Weer**, vink **Weer naast de klok tonen** aan en sla op. Amsterdam is de standaardlocatie. Zoek en selecteer desgewenst eerst een andere plaats. Bij uitval van de zoekdienst gebruikt Samen een lokale lijst met Nederlandse steden. Staat je plaats daar niet bij, kies dan **Locatie handmatig invoeren**, vul de naam en decimale coördinaten in en klik op **Locatie gebruiken** voordat je opslaat. Alle schermen gebruiken die plaats. Tik op het weersymbool naast de klok voor de verwachting per uur en per dag.
 
 De server heeft uitgaande HTTPS-toegang nodig tot `geocoding-api.open-meteo.com` voor het zoeken en tot `api.open-meteo.com` voor de verwachting. Bij zoeken gaat de ingevoerde plaatsnaam naar Open-Meteo. Voor de verwachting stuurt de server de geselecteerde coördinaten en tijdzone. De server deelt de verwachting 15 minuten tussen de schermen. Bij uitval toont hij de laatst bekende verwachting maximaal drie uur na de geslaagde ophaling, met een melding. Daarna toont hij dat het weer tijdelijk niet beschikbaar is. Na een serverherstart wordt de verwachting opnieuw opgehaald.
 
@@ -301,7 +310,7 @@ kalenderdatum, het gezinsfilter en de scrollpositie blijven bewaard. Zonder
 opgeslagen voorkeur opent de agenda op een smal scherm in dagweergave, op een
 breder scherm in portretstand met drie dagen en in landschap met een week.
 
-Via **Beheer → Dit apparaat** kun je instellen wanneer het bovenpaneel bij
+Via **Beheer → Dit scherm** kun je instellen wanneer het bovenpaneel bij
 inactiviteit naar Immich wisselt. Het onderpaneel wisselt daardoor niet.
 Tijdens invoer, actief gebruik van het HA-frame, Routines, een open spel,
 Kindmodus of een vergroot bovenpaneel wordt niet automatisch gewisseld.
@@ -314,22 +323,34 @@ sluiten en de taak of stap in de gezinsweergave heropenen.
 
 ### Kerstmodus
 
-Onder **Beheer → Dit apparaat → Kerstmodus** kies je **Uit**, **Automatisch**
+Onder **Beheer → Dit scherm → Kerstmodus** kies je **Uit**, **Automatisch**
 of **Aan**. Standaard staat deze op Automatisch, actief van 6 tot en met
 26 december in de ingestelde tijdzone. De keuze wordt per browser bewaard.
-De bovenbalk krijgt lampjes, het logo een kerstmuts en de ondertitel telt af
-naar kerst. Op 25 en 26 december verschijnt een kerstgroet. Bij handmatig
-inschakelen buiten december verschijnt “Kerstsfeer in huis”.
+Op brede schermen krijgt het logo een getekende kerstmuts en verschijnt rechts
+een besneeuwde dennentak met besjes. Bij het openen van het dashboard of het
+inschakelen van de kerstmodus dwarrelen er ongeveer acht seconden sneeuwvlokken.
+De ondertitel telt af naar kerst. Op 25 en 26 december verschijnt een kerstgroet.
+Bij handmatig inschakelen buiten december verschijnt “Kerstsfeer in huis”.
+In de agenda krijgen 24, 25 en 26 december een ster, dennenboom en belletjes.
 
 In Kindmodus hangt iedere voltooide routinestap een bal in de boom. Na de
 laatste stap verschijnt de piek. Heropenen vanuit de gezinsweergave verwijdert de bijbehorende bal;
-herladen toont de opgeslagen voortgang. Nieuwe ballen wiebelen kort, met
-respect voor de browserinstelling voor verminderde beweging. De gesloten
-Foto-memorykaarten krijgen een cadeauverpakking.
+herladen toont de opgeslagen voortgang. Nieuwe ballen wiebelen kort. Bij verminderde beweging staan de boom en de
+dennentak stil. De gesloten Foto-memorykaarten krijgen een getekende
+cadeauverpakking met een rood lint.
+
+Bij het afronden van de laatste routinestap in Kindmodus verschijnen
+kersticoontjes en klinkt de kerstman met ‘ho ho ho’. De opname is
+[Santa Claus, Oh Oh Oh #1](https://bigsoundbank.com/santa-claus-oh-oh-oh-1-s2074.html)
+van Joseph Sardin (CC0), lokaal meegeleverd als MP3.
 
 ### Home Assistant
 
-De zijtab Home Assistant toont je dashboard rechtstreeks in het bovenpaneel van Samen. Kies **Vergroten** voor de volledige ruimte onder de header. De app haalt geen HA-entiteiten op en rendert ze niet zelf; je maakt en beheert de inhoud en bediening volledig in Home Assistant.
+Open **Beheer → Koppelingen → Home Assistant**. Klik na het opslaan op **Dashboard testen** om het
+ingestelde dashboard op dit scherm te openen. Zie je een inlogscherm of blijft
+de voorvertoning leeg, dan kun je Home Assistant ook in een nieuw tabblad
+openen. Met **Wat zie je?** leg je je waarneming vast voor dit browsertabblad.
+Dat resultaat vervalt bij herladen of bij wijziging van het dashboardadres. De zijtab Home Assistant toont je dashboard rechtstreeks in het bovenpaneel van Samen. Kies **Vergroten** voor de volledige ruimte onder de header. De app haalt geen HA-entiteiten op en rendert ze niet zelf; je maakt en beheert de inhoud en bediening volledig in Home Assistant.
 
 1. Open **Beheer → Home Assistant-dashboard**.
 2. Vul het HA-serveradres in, bijvoorbeeld `http://homeassistant.local:8123` (zonder `/api` of dashboardpad).
@@ -349,11 +370,11 @@ Herstart Home Assistant daarna. Gebruik dit alleen op een vertrouwd netwerk: uit
 
 ### Immich
 
-Vul het basisadres **zonder `/api`** en een beperkte lees-API-sleutel met **`album.read`, `asset.read` en `asset.view`** in. Voer bij wijziging van het Immich-serveradres de API-sleutel opnieuw in. Kies **Albums ophalen**, selecteer expliciet de gewenste albums en sla op. Zonder selectie worden geen foto’s getoond. Oudere Immich-versies leveren foto's bij de albuminformatie; bij nieuwere versies haalt het dashboard alle pagina's op via `/api/search/metadata`, gefilterd op het geselecteerde album. Voor previews gebruikt het dashboard [asset previews](https://api.immich.app/endpoints/assets/viewAsset).
+Open **Beheer → Koppelingen → Immich** en vul het basisadres **zonder `/api`** en een beperkte lees-API-sleutel met **`album.read`, `asset.read` en `asset.view`** in. Voer bij wijziging van het Immich-serveradres de API-sleutel opnieuw in. Kies **Albums ophalen**, selecteer expliciet de gewenste albums en sla op. Zonder selectie worden geen foto’s getoond. Oudere Immich-versies leveren foto's bij de albuminformatie; bij nieuwere versies haalt het dashboard alle pagina's op via `/api/search/metadata`, gefilterd op het geselecteerde album. Voor previews gebruikt het dashboard [asset previews](https://api.immich.app/endpoints/assets/viewAsset).
 
 De backend vraagt previewafbeeldingen op (geen originele bestanden), bewaart maximaal de ingestelde cacheomvang en verwijdert cachebestanden zodra foto’s uit de toegestane selectie verdwijnen. De albums worden elke drie minuten vernieuwd. Als albumrechten niet gecontroleerd kunnen worden, stopt de fotolijst en wordt de cache geleegd. Afbeeldingen worden niet blijvend in de browsercache opgeslagen. De bronalbums en foto’s worden nooit gewijzigd. De diavoorstellingsbediening ligt over de foto. Met **Vergroten** gebruikt Immich de ruimte onder de header.
 
-Onder **Beheer → Dit apparaat** kun je een inactiviteitstimer aanzetten. Standaard is deze uit. Open formulieren, niet-opgeslagen boodschappen en het routinescherm verhinderen automatisch wisselen. Aanrakingen in de geïntegreerde HA-weergave tellen mee als activiteit.
+Onder **Beheer → Dit scherm** kun je een inactiviteitstimer aanzetten. Standaard is deze uit. Open formulieren, niet-opgeslagen boodschappen en het routinescherm verhinderen automatisch wisselen. Aanrakingen in de geïntegreerde HA-weergave tellen mee als activiteit.
 
 ## Uitvoeringen, conflicten en historie
 
@@ -387,17 +408,57 @@ Bij verbindingsverlies wordt geen succesvolle opslag gemeld. Er is geen offline 
 
 ## Back-up en herstel
 
-De SQLite-back-up bevat gezinsgegevens, uitvoeringen, puntenledger, beloningsaanvragen, spelprijzen, spelsessies, historie en integratiegeheimen. Bewaar hem privé en versleuteld; neem ook `.env` en eventuele aangepaste Compose-configuratie mee. Foto’s in de cache hoeven niet te worden geback-upt.
+Samen maakt automatisch een volledige SQLite-dagkopie in `DATA_DIR/backups`
+(in Docker `/data/backups`). Vanaf 03.00 uur in de ingestelde dashboardtijdzone
+wordt één kopie per kalenderdag gemaakt, bijvoorbeeld
+`samen-2026-12-09-v0.5.0.db`. Een lege back-upmap krijgt bij de eerste start meteen
+een kopie. Bij een herstart na 03.00 uur wordt een ontbrekende dagkopie alsnog
+gemaakt. Tijdens stilstand kunnen geen kopieën worden gemaakt.
+De app bewaart vandaag en de voorgaande 13 kalenderdagen en ruimt oudere eigen
+dagkopieën en herstelkopieën automatisch op. Andere bestanden blijven behouden.
+Een mislukte poging wordt iedere minuut opnieuw geprobeerd en is zichtbaar in Beheer.
 
-Consistente online back-up (gebruik een nieuwe bestandsnaam per back-up):
+Open **Beheer → Back-up en herstel** om dagkopieën te downloaden, een herstel
+voor te bereiden of een export te maken. Kies uit twee onversleutelde varianten.
+
+- **Zonder integraties en geheimen** bevat gezinsleden zonder profielfoto’s,
+  taken, routines, voortgang, boodschappen, puntenboekingen, spaardoelen,
+  beloningen, aanvragen, spelprijzen en taak-/routine-/profielhistorie.
+  Gezinsfoto, integratie-instellingen, weerlocatie, fotoverwijzingen,
+  spelsessies, technische synchronisatiestatus en verzoekcache worden weggelaten.
+  Opgeslagen agenda-afspraken kunnen optioneel als offline momentopname mee.
+  De namen en vrije teksten blijven echte privégegevens.
+- **Volledige database** bevat alle SQLite-gegevens, inclusief integratiegeheimen
+  en afbeeldingen in de database. `.env`, `ADMIN_PASSWORD`, Compose-instellingen
+  en de losse Immich-fotocache vallen buiten de database. Bewaar voor herstel
+  van een installatie ook je eigen omgevings- en Compose-configuratie.
+
+Open **Een back-up herstellen**. Kies een beschikbare kopie of selecteer een
+SQLite-bestand van maximaal 100 MiB met schema 3. De app controleert schema en integriteit en toont eerst de inhoud
+in aantallen. Bevestig daarna **Huidige database vervangen**. Alle bestaande
+gegevens en instellingen worden vervangen. Vooraf maakt Samen een volledige
+`voor-import-…-v….db`-herstelkopie in dezelfde back-upmap. Tijdens het terugzetten
+wachten andere verzoeken en achtergrondtaken. SQLite activeert de vervanging
+in één transactie. Een ongeldige import wijzigt de actieve database niet.
+
+Na import moet je opnieuw inloggen met het beheerwachtwoord van de doelinstallatie.
+Integraties blijven gepauzeerd, ook na herstart. Klik in Beheer op **Koppelingen
+hervatten** om de geïmporteerde instellingen weer te gebruiken. Instellingen
+opslaan is tot die tijd geblokkeerd. Een testkopie heeft lege koppelingen.
+Via **Herstellen voorbereiden** kun je ook een dag- of herstelkopie selecteren.
+
+Alle bestanden zijn **onversleuteld**. De server gebruikt mappen met rechten
+0700 en bestanden met rechten 0600. Downloads krijgen geen browsercache.
+Bewaar downloads buiten Git en gesynchroniseerde projectmappen. De dagkopieën
+staan op hetzelfde datavolume als de actieve database. Voor verlies van dat
+volume is een download of NAS-back-up naar andere opslag nodig.
+
+Het bestaande CLI-commando blijft beschikbaar voor een consistente handmatige
+kopie vanuit de container. Gebruik een nieuwe naam per kopie.
 
 ```sh
-mkdir -p backups
 docker compose exec dashboard python -m app.backup /tmp/family-backup.db
-docker compose cp dashboard:/tmp/family-backup.db ./backups/family-backup.db
 ```
-
-Het script gebruikt de SQLite Backup API en voert `integrity_check` uit. Het weigert een bestaand doelbestand te overschrijven. Bij een volgende back-up kies je een andere naam; `/tmp` wordt ook gewist bij containervervanging.
 
 Herstel naar een lege installatie, vanuit de projectmap:
 
@@ -415,6 +476,7 @@ Gebruik voor herstel een leeg datavolume. Behoud de oude installatie tot je de n
 Alleen deze korte herstelopdracht krijgt extra bestandsrechten om een privéback-up
 te lezen, naar de afgeschermde datamap te kopiëren en UID/GID 10001 in te stellen.
 Het dashboard zelf behoudt zijn gewone gebruiker en verwijderde capabilities.
+
 
 ## Updates en ontwikkeling
 
@@ -533,9 +595,8 @@ Kies een gezinslid en tik op **Speel voor … punten**. Een aankoop schrijft de
 punten direct af; er is geen aparte oudergoedkeuring. Punten die al voor een
 gewone beloningsaanvraag gereserveerd zijn, kunnen niet worden uitgegeven.
 
-In **Beheer → Algemeen → Spelletjes** stel je voor elk spel afzonderlijk de
-puntenprijs in (1–100.000; standaard 5). Gebruik de knop **Spelprijs opslaan**
-bij dat spel. De prijs van een reeds gekochte sessie verandert niet.
+Kies onder **Beheer → Punten en beloningen → Spelprijzen** een spel om de
+prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan**. De prijs van een reeds gekochte sessie verandert niet.
 
 - **Foto-memory:** één bord met 6 fotoparen. Selecteer via Beheer minstens 6
   beschikbare foto's in Immich-albums. Het spel gebruikt de eerste 6 foto's uit

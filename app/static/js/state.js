@@ -15,7 +15,6 @@ export const state = {
   paused: false,
   photoTimer: undefined,
   lastActivity: Date.now(),
-  adminCfg: undefined,
   quickDraft: '',
   agendaScrollKey: '',
   agendaScrollTop: null,
@@ -34,7 +33,7 @@ try {
 } catch {}
 state.view = preferredAgendaView();
 try {
-  state.darkMode = localStorage.getItem('samen-theme') === 'dark';
+  state.darkMode = state.screen.dark ?? localStorage.getItem('samen-theme') === 'dark';
 } catch {}
 
 export function preferredAgendaView() {

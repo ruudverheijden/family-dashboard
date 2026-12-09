@@ -47,7 +47,8 @@ npm-installatie of bundler nodig voor productie. Alleen de ontwikkelchecks gebru
 | `calendar.js` | Agenda, taken/routines, gedeelde routinekaart-/stappenmarkup, datumweergave en klok. |
 | `wall.js` | Bovenpaneel met zijtabs en vergrootstand. Hetzelfde HA-frame blijft gekoppeld. De onderste navigatie staat hier los van. |
 | `groceries.js`, `rewards.js`, `photos.js`, `home.js` | Weergave en functies voor boodschappen, beloningen, Immich en Home Assistant. |
-| `editor.js`, `admin.js`, `dialogs.js` | Bewerkformulieren, instellingen, dialooggedrag en invoerbehoud. |
+| `editor.js`, `dialogs.js` | Bewerkformulieren, dialooggedrag en invoerbehoud. |
+| `admin.js`, `admin-settings.js`, `backups.js` | Schermvullende navigatie, gedeelde instellingen per pagina en back-upbeheer. |
 | `helpers.js`, `icons.js`, `celebrations.js` | Gedeelde presentatiehulpen, pictogrammen en voltooiingsanimaties. |
 | `christmas.js` | Seizoensdatum, headerdecoratie en decoratieve routineboom, aangestuurd door de lokale schermvoorkeur. `app.js` ververst de datum en `shell.js` werkt de presentatie na rendering bij. |
 | `actions.js` | Kleine verzameling callbacks voor coördinatie tussen schermonderdelen. |
@@ -56,6 +57,18 @@ npm-installatie of bundler nodig voor productie. Alleen de ontwikkelchecks gebru
 Zo kunnen schermonderdelen bijvoorbeeld opnieuw renderen of een editor openen zonder
 cirkelafhankelijkheden te introduceren. Voeg hier alleen schermcoördinatie aan toe; gewone
 hulpfuncties horen bij hun eigen module en krijgen normale imports.
+
+Beheer gebruikt de bestaande modale focusgrens op volledige schermgrootte. Daardoor
+blijven het geselecteerde dashboardpaneel en het Home Assistant-frame beschikbaar
+bij terugkeer. De beheerpagina’s tonen één formulier tegelijk. Gedeelde
+instellingen sturen alleen de velden van de gekozen pagina en de configuratieversie
+naar de bestaande instellingen-API. CalDAV en Immich kunnen afzonderlijk worden
+gesynchroniseerd. De app serveert dezelfde HTML onder `/beheer`. De frontend
+koppelt paden aan beheeronderdelen en bewaart de dashboardweergave tijdens
+navigatie via de browsergeschiedenis. De instellingen-API blijft afgeschermd.
+De Home Assistant-voorvertoning gebruikt hetzelfde dashboardadres als het
+bovenpaneel. De browser toont de pagina rechtstreeks in een iframe. De
+beheerder registreert de waarneming in het huidige tabblad.
 
 Het routinepaneel bewaart zijn geselecteerde uitvoering (sjabloon, dag en uitvoerings-ID) privé in
 `shell.js`. Het gebruikt dezelfde `data-run`-actie en ontvangen uitvoeringen als de
@@ -278,3 +291,15 @@ eenmaal opgebouwd.
 `integrations/weather.py` bezit de gedeelde cache en het synchronisatieslot. Een geslaagde ophaling wordt 15 minuten gedeeld. Na een fout volgt na 60 seconden een nieuwe poging. Eerder opgehaalde gegevens vervallen na drie uur. `last_success` blijft beschikbaar als de verwachting is verlopen. `POST /api/admin/weather/refresh` vereist een beheersessie en vraagt direct een nieuwe ophaling aan. De adapter sluit de configuratietransactie vóór netwerkverkeer en controleert de configuratie opnieuw vóór publicatie. Foutdiagnose gebruikt de bestaande geschoonde logging. Zoekresultaten uit de lokale noodlijst krijgen `source=local`. De frontend meldt dat de zoekdienst niet bereikbaar is en bepaalt “Vandaag” via de werkelijke datum in de ingestelde tijdzone.
 
 Een CalDAV-poging zonder ingestelde accounts start de drie-minutenbeperking niet. Zo kan een nieuw gekoppeld account direct synchroniseren. Bestaande ingestelde koppelingen behouden de intervalbeperking.
+
+
+## Back-up en import
+
+`services/backups.py` beheert selectie, dagelijkse retentie, export en validatie.
+De export zonder koppelingen bouwt een nieuwe database met toegestane velden op.
+`maintenance.py` biedt een gedeelde toegangspoort voor HTTP en schedulerwerk.
+Een import krijgt exclusieve toegang tot alle lopende bewerkingen zijn afgerond.
+Vervanging gebruikt de SQLite Backup API op de bestaande database, waardoor ook
+WAL-gegevens consistent blijven. Een marker `DATA_DIR/integrations-paused` blijft
+buiten de database behouden. `db.settings` maskeert daarmee effectieve koppelingen.
+Beheer kan de oorspronkelijke instellingen bekijken en de pauze expliciet opheffen.

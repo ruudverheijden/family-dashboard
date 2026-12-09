@@ -1,6 +1,6 @@
-"""The admin footer identifies the running server release on both tabs."""
+"""The admin navigation identifies the running server release on each page."""
 
-from conftest import login
+from conftest import admin_page, login
 from playwright.sync_api import expect
 
 
@@ -12,6 +12,8 @@ def test_admin_footer_reports_running_release(dashboard):
     expect(footer).to_have_text(f"Samen · versie {version}")
     footer.scroll_into_view_if_needed()
     expect(footer).to_be_visible()
-    page.get_by_role("tab", name="Dit apparaat", exact=True).click()
+    admin_page(page, "Dit scherm")
+    expect(page.get_by_role("heading", name="Dit scherm", exact=True)).to_be_visible()
+    expect(footer).to_have_text(f"Samen · versie {version}")
     footer.scroll_into_view_if_needed()
     expect(footer).to_be_visible()

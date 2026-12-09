@@ -57,6 +57,18 @@ def test_health_reports_release_version(client):
     assert client.get("/api/health").json() == {"status": "ok", "version": VERSION}
 
 
+@pytest.mark.parametrize(
+    "path", ["/beheer", "/beheer/koppelingen/home-assistant", "/beheer/dit-scherm"]
+)
+def test_admin_deep_links_serve_the_dashboard_shell_without_admin_settings(client, path):
+    client.cookies.clear()
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-cache"
+    assert response.text == client.get("/").text
+    assert client.get("/api/admin/settings").status_code == 401
+
+
 def test_frontend_update_changes_module_graph_url(client, tmp_path, monkeypatch):
     from app import application
 
@@ -101,6 +113,55 @@ def test_calendar_sync_is_limited_to_three_minutes(monkeypatch):
     now[0] += 1
     sync.sync()
     assert calls == [1000, 1000 + caldav.CALENDAR_SYNC_INTERVAL]
+
+
+def test_admin_can_synchronize_one_integration_or_both(client, monkeypatch):
+    runtime = client.app.state.runtime
+    calls = []
+    monkeypatch.setattr(runtime.calendars, "sync", lambda: calls.append("calendar"))
+    monkeypatch.setattr(runtime.photos, "sync", lambda: calls.append("immich"))
+
+    assert client.post("/api/admin/sync?service=calendar").status_code == 200
+    assert calls == ["calendar"]
+    assert client.post("/api/admin/sync?service=immich").status_code == 200
+    assert calls == ["calendar", "immich"]
+    assert client.post("/api/admin/sync?service=home").status_code == 422
+    assert calls == ["calendar", "immich"]
+    assert client.post("/api/admin/sync").status_code == 200
+    assert set(calls[2:]) == {"calendar", "immich"}
+
+
+def test_saving_an_admin_section_preserves_other_settings_and_secrets(client):
+    url = "/api/admin/settings"
+    initial = client.get(url).json()
+    assert (
+        client.post(
+            url,
+            json={
+                "version": initial["version"],
+                "immich_url": "https://photos.example.test",
+                "immich_key": "fictional-immich-key",
+                "timezone": "Europe/London",
+            },
+        ).status_code
+        == 200
+    )
+    configured = client.get(url).json()
+
+    assert (
+        client.post(
+            url, json={"version": configured["version"], "brand_title": "Samen thuis"}
+        ).status_code
+        == 200
+    )
+    updated = client.get(url).json()
+    assert updated["brand_title"] == "Samen thuis"
+    assert updated["timezone"] == "Europe/London"
+    assert updated["immich_url"] == "https://photos.example.test"
+    assert updated["immich_configured"]
+    assert "immich_key" not in updated
+    with client.app.state.runtime.database.connect() as connection:
+        assert db.settings(connection)["immich_key"] == "fictional-immich-key"
 
 
 def setup_task(c, mode="individual", kind="tasks", members=1):

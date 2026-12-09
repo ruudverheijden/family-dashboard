@@ -1,6 +1,6 @@
 import { actions } from './actions.js';
 import { api } from './api.js';
-import { bindForm, confirmDiscard, errorInForm, field, modal, toast } from './dialogs.js';
+import { bindAdminForm, bindForm, errorInForm, field, modal, toast } from './dialogs.js';
 import { $, esc, person, uuid } from './helpers.js';
 import { state } from './state.js';
 
@@ -86,17 +86,6 @@ function openContribution() {
   );
 }
 
-export function bindSavingsAdmin() {
-  $('#edit-form').insertAdjacentHTML(
-    'beforebegin',
-    '<section class="settings-section"><h3>Samen sparen</h3><button type="button" class="secondary" id="savings-admin">Spaardoel beheren</button></section>'
-  );
-  $('#savings-admin').onclick = () => {
-    if (state.dialogDirty) return confirmDiscard(openSavingsAdmin);
-    openSavingsAdmin();
-  };
-}
-
 function historyMarkup(history) {
   return history.length
     ? `<h3>Eerdere spaardoelen</h3><ul>${history
@@ -108,65 +97,55 @@ function historyMarkup(history) {
     : '';
 }
 
-async function openSavingsAdmin() {
-  const previous = $('#dialog-content').firstElementChild;
+export async function bindSavingsAdmin() {
+  const panel = $('#admin-savings-content');
   try {
     const { goal, contributions, history } = await api(adminUrl);
-    if (!$('#dialog').open || !previous?.isConnected) return;
-    modal(
-      'Gezamenlijk spaardoel',
-      `<button type="button" class="secondary" id="back-to-savings-admin">Terug naar Beheer</button>
+    if (!$('#dialog').open || !panel.isConnected) return;
+    panel.innerHTML = `<form id="edit-form" class="settings-section">
       ${goal ? `<p><strong>${goal.total} van ${stars(goal.target)}</strong>${goal.status === 'reached' ? ' · Samen gelukt!' : ''}</p>` : ''}
-      <form id="edit-form">
-        ${field('Titel', 'title', goal?.title, 'text', 'maxlength="80" required')}
-        ${field('Pictogram', 'icon', goal?.icon || '⭐', 'text', 'maxlength="12" required')}
-        ${field('Doel in sterren', 'target', goal?.target, 'number', `min="1" max="100000" required ${contributions.length ? 'readonly' : ''}`)}
-        ${contributions.length ? '<p class="muted">Na de eerste bijdrage staat het doelbedrag vast.</p>' : ''}
-        <div class="form-actions"><button type="submit" class="primary">${goal ? 'Doel opslaan' : 'Doel starten'}</button></div>
-      </form>
-      ${
-        goal
-          ? `<section id="savings-decisions"><h3>Bijdragen</h3>${
-              contributions
-                .map(
-                  (payment) =>
-                    `<div class="history-item">${esc(person(payment.member_id)?.name || 'Gezinslid')} · ${stars(payment.amount)}
-            ${payment.refunded ? ' · teruggeboekt' : `<button type="button" class="secondary small" data-savings-decision="refund" data-contribution="${payment.id}">Terugboeken</button>`}</div>`
-                )
-                .join('') || '<p class="muted">Er zijn nog geen bijdragen.</p>'
-            }
-        <div class="form-actions">
-          ${goal.status === 'reached' ? '<button type="button" class="primary" data-savings-decision="complete">Doel afronden</button>' : ''}
-          <button type="button" class="danger" data-savings-decision="cancel">Doel annuleren</button>
-        </div></section>`
-          : ''
-      }
-      ${historyMarkup(history)}`
-    );
-    $('#back-to-savings-admin').onclick = () => {
-      if (state.dialogDirty) return confirmDiscard(actions.openAdmin);
-      actions.openAdmin();
-    };
+      ${field('Titel', 'title', goal?.title, 'text', 'maxlength="80" required')}
+      ${field('Pictogram', 'icon', goal?.icon || '⭐', 'text', 'maxlength="12" required')}
+      ${field('Doel in sterren', 'target', goal?.target, 'number', `min="1" max="100000" required ${contributions.length ? 'readonly' : ''}`)}
+      ${contributions.length ? '<p class="muted">Na de eerste bijdrage staat het doelbedrag vast.</p>' : ''}
+      <div class="form-actions"><button type="submit" class="primary">${goal ? 'Opslaan' : 'Doel starten'}</button></div>
+    </form>
+    ${
+      goal
+        ? `<section class="settings-section" id="savings-decisions"><h3>Bijdragen</h3>${
+            contributions
+              .map(
+                (payment) =>
+                  `<div class="history-item">${esc(person(payment.member_id)?.name || 'Gezinslid')} · ${stars(payment.amount)}
+        ${payment.refunded ? ' · teruggeboekt' : `<button type="button" class="secondary small" data-savings-decision="refund" data-contribution="${payment.id}">Terugboeken</button>`}</div>`
+              )
+              .join('') || '<p class="muted">Er zijn nog geen bijdragen.</p>'
+          }<div class="form-actions">
+      ${goal.status === 'reached' ? '<button type="button" class="primary" data-savings-decision="complete">Doel afronden</button>' : ''}
+      <button type="button" class="danger" data-savings-decision="cancel">Doel annuleren</button>
+    </div></section>`
+        : ''
+    }
+    ${history.length ? `<section class="settings-section">${historyMarkup(history)}</section>` : ''}`;
     const send = goal
       ? retryableMutation(`${adminUrl}/${goal.id}`, 'PUT')
       : retryableMutation(adminUrl);
-    bindForm(
-      (data) =>
-        send({
-          version: goal?.version || 0,
-          title: data.get('title'),
-          icon: data.get('icon'),
-          target: Number(data.get('target'))
-        }),
-      null,
-      async () => {
-        await actions.openAdmin();
-        if ($('#savings-admin')) await openSavingsAdmin();
-      }
-    );
+    bindAdminForm(async (data) => {
+      await send({
+        version: goal?.version || 0,
+        title: data.get('title'),
+        icon: data.get('icon'),
+        target: Number(data.get('target'))
+      });
+      state.dialogDirty = false;
+      await actions.openAdmin('savings', 'Opgeslagen');
+    });
     if (goal) bindDecisions(goal);
   } catch (error) {
-    toast(error.message);
+    if (!$('#dialog').open || !panel.isConnected) return;
+    panel.innerHTML = '<button type="button" class="secondary">Opnieuw laden</button>';
+    panel.querySelector('button').onclick = () => actions.openAdmin('savings');
+    errorInForm(error);
   }
 }
 
@@ -179,12 +158,15 @@ function bindDecisions(goal) {
   };
   document.querySelectorAll('[data-savings-decision]').forEach((button) => {
     button.onclick = async () => {
+      if ($('[data-dialog-saving]')) return;
       const action = button.dataset.savingsDecision;
       const message = state.dialogDirty
         ? `${confirmations[action]} Je niet-opgeslagen wijzigingen vervallen.`
         : confirmations[action];
       if (!confirm(message)) return;
-      const buttons = [...$('#dialog-content').querySelectorAll('button:not(:disabled)')];
+      const panel = $('#admin-savings-content');
+      panel.setAttribute('data-dialog-saving', '');
+      const buttons = [...panel.querySelectorAll('button:not(:disabled)')];
       buttons.forEach((item) => (item.disabled = true));
       try {
         await send({
@@ -193,11 +175,11 @@ function bindDecisions(goal) {
           contribution_id: button.dataset.contribution || null
         });
         state.dialogDirty = false;
-        await actions.refresh(true);
-        await openSavingsAdmin();
+        await actions.openAdmin('savings', 'Opgeslagen');
       } catch (error) {
         errorInForm(error);
       } finally {
+        panel.removeAttribute('data-dialog-saving');
         buttons.forEach((item) => (item.disabled = false));
       }
     };

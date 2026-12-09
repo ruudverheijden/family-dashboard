@@ -1,6 +1,8 @@
 let completionAudio;
-let supersonicAudioBuffer;
-let supersonicAudioLoad;
+const routineSounds = {
+  regular: { path: '/static/audio/routine-success-6297.mp3' },
+  christmas: { path: '/static/audio/santa-ho-ho-ho.mp3' }
+};
 
 export function prepareCompletionSound() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -45,39 +47,41 @@ export function playCompletionSound() {
   }
 }
 
-export function prepareSupersonicCompletionSound() {
+export function prepareRoutineCompletionSound(christmas) {
   if (!completionAudio) return Promise.resolve(false);
-  if (supersonicAudioBuffer) return Promise.resolve(true);
-  supersonicAudioLoad ||= fetch('/static/audio/routine-success-6297.mp3')
+  const sound = christmas ? routineSounds.christmas : routineSounds.regular;
+  if (sound.buffer) return Promise.resolve(true);
+  sound.loading ||= fetch(sound.path)
     .then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.arrayBuffer();
     })
     .then((audioData) => completionAudio.decodeAudioData(audioData))
     .then((buffer) => {
-      supersonicAudioBuffer = buffer;
+      sound.buffer = buffer;
       return true;
     })
     .catch((error) => {
-      supersonicAudioLoad = null;
-      console.error('Het supersonische voltooid-geluid kon niet worden geladen.', error);
+      sound.loading = null;
+      console.error('Het routinegeluid kon niet worden geladen.', error);
       return false;
     });
-  return supersonicAudioLoad;
+  return sound.loading;
 }
 
-export function playSupersonicCompletionSound() {
+export function playRoutineCompletionSound(christmas) {
   if (!completionAudio || completionAudio.state !== 'running') return;
-  if (!supersonicAudioBuffer) return;
+  const { buffer } = christmas ? routineSounds.christmas : routineSounds.regular;
+  if (!buffer) return;
   try {
     const source = completionAudio.createBufferSource();
     const gain = completionAudio.createGain();
-    source.buffer = supersonicAudioBuffer;
+    source.buffer = buffer;
     gain.gain.setValueAtTime(0.35, completionAudio.currentTime);
     source.connect(gain).connect(completionAudio.destination);
     source.start();
   } catch (error) {
-    console.error('Het supersonische voltooid-geluid kon niet worden afgespeeld.', error);
+    console.error('Het routinegeluid kon niet worden afgespeeld.', error);
   }
 }
 

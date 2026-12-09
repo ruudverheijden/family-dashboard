@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-from conftest import PASSWORD
+from conftest import PASSWORD, admin_page
 from playwright.sync_api import expect
 
 HEAD = {"X-Family-Request": "1"}
@@ -271,11 +271,14 @@ def test_game_price_admin_and_child_entry(dashboard):
     p = dashboard
     url, _ = prepare(p)
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
+    admin_page(p, "Punten en beloningen")
+    p.locator('[data-admin-page="game-maze"]').click()
     form = p.locator('[data-game-price="maze"]')
     form.locator("input").fill("7")
-    form.get_by_role("button", name="Spelprijs opslaan").click()
-    expect(form.get_by_role("status")).to_have_text("Opgeslagen")
-    p.get_by_role("button", name="Sluiten", exact=True).click()
+    form.get_by_role("button", name="Opslaan").click()
+    expect(p.locator("#admin-feedback")).to_have_text("Opgeslagen")
+    expect(form).to_be_visible()
+    p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     expect(p.locator('[data-buy-game="maze"]')).to_have_text("Speel voor 7 punten")
     p.get_by_role("button", name="Kindmodus voor Alex").click()
     p.get_by_role("button", name="🎮 Naar de spelletjes").click()
@@ -290,22 +293,23 @@ def test_game_price_admin_and_child_entry(dashboard):
     assert p.request.get(url + "/api/state").json()["game_sessions"] == []
 
 
-def test_price_save_preserves_other_settings_draft(dashboard):
+def test_price_save_does_not_change_dashboard_settings(dashboard):
     p = dashboard
     prepare(p)
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
-    p.get_by_label("Titel", exact=True).fill("Concepttitel")
+    admin_page(p, "Dashboard")
+    p.get_by_label("Titel", exact=True).fill("Gezin thuis")
+    p.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.locator("#admin-feedback")).to_have_text("Opgeslagen")
+
+    admin_page(p, "Punten en beloningen")
+    p.locator('[data-admin-page="game-memory"]').click()
     form = p.locator('[data-game-price="memory"]')
     form.locator("input").fill("3")
-    form.get_by_role("button", name="Spelprijs opslaan").click()
-    expect(form.get_by_role("status")).to_have_text("Opgeslagen")
-    p.get_by_role("button", name="Sluiten", exact=True).click()
-    expect(p.locator("#discard-confirmation")).to_be_visible()
-    p.get_by_role("button", name="Verder bewerken", exact=True).click()
-    expect(p.get_by_label("Titel", exact=True)).to_have_value("Concepttitel")
-    p.get_by_role("button", name="Instellingen opslaan", exact=True).click()
-    expect(p.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    expect(p.locator('[data-game-price="memory"] input')).to_have_value("3")
+    form.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(p.locator("#admin-feedback")).to_have_text("Opgeslagen")
+    admin_page(p, "Dashboard")
+    expect(p.get_by_label("Titel", exact=True)).to_have_value("Gezin thuis")
 
 
 def test_uncertain_purchase_and_move_responses_do_not_duplicate(dashboard):

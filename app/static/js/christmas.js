@@ -3,6 +3,17 @@ import { esc, today } from './helpers.js';
 
 let lastSeasonKey = '';
 const previousSteps = new Map();
+const smallTreePositions = [
+  [78, 56],
+  [48, 85],
+  [91, 101],
+  [52, 119]
+];
+
+export const christmasCelebration = {
+  id: 'christmas',
+  icons: ['🎅', '🎄', '🎁', '🔔', '❄️', '⭐']
+};
 
 export function christmasStatus(day, mode = 'auto') {
   const [, month, date] = day.split('-').map(Number);
@@ -47,11 +58,14 @@ export function christmasTree(run) {
       const row = Math.floor(Math.sqrt(index));
       const position = index - row * row;
       const count = 2 * row + 1;
-      const y = 28 + (row / Math.max(1, rows - 1)) * 55;
-      const width = (y - 10) * 0.8;
-      const x = 50 + ((position + 0.5) / count - 0.5) * width;
-      return `<i data-ornament="${index}" style="left:${x}%;top:${y}%;--ball-color:${['#db5547', '#f3cf70', '#e9e2d5'][index % 3]}"></i>`;
+      const height = 55 + (row / Math.max(1, rows - 1)) * 66;
+      const width = (height - 24) * 1.15;
+      const [x, y] =
+        total <= smallTreePositions.length
+          ? smallTreePositions[index]
+          : [73 + ((position + 0.5) / count - 0.5) * width, height];
+      return `<i data-ornament="${index}"${index % 2 ? ' class="gold"' : ''} style="left:${(x / 146) * 100}%;top:${(y / 166) * 100}%"></i>`;
     })
     .join('');
-  return `<div class="christmas-routine" aria-hidden="true"><div class="christmas-tree" data-christmas-run="${esc(run.id)}"><span class="christmas-tree-trunk"></span><span class="christmas-tree-leaves"></span>${balls}${complete ? '<span class="christmas-tree-star">★</span>' : ''}</div><span>${complete ? 'Je boom is klaar!' : 'Bij elke stap een kerstbal'}</span></div>`;
+  return `<div class="christmas-routine" aria-hidden="true"><div class="christmas-tree${total > 12 ? ' dense' : ''}" data-christmas-run="${esc(run.id)}">${balls}${complete ? '<span class="christmas-tree-star"></span>' : ''}</div><span>${complete ? 'Je boom is klaar!' : 'Bij elke stap een kerstbal'}</span></div>`;
 }

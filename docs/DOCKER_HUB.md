@@ -13,7 +13,7 @@ fotolijst samen op één scherm.
 ## Beschikbare image
 
 Compose gebruikt standaard `ruudv/family-dashboard:latest` voor **Linux amd64 en arm64**,
-waaronder de Synology DS918+ (amd64). Gebruik `ruudv/family-dashboard:0.4.1`
+waaronder de Synology DS918+ (amd64). Gebruik `ruudv/family-dashboard:0.5.0`
 om de versie vast te zetten.
 
 0.2.1 bevat de beveiligingsupdate voor python-dotenv en verwijdert pip uit de runtime.
@@ -215,7 +215,7 @@ Verifieer na afloop beide Docker-tags en hun platformen.
 
 ## Draaiende versie controleren
 
-Onderaan Beheer staat op beide instellingentabs `Samen · versie …`.
+In de zijbalk van Beheer staat `Samen · versie …`.
 Bij serverstart verschijnt `Samen gezinsdashboard versie … gestart` in de
 containerlogs. Dezelfde backendversie staat in `/api/health`. Deze weergave
 wordt beschikbaar zodra een image met deze wijziging is geïnstalleerd.

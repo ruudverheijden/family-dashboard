@@ -1506,6 +1506,29 @@ Vóór publicatie uitgevoerd op de releasewerkboom
   op GitHub uit vóór publicatie. Resultaten en digest worden na afloop toegevoegd.
 
 
+## Browseracceptatie van releasebroncode 0.4.0 — 6 december 2026
+
+Commit `1f3f8c9b8bed1bd341b342684750fb3ca8d192ad` is gecontroleerd in
+[Browseracceptatie 47700872172](https://github.com/ruudverheijden/family-dashboard/actions/runs/47700872172).
+Chromium en WebKit hebben elk 153 geslaagde scenario's en één overgeslagen
+Firefox-specifieke opstartproef. Firefox heeft 154 geslaagde scenario's.
+Totaal zijn 460 browserscenario's geslaagd en twee overgeslagen.
+Kerstmodus, kindmodusvergrendeling, de vaste wandindeling, weer en samen sparen
+zitten in deze matrix. Dit vervangt de eerdere open browseracceptatiepunten
+voor deze wijzigingen. Fysieke Android-/touchscreenacceptatie blijft open.
+
+De eerste releasevoorbereiding vond drie fouten in browserproeven. De
+brandingproef schakelt kerstmodus nu expliciet uit, de seizoensproef zet haar
+vaste klok op het tijdstip na de eindgrens en de boomproef gebruikt de
+toegankelijke knopnaam Viering sluiten. De productcode is daarbij behouden.
+
+Dezelfde releasebroncode slaagt in de containercontrole van
+[Release Docker Hub 47701951747](https://github.com/ruudverheijden/family-dashboard/actions/runs/47701951747)
+voor het bouwen van linux/amd64 en linux/arm64. De drie expliciete
+container-/opslagtests slagen en de draaiende container retourneert
+`{"status":"ok","version":"0.4.0"}` op `/api/health`.
+
+
 ## Docker Hub-release 0.4.0
 
 De [releaseworkflow](https://github.com/ruudverheijden/family-dashboard/actions/runs/47701951747)
@@ -1552,3 +1575,158 @@ blijft bij GitHub als `queued` staan zonder jobs. Ook `force-cancel` geeft
 HTTP 409 met `Cannot cancel a workflow re-run that has not yet queued`.
 Een geslaagde publicatie met push als trigger is voor deze versie daarmee
 open. De geslaagde publicatie hierboven gebruikt de API-fallback.
+
+## Vernieuwde kerstillustraties — 8 december 2026
+
+- Backend — 140 geslaagd, 4 overgeslagen en één bestaande Starlette/httpx-waarschuwing.
+- Frontend — 6 native moduletests geslaagd. Ruff, de opmaakcontroles,
+  JavaScript-syntax, modulegrenzen en `git diff --check` slagen.
+- Alle zes SVG-bestanden kwamen via het versiegebonden frontendpad terug met
+  HTTP 200 en het juiste MIME-type. De SVG-bestanden zijn als XML gevalideerd.
+- Met fictieve gegevens in de ingebouwde browser op 1280 × 720 gecontroleerd:
+  de muts en de besneeuwde tak in de bovenbalk, de drie agenda-illustraties
+  in de kerstweek en het afronden van de vierde routinestap. De boom kreeg
+  vier ballen en een gouden piek. De voltooide stap bleef vergrendeld.
+- Playwright kwam in de beheerde sessie op macOS voor Chromium, Firefox en
+  WebKit niet voorbij het starten van de browser.
+
+De volledige [browsermatrix op GitHub Actions](https://github.com/ruudverheijden/family-dashboard/actions/runs/48139357762)
+slaagde op Linux voor commit `dc3e677ed6a80d3acc073deed5ea4d12233ba254` op
+testbranch `codex/kerstmodus-browseracceptatie`. Chromium en WebKit hebben elk
+154 geslaagde tests en slaan de Firefox-specifieke herstarttest over. Firefox
+heeft 155 geslaagde tests. Alle vier kerstscenario's slagen in alle drie browsers.
+De [reguliere controles en containercontrole](https://github.com/ruudverheijden/family-dashboard/actions/runs/48139349878)
+slagen ook. Fysieke touchscreenacceptatie blijft open.
+
+## Dagelijkse back-up en beheerimport — 8 december 2026
+
+Geautomatiseerd uitgevoerd op de gecombineerde lokale werkboom, met uitsluitend
+fictieve gegevens en tijdelijke databases.
+
+- `.venv/bin/python -m pytest -q` — 149 geslaagd, 4 overgeslagen.
+- `.venv/bin/python -m pytest -q tests/e2e/test_backups.py tests/e2e/test_admin_version.py tests/e2e/test_dashboard.py -k 'backup or admin' --browser chromium --browser firefox --browser webkit` — 24 geslaagd, 207 buiten de selectie.
+- Ruff lint en formatting, CSS-formatcontrole, `npm run format:check`,
+  JavaScript-syntax, frontendmodulecontrole en `git diff --check` — geslaagd.
+  `npm ci --ignore-scripts` is vooraf uitgevoerd.
+
+De nieuwe tests controleren volledige en opgeschoonde database-export/import,
+optionele agenda, verwijderde geheimen en afbeeldingen, intacte routinevoortgang,
+versies en puntenboekingen, verlopen back-ups na 14 kalenderdagen, geen dubbele
+dagkopie bij herhaald uitvoeren, downloadrechten, privébestandsrechten,
+authenticatie, afwijzen van triggers en nieuwere schema’s, en exclusieve toegang
+voor herstel na lopend achtergrondwerk. Een gesimuleerde opslagfout tijdens het
+maken van de herstelkopie laat de actieve database en koppelingen intact.
+De browserproeven doorlopen downloaden, bestand kiezen, inhoudscontrole,
+vervangen, opnieuw aanmelden en koppelingen hervatten voor beide varianten.
+
+De eerste browserstart binnen de sandbox werd door macOS geweigerd. De genoemde
+geslaagde browserproeven zijn daarna buiten de sandbox uitgevoerd. De tests melden
+bestaande deprecatiemeldingen van Starlette/httpx en pytest-Playwright.
+
+Niet uitgevoerd: uitrol op de NAS, herstel naar een echt Docker-volume, een
+stroomonderbreking tijdens import, de volledige browseracceptatiesuite en fysieke
+apparaatcontroles. De dagplanning is met expliciete testdatums gecontroleerd,
+niet door veertien dagen te wachten. Er zijn geen productiegegevens geëxporteerd
+of geïmporteerd.
+
+## Schermvullend beheer — 8 december 2026
+
+Geautomatiseerd uitgevoerd op de gecombineerde lokale werkboom, met tijdelijke
+databases en fictieve gegevens.
+
+- `.venv/bin/python -m pytest -q` — 151 geslaagd, 4 overgeslagen en één
+  bestaande Starlette/httpx-deprecatiemelding. De nieuwe API-regressies
+  controleren deelupdates van instellingen met behoud van integratiegeheimen
+  en afzonderlijke synchronisatie van Agenda en Immich.
+- `node --test tests/frontend/*.test.mjs` — 6 geslaagd. Ruff, de Python-,
+  CSS- en JavaScript-formatcontroles, JavaScript-syntax, frontendmodulecontrole
+  en `git diff --check` slagen.
+- Playwright verzamelt 471 tests voor Chromium, Firefox en WebKit. De
+  gerichte proef voor niet-opgeslagen wijzigingen kwam lokaal in Chromium
+  niet voorbij een geweigerd macOS Mach-portverzoek en in WebKit niet
+  voorbij het starten van de browser. De vernieuwde beheerflows en lay-out
+  zijn daarom nog niet in een daadwerkelijke browser geaccepteerd.
+
+## Kerstviering bij routinevoltooiing — 8 december 2026
+
+- In de ingebouwde browser met een fictieve routine van twee stappen
+  gecontroleerd: de eerste stap geeft geen routineviering. Bij de laatste
+  stap verschijnen de kersticoontjes in de viering. De browser vraagt dan
+  alleen het kerstmanfragment op als aanvullend audiobestand, met HTTP 200.
+- Het lokale MP3-fragment van 1,6 seconde is met FFmpeg succesvol gedecodeerd.
+  Het hoorbare geluid op het wandscherm is niet beoordeeld.
+- Backend: 154 geslaagd, 4 overgeslagen en één bestaande waarschuwing.
+  Frontend: 8 moduletests geslaagd. Lint, opmaak, syntax en modulegrenzen slagen.
+- De uitgebreide Playwright-proef voor kersticoontjes en audioschakeling
+  is toegevoegd. De browsermatrix voor deze wijziging is nog niet uitgevoerd.
+
+## Directe beheerlinks en Home Assistant-voorvertoning — 8 december 2026
+
+Geautomatiseerd uitgevoerd op de gecombineerde lokale werkboom, met tijdelijke
+databases en fictieve gegevens.
+
+- `.venv/bin/python -m pytest -q` — 154 geslaagd, 4 overgeslagen en één
+  bestaande Starlette/httpx-deprecatiemelding. De drie routeproeven controleren
+  dat directe beheerlinks de app openen en de instellingen-API zonder
+  beheersessie HTTP 401 blijft geven.
+- `node --test tests/frontend/*.test.mjs` — 8 geslaagd, inclusief omzetting
+  tussen beheeronderdelen en URL’s. Ruff, de formatcontroles,
+  JavaScript-syntax, frontendmodulecontrole en `git diff --check` slagen.
+- Playwright verzamelt 480 tests voor Chromium, Firefox en WebKit. De drie
+  nieuwe browserscenario’s kwamen lokaal in Chromium niet voorbij het
+  starten van de browser vanwege een geweigerd macOS Mach-portverzoek.
+  Er is geen GitHub-browserworkflow gestart. Navigatie en voorvertoning zijn
+  nog niet in een daadwerkelijke browser geaccepteerd.
+
+### Aanvullende browserproef — 9 december 2026
+
+De ingebouwde browser draaide de huidige frontend met tijdelijke fictieve
+API-antwoorden. De lokale HTTP-server draaide nog met oudere backendroutes.
+De huidige backendroutes zijn afzonderlijk met de eerder genoemde API-proeven
+gecontroleerd.
+
+- De ingang via het tandwiel en de zes onderdelen waren bereikbaar na
+  ontgrendeling. De frontend opende de gevraagde Home Assistant-pagina na het
+  simuleren van een directe link en bood de instellingen pas na ontgrendeling.
+- Browser Terug toonde de bevestiging bij een open concept. Verder bewerken
+  behield de tekst. Na verwerpen kwam Boodschappen terug als actief onderdeel.
+  Browser Vooruit opende de beheerpagina opnieuw zonder het verworpen concept.
+- De Home Assistant-voorvertoning toonde een fictieve inlogpagina. Bij een
+  geweigerde verbinding vanaf een andere oorsprong bleef de link voor een
+  nieuw tabblad bereikbaar. De gekozen waarneming kwam in het overzicht en
+  verviel na opslaan van een ander dashboardpad.
+
+Dit is een gerichte browserproef met fictieve gegevens. Een echte Home
+Assistant-installatie, herladen via de actuele HTTP-server en de volledige
+Playwright-matrix zijn in deze proef niet getest. De tijdelijke fixture
+is verwijderd.
+
+### GitHub-browseracceptatie — 9 december 2026
+
+De [eerste browsermatrix](https://github.com/ruudverheijden/family-dashboard/actions/runs/48262861778)
+draaide op testbranch `codex/beheer-browseracceptatie-20261209` voor commit
+`66771d6705240297aa300e228bc940805f7853de`. De drie nieuwe beheerproeven
+slaagden in alle browsers. Firefox: 160 geslaagd. Chromium: 157 geslaagd,
+1 overgeslagen en 2 gefaald. WebKit: 158 geslaagd, 1 overgeslagen en 1 gefaald.
+De overgeslagen proef is de Firefox-specifieke browserherstart.
+
+De versietest wachtte nog niet op het nieuwe beheerscherm en hield in Chromium
+en WebKit een DOM-element vast dat tijdens navigatie werd vervangen. Op
+750 × 342 CSS-pixels mat de Chromium-test de beheerknop en het pictogram in
+twee afzonderlijke browseraanroepen terwijl de bovenbalk opnieuw uitlijnde.
+De correcties wachten op het zichtbare doelonderdeel en meten beide
+middelpunten in dezelfde layout. De oorspronkelijke
+[backend- en containercontrole](https://github.com/ruudverheijden/family-dashboard/actions/runs/48262861820)
+slaagde. In de gecombineerde lokale werkboom blijven 154 backendtests en 8
+frontendmoduletests slagen. De testbranch is gebaseerd op de eerder
+gepubliceerde kerstillustraties. De latere wijzigingen in het kerstgeluid
+zijn op deze branch niet meegenomen.
+
+De [herhaalde browsermatrix](https://github.com/ruudverheijden/family-dashboard/actions/runs/48264784697)
+slaagde voor commit `2b616d4c2f671e5f8c8d2263c4e523cca4f6b668`. Chromium en
+WebKit hebben elk 159 geslaagde tests en slaan de Firefox-specifieke
+herstarttest over. Firefox heeft 160 geslaagde tests. De
+[herhaalde backend- en containercontrole](https://github.com/ruudverheijden/family-dashboard/actions/runs/48264784724)
+slaagde eveneens. De Home Assistant-voorvertoning is hierbij getest met
+een fictief inlogscherm. Een echte installatie en een fysiek wandscherm
+zijn in deze run niet getest.

@@ -26,6 +26,10 @@ export function editEntity(kind, item) {
     isRoutine = kind === 'routines',
     isReward = kind === 'rewards';
   const x = item || {};
+  const returnToAdmin =
+    kind === 'members' || isReward
+      ? () => actions.openAdmin(isReward ? 'rewards' : 'family')
+      : undefined;
   let html = '';
   const iconField = (name, value, id, label) => {
     const choices =
@@ -81,7 +85,7 @@ export function editEntity(kind, item) {
         'Eerst je gezin toevoegen',
         `<p class="muted">Voeg in Beheer minstens één gezinslid toe. Daarna kun je taken en routines toewijzen.</p><div class="form-actions"><button id="go-admin" class="primary">Gezin instellen</button></div>`
       );
-      $('#go-admin').onclick = actions.openAdmin;
+      $('#go-admin').onclick = () => actions.openAdmin();
       return;
     }
     const entityIcon = isTask
@@ -107,7 +111,8 @@ export function editEntity(kind, item) {
           routines: 'Een nieuwe routine',
           rewards: 'Een nieuwe beloning'
         }[kind],
-    `<form id="edit-form"${isTask ? ' class="task-editor"' : ''}>${html}<div class="form-actions">${item ? `<button type="button" id="delete-entity" class="danger">${isTask || isRoutine ? 'Archiveren' : 'Verwijderen'}</button>` : ''}<button type="submit" class="primary">Opslaan ${icon('check')}</button></div></form>`
+    `<form id="edit-form"${isTask ? ' class="task-editor"' : ''}>${html}<div class="form-actions">${item ? `<button type="button" id="delete-entity" class="danger">${isTask || isRoutine ? 'Archiveren' : 'Verwijderen'}</button>` : ''}<button type="submit" class="primary">Opslaan ${icon('check')}</button></div></form>`,
+    { onClose: returnToAdmin }
   );
   if (isRoutine) {
     const useTime = $('#routine-use-time');
@@ -360,7 +365,7 @@ export function editEntity(kind, item) {
       );
     },
     undefined,
-    ['members', 'rewards'].includes(kind) ? actions.openAdmin : undefined
+    returnToAdmin
   );
   if (item)
     $('#delete-entity').onclick = async () => {
@@ -389,7 +394,7 @@ export function editEntity(kind, item) {
         state.dialogDirty = false;
         $('#dialog').close();
         await actions.refresh(true);
-        if (['members', 'rewards'].includes(kind)) await actions.openAdmin();
+        if (returnToAdmin) await returnToAdmin();
       } catch (e) {
         errorInForm(e);
       }

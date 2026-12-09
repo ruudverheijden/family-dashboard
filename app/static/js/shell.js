@@ -1,4 +1,4 @@
-import { updateChristmas } from './christmas.js';
+import { christmasCelebration, christmasStatus, updateChristmas } from './christmas.js';
 import { bindSavingsCard } from './savings.js';
 import { gamesView, bindGames } from './games/index.js';
 import { isAgendaOpen, state } from './state.js';
@@ -23,8 +23,8 @@ import {
   celebrateRoutineCompletion,
   celebrateTaskCompletion,
   playCompletionSound,
-  playSupersonicCompletionSound,
-  prepareSupersonicCompletionSound,
+  playRoutineCompletionSound,
+  prepareRoutineCompletionSound,
   prepareCompletionSound
 } from './celebrations.js';
 
@@ -239,22 +239,23 @@ function bindRunControls(root = document) {
             completingChildRoutine =
               completing &&
               r.kind === 'routines' &&
+              state.childMode &&
               state.tab === 'child-dashboard' &&
               done.length === r.body.steps.length;
+          const christmasCompletion =
+            completingChildRoutine && christmasStatus(today(), state.screen.christmas).active;
           const soundReady = completing ? prepareCompletionSound() : null;
-          const supersonicSoundReady = completingChildRoutine
-            ? prepareSupersonicCompletionSound()
+          const routineSoundReady = completingChildRoutine
+            ? prepareRoutineCompletionSound(christmasCompletion)
             : null;
           await mutate('runs', r, {
             done
           });
           if (soundReady) {
-            Promise.all([soundReady, supersonicSoundReady]).then(([ready, supersonicReady]) => {
+            Promise.all([soundReady, routineSoundReady]).then(([ready, routineReady]) => {
               if (!ready) return;
-              playCompletionSound();
-              if (completingChildRoutine && supersonicReady) {
-                playSupersonicCompletionSound();
-              }
+              if (!christmasCompletion) playCompletionSound();
+              if (routineReady) playRoutineCompletionSound(christmasCompletion);
             });
           }
           if (r.kind === 'tasks') {
@@ -267,7 +268,8 @@ function bindRunControls(root = document) {
               if (done.length === r.body.steps.length)
                 celebrateRoutineCompletion(
                   personName(r.member),
-                  b.closest('dialog') || document.body
+                  b.closest('dialog') || document.body,
+                  christmasCompletion ? christmasCelebration : null
                 );
             } else celebrateTaskCompletion(b);
           }

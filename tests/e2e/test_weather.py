@@ -1,7 +1,9 @@
 """Configure the weather and open its independent mobile dialog."""
 
+from urllib.parse import urljoin
+
 import pytest
-from conftest import login
+from conftest import admin_page, login
 from playwright.sync_api import expect
 
 
@@ -11,13 +13,14 @@ def test_weather_settings_and_mobile_popup(dashboard):
     place = {"name": "Eindhoven", "latitude": 51.45, "longitude": 5.47}
     expect(page.locator("#weather-toggle")).to_be_hidden()
     login(page)
+    admin_page(page, "Dashboard")
     page.get_by_label("Weer naast de klok tonen").check()
     page.get_by_label("Plaatsnaam").fill("Eindhoven")
     page.get_by_role("button", name="Plaats zoeken").click()
     page.get_by_label("Zoekresultaten").select_option(label="Eindhoven")
-    page.get_by_role("button", name="Instellingen opslaan").click()
+    page.get_by_role("button", name="Opslaan", exact=True).click()
     expect(page.locator("#weather-toggle")).to_be_visible()
-    saved = page.request.get(page.url + "api/admin/settings").json()
+    saved = page.request.get(urljoin(page.url, "/api/admin/settings")).json()
     assert saved["weather_location"] == place
     assert saved["weather_enabled"] is True
 
@@ -40,6 +43,7 @@ def test_weather_settings_and_mobile_popup(dashboard):
 def test_weather_location_can_be_entered_after_search_failure(dashboard):
     page = dashboard
     login(page)
+    admin_page(page, "Dashboard")
     page.get_by_label("Plaatsnaam", exact=True).fill("onbekende testplaats")
     page.get_by_role("button", name="Plaats zoeken").click()
     expect(page.get_by_label("Naam van weerlocatie")).to_have_value("onbekende testplaats")
@@ -49,15 +53,16 @@ def test_weather_location_can_be_entered_after_search_failure(dashboard):
     page.get_by_role("button", name="Locatie gebruiken").click()
     expect(page.get_by_text("Gekozen plaats: Utrecht")).to_be_visible()
     with page.expect_response("**/api/admin/settings") as saved:
-        page.get_by_role("button", name="Instellingen opslaan").click()
+        page.get_by_role("button", name="Opslaan", exact=True).click()
     assert saved.value.ok
-    cfg = page.request.get(page.url + "api/admin/settings").json()
+    cfg = page.request.get(urljoin(page.url, "/api/admin/settings")).json()
     assert cfg["weather_location"] == {"name": "Utrecht", "latitude": 52.09, "longitude": 5.12}
 
 
 def test_weather_search_can_retry_after_dashboard_connection_loss(dashboard):
     page = dashboard
     login(page)
+    admin_page(page, "Dashboard")
     page.route("**/api/admin/weather/locations?*", lambda route: route.abort(), times=1)
     page.get_by_label("Plaatsnaam", exact=True).fill("Eindhoven")
     search = page.get_by_role("button", name="Plaats zoeken")
@@ -69,7 +74,7 @@ def test_weather_search_can_retry_after_dashboard_connection_loss(dashboard):
     search.click()
     page.get_by_label("Zoekresultaten").select_option(label="Eindhoven")
     expect(page.get_by_text("Gekozen plaats: Eindhoven")).to_be_visible()
-    settings = page.request.get(page.url + "api/admin/settings").json()
+    settings = page.request.get(urljoin(page.url, "/api/admin/settings")).json()
     assert settings["weather_location"]["name"] == "Amsterdam"
 
 
@@ -79,11 +84,12 @@ def test_old_forecast_does_not_label_yesterday_as_today(dashboard):
 
     page = dashboard
     login(page)
+    admin_page(page, "Dashboard")
     page.get_by_label("Weer naast de klok tonen").check()
-    page.get_by_role("button", name="Instellingen opslaan").click()
-    expect(page.locator("#toast")).to_have_text("Opgeslagen")
-    page.get_by_role("button", name="Sluiten", exact=True).click()
-    data = page.request.get(page.url + "api/weather").json()
+    page.get_by_role("button", name="Opslaan", exact=True).click()
+    expect(page.locator("#admin-feedback")).to_have_text("Opgeslagen")
+    page.get_by_role("button", name="Terug naar dashboard", exact=True).click()
+    data = page.request.get(urljoin(page.url, "/api/weather")).json()
     first_day = data["forecast"]["daily"][0]["time"]
     page.clock.install(
         time=datetime.fromtimestamp(first_day, timezone.utc) + timedelta(days=1, hours=12)
@@ -104,11 +110,13 @@ def test_weather_popup_matches_dialog_spacing(dashboard, size, theme):
     page.set_viewport_size({"width": size[0], "height": size[1]})
     headers = {"X-Family-Request": "1"}
     assert page.request.post(
-        page.url + "api/login", headers=headers, data={"password": PASSWORD}
+        urljoin(page.url, "/api/login"), headers=headers, data={"password": PASSWORD}
     ).ok
-    cfg = page.request.get(page.url + "api/admin/settings").json()
+    cfg = page.request.get(urljoin(page.url, "/api/admin/settings")).json()
     assert page.request.post(
-        page.url + "api/admin/settings", headers=headers, data=cfg | {"weather_enabled": True}
+        urljoin(page.url, "/api/admin/settings"),
+        headers=headers,
+        data=cfg | {"weather_enabled": True},
     ).ok
     page.reload()
     page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)

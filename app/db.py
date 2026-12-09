@@ -120,11 +120,17 @@ def init(data_dir=None):
             db.execute("UPDATE settings SET body=? WHERE id=1", (json.dumps(stored),))
 
 
-def settings(db):
+def settings(db, include_paused=False):
     row = db.execute("SELECT * FROM settings WHERE id=1").fetchone()
     stored = json.loads(row["body"])
     stored.pop("ha_token", None)
     stored.pop("ha_entities", None)
+    if not include_paused:
+        location = db.execute("PRAGMA database_list").fetchone()[2]
+        if location and (Path(location).parent / "integrations-paused").exists():
+            stored.update(
+                caldav=[], immich_url="", immich_key="", albums=[], ha_url="", weather_enabled=False
+            )
     return {
         "ha_dashboard": "/lovelace/0",
         "brand_title": "samen",

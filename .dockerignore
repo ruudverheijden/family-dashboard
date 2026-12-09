@@ -15,3 +15,6 @@ test-results
 node_modules/
 
 .local-test/
+
+*.sqlite
+*.sqlite3

@@ -1,50 +1,334 @@
+import { backupSettings, bindBackups } from './backups.js';
 import { state } from './state.js';
 import { api } from './api.js';
-import { bindForm, confirmDiscard, errorInForm, field, modal, toast } from './dialogs.js';
+import {
+  bindAdminForm,
+  confirmDiscard,
+  errorInForm,
+  field,
+  finishCloseDialog,
+  modal,
+  toast
+} from './dialogs.js';
 import { icon } from './icons.js';
-import { $, avatar, esc, person, selected, uuid } from './helpers.js';
+import { $, avatar, esc, person, uuid } from './helpers.js';
 import { applyTheme } from './shell.js';
 import { actions } from './actions.js';
-import { bindGameAdmin } from './games/index.js';
 import { bindSavingsAdmin } from './savings.js';
-import { bindRewardAdmin } from './rewards.js';
-import { bindWeatherSettings, refreshWeather, weatherSettings } from './weather.js';
+import { bindRewardAdmin, rewardAdminMarkup } from './rewards.js';
+import { bindSettings, settingsMarkup, integrationStatus } from './admin-settings.js';
+import { adminPage, adminPath } from './admin-paths.js';
 
-export async function openAdmin() {
+const sections = [
+  ['family', 'Gezin', 'people'],
+  ['rewards', 'Punten en beloningen', 'gift'],
+  ['dashboard', 'Dashboard', 'home'],
+  ['integrations', 'Koppelingen', 'routine'],
+  ['device', 'Dit scherm', 'settings'],
+  ['backups', 'Back-up en herstel', 'history']
+];
+const integrations = [
+  ['calendar', 'Agenda', 'calendar', 'CalDAV-accounts en getoonde agenda’s'],
+  ['home', 'Home Assistant', 'home', 'Dashboardadres en -pad'],
+  ['immich', 'Immich', 'image', 'Albums en wisseltijd']
+];
+let opening = 0;
+let adminActive = false;
+let returningToAdmin = false;
+
+function showAdminPath(page) {
+  const path = adminPath(page);
+  if (location.pathname === path) return;
+  if (adminPage(location.pathname)) {
+    history.replaceState(history.state, '', path);
+  } else {
+    const samenDashboard = location.pathname + location.search + location.hash;
+    history.pushState({ samenDashboard }, '', path);
+  }
+}
+
+function closeAdmin() {
+  opening++;
+  adminActive = false;
+  const dashboardPath = history.state?.samenDashboard || '/';
+  finishCloseDialog();
+  if (adminPage(location.pathname)) history.replaceState(null, '', dashboardPath);
+}
+
+export function initAdminNavigation() {
+  window.addEventListener('popstate', () => {
+    const page = adminPage(location.pathname);
+    if (returningToAdmin) {
+      returningToAdmin = false;
+      if (page && state.dialogDirty && !$('[data-dialog-saving]')) {
+        confirmDiscard(() => {
+          state.dialogDirty = false;
+          history.back();
+        });
+      }
+      return;
+    }
+    if (page) {
+      openAdmin(page);
+    } else if (adminActive) {
+      if ($('#dialog').open && (state.dialogDirty || $('[data-dialog-saving]'))) {
+        // The admin URL occupies one entry. Restore it before asking about the draft.
+        returningToAdmin = true;
+        history.forward();
+      } else {
+        closeAdmin();
+      }
+    }
+  });
+  const page = adminPage(location.pathname);
+  return page ? openAdmin(page) : actions.refresh();
+}
+
+export async function openAdmin(page = 'family', message = '') {
+  if (state.childMode) {
+    if (adminPage(location.pathname)) {
+      history.replaceState(null, '', history.state?.samenDashboard || '/');
+    }
+    return;
+  }
+  adminActive = true;
+  showAdminPath(page);
+  const request = ++opening;
+  const dialog = $('#dialog');
+  const previous = dialog.open ? $('#dialog-content').firstElementChild : null;
+  const stillOpening = () =>
+    request === opening && (!previous || (dialog.open && previous.isConnected));
   try {
-    state.adminCfg = await api('/api/admin/settings');
-    renderAdmin();
-  } catch (e) {
-    if (e.status !== 401) {
-      toast(e.message);
+    const [, cfg] = await Promise.all([actions.refresh(true), api('/api/admin/settings')]);
+    if (stillOpening() && state.data) {
+      if (page.startsWith('game-') && !state.data.games.some(({ id }) => page === `game-${id}`)) {
+        page = 'family';
+        showAdminPath(page);
+      }
+      renderAdmin(page, cfg, message);
+    }
+  } catch (error) {
+    if (!stillOpening()) return;
+    if (error.status !== 401) {
+      if (dialog.open) errorInForm(error);
+      else toast(error.message);
       return;
     }
     modal(
       'Beheer openen',
-      `<p class="notice">Dagelijkse bediening is voor het hele gezin. Instellingen zijn beveiligd met het beheerwachtwoord van de server.</p><form id="edit-form">${field('Beheerwachtwoord', 'password', '', 'password', 'required autocomplete="current-password"')}<div class="form-actions"><button class="primary" type="submit">${icon('lock')}Ontgrendelen</button></div></form>`
+      `<form id="edit-form">${field('Beheerwachtwoord', 'password', '', 'password', 'required autocomplete="current-password"')}<div class="form-actions"><button class="primary" type="submit">${icon('lock')}Ontgrendelen</button></div></form>`,
+      { onClose: closeAdmin, onCloseLabel: 'Terug naar dashboard' }
     );
     $('#edit-form').onsubmit = async (event) => {
       event.preventDefault();
-      const b = event.target.querySelector('button');
-      b.disabled = true;
+      const form = event.target;
+      const button = form.querySelector('button');
+      button.disabled = true;
+      form.setAttribute('data-dialog-saving', '');
       try {
         await api('/api/login', {
           method: 'POST',
-          body: JSON.stringify({
-            password: event.target.password.value
-          })
+          body: JSON.stringify({ password: form.password.value })
         });
-        state.dialogDirty = false;
-        await openAdmin();
-      } catch (err) {
-        errorInForm(err);
+        if (dialog.open && form.isConnected) await openAdmin(page);
+      } catch (error) {
+        if (dialog.open && form.isConnected) errorInForm(error);
       } finally {
-        b.disabled = false;
+        form.removeAttribute('data-dialog-saving');
+        button.disabled = false;
       }
     };
   }
 }
 
+function renderAdmin(page, cfg, message) {
+  const integration = integrations.find(([key]) => key === page);
+  const game = state.data.games.find(({ id }) => page === `game-${id}`);
+  const section = integration ? 'integrations' : game || page === 'savings' ? 'rewards' : page;
+  const heading =
+    integration?.[1] ||
+    game?.title ||
+    (page === 'savings' ? 'Gezamenlijk spaardoel' : sections.find(([id]) => id === section)[1]);
+  const pending = state.data.reward_requests.filter(({ status }) => status === 'pending').length;
+  const navigation = sections
+    .map(
+      ([id, label, glyph]) =>
+        `<button type="button" class="admin-nav-item" data-admin-page="${id}" ${id === section ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span>${id === 'rewards' && pending ? `<span class="admin-count" aria-label="${pending} openstaande aanvragen">${pending}</span>` : ''}</button>`
+    )
+    .join('');
+  const back = integration
+    ? ['integrations', 'Koppelingen']
+    : section !== page
+      ? ['rewards', 'Punten en beloningen']
+      : null;
+  modal(
+    'Beheer',
+    `<div class="admin-layout">
+      <aside class="admin-sidebar">
+        <nav aria-label="Beheeronderdelen">${navigation}</nav>
+        <p class="small muted" id="admin-version">Samen · versie ${esc($('meta[name="app-version"]').content)}</p>
+      </aside>
+      <section class="admin-page" aria-labelledby="admin-page-title">
+        <div class="admin-page-inner">
+          ${back ? `<button type="button" class="admin-back" data-admin-page="${back[0]}">${icon('left')}${back[1]}</button>` : ''}
+          <h2 tabindex="-1" id="admin-page-title">${esc(heading)}</h2>
+          <p id="admin-feedback" class="admin-feedback" role="status">${esc(message)}</p>
+          <div class="admin-sections">${pageMarkup(page, cfg, game)}</div>
+          <div id="form-error" class="form-error hidden" role="alert"></div>
+        </div>
+      </section>
+    </div>`,
+    { fullPage: true, onClose: closeAdmin }
+  );
+  $('#admin-page-title').focus({ preventScroll: true });
+  const shell = $('.admin-shell');
+  shell.querySelectorAll('[data-admin-page]').forEach((button) => {
+    button.onclick = () => {
+      const target = button.dataset.adminPage;
+      if (target !== page) leavePage(() => openAdmin(target));
+    };
+  });
+  $('#logout').onclick = () =>
+    leavePage(async () => {
+      const button = $('#logout');
+      button.disabled = true;
+      shell.setAttribute('data-dialog-saving', '');
+      try {
+        await api('/api/logout', { method: 'POST' });
+        if ($('#dialog').open && shell.isConnected) closeAdmin();
+        toast('Beheer vergrendeld');
+      } catch (error) {
+        if ($('#dialog').open && shell.isConnected) errorInForm(error);
+      } finally {
+        shell.removeAttribute('data-dialog-saving');
+        button.disabled = false;
+      }
+    });
+  if (page === 'family') bindFamily();
+  else if (page === 'rewards') bindRewardAdmin();
+  else if (page === 'savings') bindSavingsAdmin();
+  else if (page === 'device') bindDevice();
+  else if (page === 'backups') bindBackups();
+  else if (game) bindGamePrice(game);
+  else if (page !== 'integrations') bindSettings(page, cfg);
+}
+
+function leavePage(action) {
+  if ($('[data-dialog-saving]')) return;
+  if (state.dialogDirty) return confirmDiscard(action, 'Niet-opgeslagen wijzigingen verlaten?');
+  action();
+}
+
+function pageMarkup(page, cfg, game) {
+  if (page === 'family') return familyMarkup();
+  if (page === 'rewards')
+    return `${rewardAdminMarkup()}
+    <section class="settings-section"><h3>Samen sparen</h3><button type="button" class="secondary" id="savings-admin" data-admin-page="savings">Spaardoel beheren</button></section>
+    <section class="settings-section"><h3>Spelprijzen</h3><div class="admin-links">${state.data.games
+      .map(
+        (item) =>
+          `<button type="button" data-admin-page="game-${esc(item.id)}"><span>${esc(item.title)}</span><small>${item.price} punten per sessie</small>${icon('right')}</button>`
+      )
+      .join('')}</div></section>`;
+  if (page === 'savings')
+    return '<div id="admin-savings-content" class="admin-sections"><p role="status">Spaardoel laden…</p></div>';
+  if (page === 'device') return deviceMarkup();
+  if (page === 'backups') return backupSettings();
+  if (game)
+    return `<form id="edit-form" data-game-price="${esc(game.id)}" class="settings-section">
+    ${field('Punten per sessie', 'price', game.price, 'number', 'min="1" max="100000" step="1" required')}
+    <div class="form-actions"><button class="primary" type="submit">Opslaan</button></div>
+  </form>`;
+  if (page === 'integrations')
+    return `<div class="admin-links">${integrations
+      .map(
+        ([id, name, glyph, hint]) =>
+          `<button type="button" data-admin-page="${id}">${icon(glyph)}<span><strong>${name}</strong><small>${hint}</small></span><small>${integrationStatus(id, cfg)}</small>${icon('right')}</button>`
+      )
+      .join('')}</div>`;
+  return settingsMarkup(page, cfg);
+}
+
+function familyMarkup() {
+  const members = state.data.members
+    .map((member) => {
+      const balance = state.data.balances[member.id] || { balance: 0, reserved: 0, available: 0 };
+      return `<div class="admin-family-row">
+      <button type="button" class="person" data-admin-member="${member.id}">${avatar(member)}<span>${esc(member.name)}</span>${icon('edit')}</button>
+      <div class="admin-family-balance"><span>${balance.balance} totaal · ${balance.reserved} gereserveerd · ${balance.available} beschikbaar</span><button type="button" class="secondary small" data-adjust-points="${member.id}" aria-label="Saldo aanpassen voor ${esc(member.name)}">Saldo aanpassen</button></div>
+    </div>`;
+    })
+    .join('');
+  return `<section class="settings-section"><h3>Gezinsleden</h3>
+    <div class="admin-family-list">${members}</div>
+    ${members ? '' : '<p class="muted">Er zijn nog geen gezinsleden.</p>'}
+    <button id="new-member" type="button" class="secondary">${icon('plus')}Gezinslid toevoegen</button>
+  </section>`;
+}
+
+function bindFamily() {
+  $('#new-member').onclick = () => actions.editEntity('members');
+  document.querySelectorAll('[data-admin-member]').forEach((button) => {
+    button.onclick = () => actions.editEntity('members', person(button.dataset.adminMember));
+  });
+  document.querySelectorAll('[data-adjust-points]').forEach((button) => {
+    button.onclick = () => adjustMemberPoints(button.dataset.adjustPoints);
+  });
+}
+
+function deviceMarkup() {
+  return `<p class="admin-scope">Geldt alleen voor deze browser.</p>
+    <form id="edit-form" class="settings-section">
+      <h3>Weergave</h3>
+      <label class="check-label"><input type="checkbox" name="dark" ${state.darkMode ? 'checked' : ''}>Donkere modus</label>
+      <label>Kerstmodus<select name="christmas">${[
+        ['off', 'Uit'],
+        ['auto', 'Automatisch · 6 t/m 26 december'],
+        ['on', 'Aan']
+      ]
+        .map(
+          ([value, label]) =>
+            `<option value="${value}" ${(state.screen.christmas || 'auto') === value ? 'selected' : ''}>${label}</option>`
+        )
+        .join('')}</select></label>
+      <h3>Foto’s</h3>
+      ${field('Na inactiviteit naar Immich (minuten, 0 = uit)', 'idle', state.screen.idle || 0, 'number', 'min="0" max="180" required')}
+      <label class="check-label"><input type="checkbox" name="shuffle" ${state.screen.shuffle ? 'checked' : ''}>Willekeurige fotovolgorde</label>
+      <label class="check-label"><input type="checkbox" name="crop" ${state.screen.crop ? 'checked' : ''}>Foto’s beeldvullend uitsnijden</label>
+      <p>Bij inactiviteit kan het bovenpaneel naar Immich wisselen. Tijdens invoer en bij Routines blijft het actieve paneel staan.</p>
+      <div class="form-actions"><button class="primary" type="submit">Opslaan</button></div>
+    </form>`;
+}
+
+function bindDevice() {
+  bindAdminForm((form) => {
+    const next = {
+      ...state.screen,
+      idle: Number(form.get('idle')),
+      shuffle: form.has('shuffle'),
+      crop: form.has('crop'),
+      christmas: form.get('christmas'),
+      dark: form.has('dark')
+    };
+    localStorage.setItem('samen-screen', JSON.stringify(next));
+    state.screen = next;
+    state.darkMode = next.dark;
+    applyTheme();
+    actions.render();
+  });
+}
+
+function bindGamePrice(game) {
+  let version = game.version;
+  bindAdminForm(async (form) => {
+    await api(`/api/admin/games/${game.id}`, {
+      method: 'POST',
+      body: JSON.stringify({ price: Number(form.get('price')), version })
+    });
+    version++;
+    await actions.refresh(true);
+  });
+}
 function adjustMemberPoints(memberId) {
   const member = person(memberId);
   if (!member) return;
@@ -55,7 +339,8 @@ function adjustMemberPoints(memberId) {
   };
   modal(
     `Puntensaldo aanpassen · ${esc(member.name)}`,
-    `<p class="notice">Boek een correctie bij of af. Je kunt optioneel een reden toevoegen aan de transactiehistorie. Gereserveerde punten voor openstaande beloningen blijven beschermd.</p><form id="points-adjustment-form"><div class="point-adjustment-balance"><span>Huidig totaal <strong>${balance.balance}</strong></span><span>Gereserveerd <strong>${balance.reserved}</strong></span><span>Beschikbaar <strong>${balance.available}</strong></span></div><div class="form-grid">${field('Correctie in punten (+ of −)', 'amount', '', 'number', 'min="-100000" max="100000" step="1" required')}<label class="full">Reden (optioneel)<textarea name="reason" maxlength="200"></textarea></label></div><p id="points-adjustment-preview" class="notice" role="status"></p><div class="form-actions"><button type="submit" class="primary">Correctie opslaan</button></div></form>`
+    `<p class="notice">Boek een correctie bij of af. Je kunt optioneel een reden toevoegen aan de transactiehistorie. Gereserveerde punten voor openstaande beloningen blijven beschermd.</p><form id="points-adjustment-form"><div class="point-adjustment-balance"><span>Huidig totaal <strong>${balance.balance}</strong></span><span>Gereserveerd <strong>${balance.reserved}</strong></span><span>Beschikbaar <strong>${balance.available}</strong></span></div><div class="form-grid">${field('Correctie in punten (+ of −)', 'amount', '', 'number', 'min="-100000" max="100000" step="1" required')}<label class="full">Reden (optioneel)<textarea name="reason" maxlength="200"></textarea></label></div><p id="points-adjustment-preview" class="notice" role="status"></p><div class="form-actions"><button type="submit" class="primary">Correctie opslaan</button></div></form>`,
+    { onClose: () => openAdmin('family') }
   );
   const form = $('#points-adjustment-form'),
     amountInput = form.elements.amount,
@@ -102,6 +387,7 @@ function adjustMemberPoints(memberId) {
     form.querySelectorAll('input,textarea,button').forEach((element) => {
       element.disabled = true;
     });
+    form.setAttribute('data-dialog-saving', '');
     $('#form-error').classList.add('hidden');
     try {
       await api('/api/admin/points/adjustments', {
@@ -110,7 +396,7 @@ function adjustMemberPoints(memberId) {
       });
       state.dialogDirty = false;
       await actions.refresh(true);
-      await openAdmin();
+      await openAdmin('family');
       toast('Puntensaldo aangepast en geregistreerd.');
     } catch (error) {
       errorInForm(error);
@@ -123,6 +409,7 @@ function adjustMemberPoints(memberId) {
         }
       }
     } finally {
+      form.removeAttribute('data-dialog-saving');
       if (form.isConnected) {
         form.querySelectorAll('input,textarea,button').forEach((element) => {
           element.disabled = false;
@@ -131,418 +418,4 @@ function adjustMemberPoints(memberId) {
       }
     }
   };
-}
-
-export function accountMarkup(a, index) {
-  return `<div class="account" data-account="${esc(a.id)}"><div class="account-head"><h3>CalDAV-account ${index + 1}</h3><button type="button" class="danger remove-account" aria-label="Account verwijderen">${icon('close')}</button></div>${field('Serveradres', 'caldav-url', a.url, 'url', 'required placeholder="https://calendar.example.org/dav/"')}${field('Gebruikersnaam', 'caldav-user', a.username, 'text', 'required autocomplete="off"')}${field(a.configured ? 'Nieuw wachtwoord (leeg = behouden)' : 'Wachtwoord', 'caldav-pass', '', 'password', 'autocomplete="new-password"')}<button type="button" class="secondary discover-cal">Agenda’s ophalen</button><div class="discovery">${calendarChoices(a.calendars || [], a.calendars || [])}</div></div>`;
-}
-export function calendarChoices(available, chosen) {
-  return available
-    .map((c) => {
-      const existing = chosen.find((x) => x.url === c.url);
-      return `<div class="calendar-choice" data-url="${esc(c.url)}" data-name="${esc(c.name)}"><label class="check-label"><input type="checkbox" ${existing ? 'checked' : ''}>${esc(c.name)}</label><label>Gezinslid<select><option value="">Hele gezin</option>${state.data.members.map((m) => `<option value="${m.id}"${selected(existing?.member, m.id)}>${esc(m.name)}</option>`).join('')}</select></label></div>`;
-    })
-    .join('');
-}
-export async function openAlbumPicker() {
-  const button = $('#discover-albums'),
-    form = $('#edit-form'),
-    dialog = $('#album-dialog'),
-    content = $('#album-dialog-content');
-  const chosen = new Set(
-    [...document.querySelectorAll('#albums [name=albums]:checked')].map((input) => input.value)
-  );
-  button.disabled = true;
-  content.innerHTML = `<div class="modal-head"><h2 id="album-picker-title">Immich-albums kiezen</h2><button type="button" id="close-album-dialog" aria-label="Sluiten">${icon('close')}</button></div><p class="album-picker-intro">Selecteer de albums die je in het dashboard wilt tonen.</p><div id="album-picker-list" class="album-picker-list"><p class="muted">Albums ophalen…</p></div><div class="form-actions"><button type="button" id="cancel-album-selection" class="secondary">Annuleren</button><button type="button" id="apply-album-selection" class="primary" disabled>Selectie toepassen</button></div><div id="album-picker-error" class="form-error hidden" role="alert"></div>`;
-  dialog.showModal();
-  const close = () => dialog.close();
-  $('#close-album-dialog').onclick = close;
-  $('#cancel-album-selection').onclick = close;
-  try {
-    const albums = await api('/api/admin/discover/immich', {
-      method: 'POST',
-      body: JSON.stringify({
-        url: form.immich_url.value,
-        key: form.immich_key.value
-      })
-    });
-    if (!Array.isArray(albums))
-      throw new Error('De albumlijst heeft een ongeldig antwoord opgeleverd.');
-    $('#album-picker-list').innerHTML =
-      albums
-        .map(
-          (album) =>
-            `<label class="check-label"><input type="checkbox" value="${esc(album.id)}" ${chosen.has(album.id) ? 'checked' : ''}>${esc(album.name)}</label>`
-        )
-        .join('') || '<p class="muted">Geen toegankelijke albums gevonden.</p>';
-    const applyButton = $('#apply-album-selection');
-    applyButton.disabled = false;
-    applyButton.onclick = () => {
-      const selected = [...document.querySelectorAll('#album-picker-list input:checked')].map(
-        (input) => ({
-          id: input.value,
-          name: input.parentElement.textContent.trim()
-        })
-      );
-      $('#albums').innerHTML =
-        selected
-          .map(
-            (album) =>
-              `<label class="check-label"><input type="checkbox" name="albums" value="${esc(album.id)}" checked>${esc(album.name)}</label>`
-          )
-          .join('') || '<p class="muted">Geen albums geselecteerd.</p>';
-      $('#albums').dispatchEvent(
-        new Event('input', {
-          bubbles: true
-        })
-      );
-      close();
-    };
-  } catch (error) {
-    $('#album-picker-error').textContent = error.message;
-    $('#album-picker-error').classList.remove('hidden');
-  } finally {
-    button.disabled = false;
-  }
-}
-export function renderAdmin() {
-  const c = state.adminCfg;
-  modal(
-    'Ons dashboard instellen',
-    `<div class="toolbar"><span class="small muted">Beheersessie · 30 minuten</span><button id="logout" class="secondary small">${icon('lock')}Vergrendelen</button></div><div class="admin-tabs" role="tablist" aria-label="Instellingen"><button type="button" id="admin-tab-general" role="tab" aria-selected="true" aria-controls="admin-general" data-admin-tab="general">Algemeen</button><button type="button" id="admin-tab-device" role="tab" aria-selected="false" aria-controls="admin-device" tabindex="-1" data-admin-tab="device">Dit apparaat</button></div><div id="admin-general" role="tabpanel" aria-labelledby="admin-tab-general"><section class="settings-section"><h3>Ons gezin</h3><p>Pas zo nodig punten aan; elke correctie wordt met reden vastgelegd.</p><div class="admin-family-list">${state.data.members
-      .map((m) => {
-        const balance = state.data.balances[m.id] || { balance: 0, reserved: 0, available: 0 };
-        return `<div class="admin-family-row"><button type="button" class="person" data-admin-member="${m.id}">${avatar(m)}<span>${esc(m.name)}</span>${icon('edit')}</button><div class="admin-family-balance"><span>${balance.balance} totaal · ${balance.reserved} gereserveerd · ${balance.available} beschikbaar</span><button type="button" class="secondary small" data-adjust-points="${m.id}" aria-label="Saldo aanpassen voor ${esc(m.name)}">Saldo aanpassen</button></div></div>`;
-      })
-      .join(
-        ''
-      )}</div><button id="new-member" class="secondary">${icon('plus')}Gezinslid toevoegen</button></section><form id="edit-form"><section class="settings-section"><h3>Logo en teksten</h3>${field('Titel', 'brand_title', c.brand_title, 'text', 'maxlength="40" required')}${field('Subtitel', 'brand_subtitle', c.brand_subtitle, 'text', 'maxlength="80"')}<div class="brand-image-controls"><div id="brand-image-preview" class="brand-image-preview">${c.brand_image ? `<img src="${esc(c.brand_image)}" alt="">` : '<span>s</span><span>✳</span>'}</div><div class="brand-image-actions"><label for="brand-image-file">Gezinsfoto voor het logo</label><input id="brand-image-file" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG of WebP; wordt verkleind opgeslagen.</small><button type="button" id="remove-brand-image" class="secondary small" ${c.brand_image ? '' : 'hidden'}>Foto verwijderen</button></div></div><input id="brand_image" name="brand_image" type="hidden" value="${esc(c.brand_image)}"></section><section class="settings-section"><h3>Algemeen</h3>${field('Tijdzone', 'timezone', c.timezone, 'text', 'required')}</section>${weatherSettings(c)}<section class="settings-section"><h3>Agenda · CalDAV</h3><p>Alleen-lezen. Selecteer de agenda’s die je wilt tonen. Synchronisatie loopt elke drie minuten; inloggegevens blijven op de server.</p><div id="accounts">${c.caldav.map(accountMarkup).join('')}</div><button type="button" id="add-account" class="secondary">${icon('plus')}Account toevoegen</button></section><section class="settings-section"><h3>Home Assistant-dashboard</h3>${field('Serveradres', 'ha_url', c.ha_url, 'url', 'placeholder="http://homeassistant.local:8123"')}${field('Dashboardpad', 'ha_dashboard', c.ha_dashboard || '/lovelace/0', 'text', 'required placeholder="/lovelace/0"')}<p>Vul het pad in van het dashboard dat je in Home Assistant hebt gemaakt, bijvoorbeeld <code>/lovelace/0</code> of <code>/dashboard-gezinsdashboard/overzicht</code>. Home Assistant verzorgt zelf de inhoud en bediening. Je browser moet toegang hebben tot dit adres en daar zo nodig zijn aangemeld.</p></section><section class="settings-section"><h3>Immich</h3>${field('Serveradres (zonder /api)', 'immich_url', c.immich_url, 'url', 'placeholder="http://immich.local:2283"')}${field(c.immich_configured ? 'Nieuwe API-sleutel (leeg = behouden)' : 'API-sleutel', 'immich_key', '', 'password', 'autocomplete="new-password"')}<button type="button" id="discover-albums" class="secondary">Albums ophalen</button><div id="albums" class="discovery">${c.albums.map((id) => `<label class="check-label"><input type="checkbox" name="albums" value="${esc(id)}" checked>Geselecteerd album ${esc(id.slice(0, 8))}</label>`).join('')}</div>${field('Wisseltijd (seconden)', 'slide_seconds', c.slide_seconds, 'number', 'min="5" max="300" required')}<p>Alleen geselecteerde albums zijn toegestaan. Foto’s worden uitsluitend gelezen. De servercache is begrensd.</p></section><div class="form-actions"><button type="submit" class="primary">Instellingen opslaan</button></div></form><section class="settings-section"><button id="sync-now" class="secondary">${icon('routine')}Nu synchroniseren</button><p class="notice">Sla gewijzigde instellingen eerst op.</p></section></div><div id="admin-device" role="tabpanel" aria-labelledby="admin-tab-device" hidden></div><p class="small muted" id="admin-version">Samen · versie ${esc($('meta[name="app-version"]').content)}</p>`
-  );
-  $('#admin-device').insertAdjacentHTML(
-    'beforeend',
-    `<section class="settings-section theme-setting"><h3>Weergave</h3><button id="theme-toggle" type="button" class="theme-toggle" role="switch" aria-checked="${state.darkMode}"><span class="theme-toggle-label"><strong>Donkere modus</strong><small>Alleen op dit scherm opgeslagen</small></span><span class="theme-switch-track" aria-hidden="true"><span></span></span></button></section>`
-  );
-  $('#theme-toggle').onclick = (event) => {
-    const toggle = event.currentTarget,
-      next = !state.darkMode;
-    try {
-      localStorage.setItem('samen-theme', next ? 'dark' : 'light');
-    } catch {
-      toast('De thema-instelling kan niet op dit scherm worden opgeslagen.');
-      return;
-    }
-    state.darkMode = next;
-    applyTheme();
-    toggle.setAttribute('aria-checked', String(state.darkMode));
-    toggle.classList.toggle('active', state.darkMode);
-  };
-  let generalDirty = false,
-    deviceDirty = false,
-    gamesDirty = false,
-    brandImageTask = Promise.resolve(),
-    brandImageError = null,
-    brandImageSelection = 0;
-  $('#dialog').oninput = (event) => {
-    if (event.target.closest('#admin-device')) deviceDirty = true;
-    else generalDirty = true;
-    state.dialogDirty = generalDirty || deviceDirty || gamesDirty;
-  };
-  const updateBrandImagePreview = (value) => {
-    const preview = $('#brand-image-preview');
-    preview.innerHTML = value
-      ? `<img src="${esc(value)}" alt="">`
-      : '<span>s</span><span>✳</span>';
-  };
-  $('#brand-image-file').onchange = (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-    const selection = ++brandImageSelection;
-    brandImageError = null;
-    brandImageTask = (async () => {
-      if (
-        !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-        file.size > 12 * 1024 * 1024
-      )
-        throw new Error('Kies een JPEG-, PNG- of WebP-foto van maximaal 12 MB.');
-      const bitmap = await createImageBitmap(file);
-      try {
-        const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height)),
-          canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-        const context = canvas.getContext('2d');
-        context.fillStyle = '#fff';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
-        if (!blob || blob.size > 400_000)
-          throw new Error('Deze foto kan niet klein genoeg worden gemaakt. Kies een andere foto.');
-        const image = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(new Error('De foto kon niet worden gelezen.'));
-          reader.readAsDataURL(blob);
-        });
-        if (selection !== brandImageSelection) return;
-        $('#brand_image').value = image;
-        updateBrandImagePreview(image);
-        $('#remove-brand-image').hidden = false;
-        generalDirty = true;
-        state.dialogDirty = true;
-      } finally {
-        bitmap.close();
-      }
-    })().catch((error) => {
-      if (selection !== brandImageSelection) return;
-      brandImageError = error;
-      errorInForm(error);
-    });
-  };
-  $('#remove-brand-image').onclick = () => {
-    brandImageSelection++;
-    brandImageTask = Promise.resolve();
-    $('#brand_image').value = '';
-    $('#brand-image-file').value = '';
-    updateBrandImagePreview('');
-    $('#remove-brand-image').hidden = true;
-    brandImageError = null;
-    generalDirty = true;
-    state.dialogDirty = true;
-  };
-  const tabs = [...document.querySelectorAll('[data-admin-tab]')];
-
-  function selectAdminTab(button) {
-    for (const t of tabs) {
-      const active = t === button;
-      t.setAttribute('aria-selected', String(active));
-      t.tabIndex = active ? 0 : -1;
-      $('#admin-' + t.dataset.adminTab).hidden = !active;
-    }
-  }
-  tabs.forEach((button, index) => {
-    button.onclick = () => selectAdminTab(button);
-    button.onkeydown = (event) => {
-      let next;
-      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') next = tabs[1 - index];
-      else if (event.key === 'Home') next = tabs[0];
-      else if (event.key === 'End') next = tabs[1];
-      if (next) {
-        event.preventDefault();
-        selectAdminTab(next);
-        next.focus();
-      }
-    };
-  });
-  $('#admin-device').insertAdjacentHTML(
-    'beforeend',
-    `<p class="notice">Deze voorkeuren worden in deze browser opgeslagen en gelden niet voor andere apparaten.</p><form id="screen-form"><label>Kerstmodus<select name="christmas">${[
-      ['off', 'Uit'],
-      ['auto', 'Automatisch · 6 t/m 26 december'],
-      ['on', 'Aan']
-    ]
-      .map(
-        ([value, label]) =>
-          `<option value="${value}" ${(state.screen.christmas || 'auto') === value ? 'selected' : ''}>${label}</option>`
-      )
-      .join(
-        ''
-      )}</select></label>${field('Na inactiviteit naar Immich (minuten, 0 = uit)', 'idle', state.screen.idle || 0, 'number', 'min="0" max="180" required')}<label class="check-label"><input type="checkbox" name="shuffle" ${state.screen.shuffle ? 'checked' : ''}>Willekeurige fotovolgorde</label><label class="check-label"><input type="checkbox" name="crop" ${state.screen.crop ? 'checked' : ''}>Foto’s beeldvullend uitsnijden</label><p class="notice">Bij inactiviteit wisselt alleen het bovenpaneel naar Immich. Tijdens invoer en bij Routines blijft het actieve paneel staan.</p><div class="form-actions"><button class="primary" type="submit">Opslaan op dit scherm</button></div></form>`
-  );
-  $('#screen-form').onsubmit = async (event) => {
-    event.preventDefault();
-    try {
-      const f = new FormData(event.target),
-        next = {
-          idle: Number(f.get('idle')),
-          shuffle: f.has('shuffle'),
-          crop: f.has('crop'),
-          christmas: f.get('christmas')
-        };
-      localStorage.setItem('samen-screen', JSON.stringify(next));
-      state.screen = next;
-      deviceDirty = false;
-      state.dialogDirty = generalDirty || gamesDirty;
-      const returnToAdmin = !generalDirty && !gamesDirty;
-      if (!state.dialogDirty) $('#dialog').close();
-      await actions.refresh(true);
-      if (returnToAdmin) await actions.openAdmin();
-      toast('Opgeslagen op dit scherm');
-    } catch (error) {
-      errorInForm(error);
-    }
-  };
-  bindRewardAdmin();
-  bindSavingsAdmin();
-  bindGameAdmin((dirty) => {
-    gamesDirty = dirty;
-    state.dialogDirty = generalDirty || deviceDirty || gamesDirty;
-  });
-  $('#logout').onclick = async () => {
-    await api('/api/logout', {
-      method: 'POST'
-    });
-    state.dialogDirty = false;
-    $('#dialog').close();
-    toast('Beheer vergrendeld');
-  };
-  $('#new-member').onclick = () => {
-    if (state.dialogDirty)
-      return confirmDiscard(
-        () => actions.editEntity('members'),
-        'Niet-opgeslagen instellingen verlaten?'
-      );
-    actions.editEntity('members');
-  };
-  document.querySelectorAll('[data-admin-member]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const memberToEdit = person(b.dataset.adminMember);
-        if (state.dialogDirty)
-          return confirmDiscard(
-            () => actions.editEntity('members', memberToEdit),
-            'Niet-opgeslagen instellingen verlaten?'
-          );
-        actions.editEntity('members', memberToEdit);
-      })
-  );
-  document.querySelectorAll('[data-adjust-points]').forEach(
-    (button) =>
-      (button.onclick = () => {
-        const openAdjustment = () => adjustMemberPoints(button.dataset.adjustPoints);
-        if (state.dialogDirty)
-          return confirmDiscard(openAdjustment, 'Niet-opgeslagen instellingen verlaten?');
-        openAdjustment();
-      })
-  );
-  $('#add-account').onclick = () => {
-    $('#accounts').insertAdjacentHTML(
-      'beforeend',
-      accountMarkup(
-        {
-          id: uuid(),
-          url: '',
-          username: '',
-          calendars: []
-        },
-        document.querySelectorAll('.account').length
-      )
-    );
-    generalDirty = true;
-    state.dialogDirty = true;
-    bindAccounts();
-  };
-  bindAccounts();
-  const weatherLocation = bindWeatherSettings(c.weather_location);
-  $('#discover-albums').onclick = openAlbumPicker;
-  bindForm(
-    async () => {
-      let selection;
-      do {
-        selection = brandImageSelection;
-        await brandImageTask;
-      } while (selection !== brandImageSelection);
-      if (brandImageError) throw brandImageError;
-      const f = new FormData($('#edit-form')),
-        cfg = {
-          ...c,
-          brand_title: f.get('brand_title'),
-          brand_subtitle: f.get('brand_subtitle'),
-          brand_image: f.get('brand_image'),
-          timezone: f.get('timezone'),
-          weather_enabled: f.has('weather_enabled'),
-          weather_location: weatherLocation(),
-          ha_url: f.get('ha_url'),
-          ha_dashboard: f.get('ha_dashboard'),
-          immich_url: f.get('immich_url'),
-          immich_key: f.get('immich_key'),
-          slide_seconds: Number(f.get('slide_seconds')),
-          albums: f.getAll('albums'),
-          caldav: [...document.querySelectorAll('.account')].map(readAccount)
-        };
-      await api('/api/admin/settings', {
-        method: 'POST',
-        body: JSON.stringify(cfg)
-      });
-      refreshWeather(true);
-      api('/api/admin/sync', {
-        method: 'POST'
-      })
-        .then(() => actions.refresh())
-        .catch((e) => toast(e.message));
-    },
-    () => {
-      generalDirty = false;
-      return deviceDirty || gamesDirty;
-    },
-    () => (deviceDirty || gamesDirty ? undefined : actions.openAdmin())
-  );
-  $('#sync-now').onclick = async () => {
-    const b = $('#sync-now');
-    b.disabled = true;
-    b.textContent = 'Synchroniseren…';
-    try {
-      await api('/api/admin/sync', {
-        method: 'POST'
-      });
-      await actions.refresh();
-      const failed = Object.values(state.data.status).some((s) => !s.ok);
-      toast(
-        failed
-          ? 'Synchronisatie afgerond met fouten. Bekijk de verbindingsstatus.'
-          : 'Synchronisatie afgerond'
-      );
-    } catch (e) {
-      errorInForm(e);
-    } finally {
-      b.disabled = false;
-      b.textContent = 'Nu synchroniseren';
-    }
-  };
-}
-export function readAccount(el) {
-  return {
-    id: el.dataset.account,
-    url: el.querySelector('[name=caldav-url]').value,
-    username: el.querySelector('[name=caldav-user]').value,
-    password: el.querySelector('[name=caldav-pass]').value,
-    calendars: [...el.querySelectorAll('.calendar-choice')]
-      .filter((c) => c.querySelector('input').checked)
-      .map((c) => ({
-        url: c.dataset.url,
-        name: c.dataset.name,
-        member: c.querySelector('select').value
-      }))
-  };
-}
-export function bindAccounts() {
-  document.querySelectorAll('.account').forEach((el) => {
-    el.querySelector('.remove-account').onclick = () => {
-      if (confirm('Dit account uit de configuratie verwijderen? Sla daarna de instellingen op.')) {
-        el.dispatchEvent(
-          new Event('input', {
-            bubbles: true
-          })
-        );
-        el.remove();
-        state.dialogDirty = true;
-      }
-    };
-    el.querySelector('.discover-cal').onclick = async () => {
-      const b = el.querySelector('.discover-cal');
-      b.disabled = true;
-      try {
-        const a = readAccount(el),
-          available = await api('/api/admin/discover/caldav', {
-            method: 'POST',
-            body: JSON.stringify(a)
-          });
-        el.querySelector('.discovery').innerHTML =
-          calendarChoices(available, a.calendars) || '<p>Geen agenda’s gevonden.</p>';
-      } catch (e) {
-        errorInForm(e);
-      } finally {
-        b.disabled = false;
-      }
-    };
-  });
 }

@@ -79,7 +79,11 @@ def login(page):
     page.get_by_role("button", name="Beheerinstellingen", exact=True).click()
     page.get_by_label("Beheerwachtwoord").fill(PASSWORD)
     page.get_by_role("button", name="Ontgrendelen").click()
-    expect(page.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
+    expect(page.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+
+
+def admin_page(page, name):
+    page.get_by_role("navigation", name="Beheeronderdelen").get_by_text(name, exact=True).click()
 
 
 def add_member(page, name="Alex", role="Kind"):
@@ -101,8 +105,8 @@ def add_member(page, name="Alex", role="Kind"):
     }""")
     expect(page.locator("#member-avatar-preview img")).to_be_visible()
     page.get_by_role("button", name="Opslaan", exact=True).click()
-    expect(page.get_by_role("heading", name="Ons dashboard instellen")).to_be_visible()
-    page.get_by_role("button", name="Sluiten", exact=True).click()
+    expect(page.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Terug naar dashboard", exact=True).click()
 
 
 def save(page):
