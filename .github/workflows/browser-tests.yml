@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium]
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -19,7 +19,7 @@ jobs:
       - run: pip install -r requirements-test.txt
       - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
-      - run: python -m pytest tests/e2e/test_dashboard.py tests/e2e/test_wall.py tests/e2e/test_christmas.py -k 'navigation_responsive or integrations_fill or integrations_expand or child_mode_personal or child_tree_tracks or wall_controls_support' --browser ${{ matrix.browser }} --tracing retain-on-failure --screenshot only-on-failure --junitxml=test-results/results.xml
+      - run: python -m pytest tests/e2e/test_dashboard.py tests/e2e/test_wall.py tests/e2e/test_christmas.py -k 'analog_clock_and_agenda_toolbar or navigation_responsive or integrations_fill or integrations_expand or child_mode_personal or child_tree_tracks or wall_controls_support' --browser ${{ matrix.browser }} --tracing retain-on-failure --screenshot only-on-failure --junitxml=test-results/results.xml
       - uses: actions/upload-artifact@v6
         if: always()
         with:
