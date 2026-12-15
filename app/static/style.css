@@ -4985,7 +4985,7 @@ body {
 
 .dashboard-status {
   --header-clock-size: 56px;
-  --clock-size: var(--header-clock-size);
+  --clock-size: max(48px, var(--header-clock-size));
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4993,8 +4993,8 @@ body {
 }
 
 .topbar #clock-toggle {
-  min-width: max(48px, var(--clock-size));
-  min-height: max(48px, var(--clock-size));
+  min-width: var(--clock-size);
+  min-height: var(--clock-size);
   margin: 0;
 }
 
@@ -5273,7 +5273,7 @@ body {
   }
 
   .dashboard-status {
-    --clock-size: 40px;
+    --clock-size: 48px;
     gap: 4px;
   }
 
