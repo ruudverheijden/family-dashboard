@@ -107,7 +107,7 @@ def test_navigation_responsive_UI01_09(dashboard, size):
     p = dashboard
     p.set_viewport_size(dict(zip(("width", "height"), size)))
     nav = p.locator(".dashboard-nav")
-    expect(nav).to_have_css("position", "fixed")
+    expect(nav).to_be_in_viewport()
     bounds = nav.bounding_box()
     assert bounds["y"] + bounds["height"] == pytest.approx(size[1], abs=1)
     if size[0] >= 761:
@@ -131,6 +131,8 @@ def test_navigation_responsive_UI01_09(dashboard, size):
     previous = p.locator(".date-nav h2").inner_text()
     p.get_by_role("button", name="Volgende week").click()
     expect(p.locator(".date-nav h2")).not_to_have_text(previous)
+    p.locator("#dashboard-pane").evaluate("pane => pane.scrollTop = pane.scrollHeight")
+    assert nav.bounding_box() == bounds
     title = p.locator(".date-nav h2").inner_text()
     if size[0] <= 760:
         expect(p.locator(".day-task-cell").first).to_have_css("display", "flex")
@@ -1236,7 +1238,7 @@ def photos(p):
 
 
 @pytest.mark.parametrize("size", [(390, 664), (750, 342), (1080, 1920), (1440, 1000)])
-def test_integrations_fill_screen_below_topbar(dashboard, size):
+def test_integrations_fill_available_space_between_navigation_bars(dashboard, size):
     p = dashboard
     p.set_viewport_size(dict(zip(("width", "height"), size)))
 
@@ -1258,6 +1260,11 @@ def test_integrations_fill_screen_below_topbar(dashboard, size):
         ),
     )
     p.reload()
+    media = p.locator("#wall-media")
+    topbar = p.locator(".topbar")
+    nav = p.get_by_role("navigation", name="Hoofdnavigatie")
+    bars = [topbar.bounding_box(), nav.bounding_box()]
+    normal_media = media.bounding_box()
     p.get_by_role("tab", name="Home Assistant", exact=True).click()
     p.get_by_role("button", name="Vergroten").click()
     frame = p.locator("#ha-dashboard")
@@ -1265,32 +1272,37 @@ def test_integrations_fill_screen_below_topbar(dashboard, size):
     expect(frame).to_have_attribute(
         "src", "http://home-assistant.example.test:8123/dashboard-family/overview"
     )
-    expect(p.locator(".dashboard-nav")).to_be_hidden()
-    expect(p.locator(".topbar")).to_be_in_viewport()
+    expect(nav).to_be_in_viewport()
+    expect(topbar).to_be_in_viewport()
+    expect(p.locator("#dashboard-pane")).to_be_hidden()
+    assert [topbar.bounding_box(), nav.bounding_box()] == bars
+    grown_media = media.bounding_box()
+    assert grown_media["x"] == normal_media["x"]
+    assert grown_media["width"] == normal_media["width"]
+    assert grown_media["height"] > normal_media["height"]
+    assert grown_media["y"] + grown_media["height"] == pytest.approx(bars[1]["y"], abs=1)
 
-    header = p.locator(".topbar").bounding_box()
-    frame_box = frame.bounding_box()
-    assert frame_box["x"] == 0
-    assert frame_box["y"] == pytest.approx(header["y"] + header["height"], abs=1)
-    assert frame_box["width"] == pytest.approx(size[0], abs=1)
-    assert frame_box["y"] + frame_box["height"] == pytest.approx(size[1], abs=1)
-    assert (
-        p.evaluate("document.elementFromPoint(innerWidth / 2, innerHeight - 2).id")
-        == "ha-dashboard"
-    )
+    def assert_fills_media(content):
+        bounds = content.bounding_box()
+        assert bounds["x"] == pytest.approx(grown_media["x"], abs=2)
+        assert bounds["y"] == pytest.approx(grown_media["y"], abs=2)
+        assert bounds["width"] == pytest.approx(grown_media["width"], abs=2)
+        assert bounds["height"] == pytest.approx(grown_media["height"], abs=2)
+        assert content.evaluate("""element => {
+            const rect = element.getBoundingClientRect();
+            return element.contains(document.elementFromPoint(rect.x + rect.width / 2,
+                rect.bottom - 2));
+        }""")
+
+    assert_fills_media(frame)
 
     p.keyboard.press("Escape")
-    expect(p.locator(".dashboard-nav")).to_be_visible()
+    expect(p.locator("#dashboard-pane")).to_be_visible()
+    assert media.bounding_box() == normal_media
     p.get_by_role("tab", name="Immich", exact=True).click()
     p.get_by_role("button", name="Vergroten").click()
-    stage_box = p.locator(".photo-stage").bounding_box()
-    assert stage_box["x"] == 0
-    assert stage_box["y"] == pytest.approx(header["y"] + header["height"], abs=1)
-    assert stage_box["width"] == pytest.approx(size[0], abs=1)
-    assert stage_box["y"] + stage_box["height"] == pytest.approx(size[1], abs=1)
-    assert p.evaluate(
-        "Boolean(document.elementFromPoint(innerWidth / 2, innerHeight - 2).closest('.photo-stage'))"
-    )
+    assert [topbar.bounding_box(), nav.bounding_box()] == bars
+    assert_fills_media(p.locator(".photo-stage"))
 
 
 @pytest.mark.parametrize("tab", ["Home Assistant", "Immich"])
@@ -1300,19 +1312,15 @@ def test_unconfigured_integrations_expand_the_empty_state(dashboard, tab):
     p.get_by_role("tab", name=tab, exact=True).click()
     p.get_by_role("button", name="Vergroten").click()
     p.set_viewport_size({"width": 750, "height": 342})
-    p.wait_for_function(
-        """() => {
-            const header = document.querySelector('.topbar').getBoundingClientRect();
-            const media = document.querySelector('#wall-media').getBoundingClientRect();
-            return Math.abs(media.top - header.bottom) < 1;
-        }"""
-    )
     empty = p.get_by_role("tabpanel", name=tab, include_hidden=True).locator(".empty")
     expect(empty).to_be_visible()
-    header = p.locator(".topbar").bounding_box()
+    expect(p.locator("#dashboard-pane")).to_be_hidden()
+    media = p.locator("#wall-media").bounding_box()
+    nav = p.get_by_role("navigation", name="Hoofdnavigatie").bounding_box()
     box = empty.bounding_box()
-    assert box["y"] == pytest.approx(header["y"] + header["height"], abs=1)
-    assert box["y"] + box["height"] == pytest.approx(342, abs=1)
+    assert box["y"] == pytest.approx(media["y"], abs=2)
+    assert box["y"] + box["height"] <= nav["y"] + 1
+    expect(empty.get_by_role("button")).to_be_in_viewport()
     p.get_by_role("button", name="Sluiten", exact=True).click()
     expect(p.get_by_role("button", name="Boodschappen", exact=True)).to_be_in_viewport()
 

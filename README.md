@@ -533,6 +533,9 @@ Gebruik indien nodig `DATA_DIR`, `CACHE_DIR`, `ADMIN_PASSWORD` of `LOCAL_PORT`
 om deze opstelling aan te passen. Stel de koppelingen in via **Beheer**.
 De server moet Open-Meteo via HTTPS kunnen bereiken om live weer te tonen.
 De lokale live acceptatie gebruikt echte integraties en aparte opslag. Voer `./tools/test-local` uit. Deze opdracht maakt ook de privétestdiensten en accounts aan.
+Voor dagelijkse UI-controle draait `./tools/test-local --browser-only` de
+Playwright-regressies met Chromium en fictieve gegevens. Voeg `--chrome` toe voor
+de lokaal geïnstalleerde Google Chrome.
 Je kunt ze afzonderlijk voorbereiden met `.venv/bin/python tools/prepare_live.py --start`.
 Wachtwoorden en tokens blijven in `.local-test/`, uitgesloten van Git en
 Docker-builds. `./tools/test-local --live-only` draait alleen de live proeven.

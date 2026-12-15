@@ -251,3 +251,25 @@ def test_dashboard_split_persists_and_restores_after_expansion(dashboard):
     page.reload()
     expect(divider).to_be_visible()
     assert media.bounding_box()["height"] == pytest.approx(adjusted_height, abs=1)
+
+
+@pytest.mark.only_browser("chromium")
+@pytest.mark.browser_context_args(
+    has_touch=True, is_mobile=True, viewport={"width": 1920, "height": 1080}
+)
+def test_wall_controls_support_touch_in_chromium(dashboard):
+    page = dashboard
+    assert page.evaluate("matchMedia('(pointer: coarse)').matches")
+    nav = page.get_by_role("navigation", name="Hoofdnavigatie")
+    nav_bounds = nav.bounding_box()
+    page.get_by_role("tab", name="Home Assistant", exact=True).tap()
+    expect(page.get_by_role("tabpanel", name="Home Assistant")).to_be_visible()
+    page.get_by_role("button", name="Vergroten").tap()
+    expect(page.locator("#dashboard-pane")).to_be_hidden()
+    assert nav.bounding_box() == nav_bounds
+
+    nav.get_by_role("button", name="Spelletjes", exact=True).tap()
+    expect(page.get_by_role("region", name="Spelletjes")).to_be_visible()
+    page.get_by_role("tab", name="Immich", exact=True).tap()
+    expect(page.get_by_role("tabpanel", name="Immich")).to_be_visible()
+    assert nav.bounding_box() == nav_bounds

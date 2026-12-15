@@ -4992,8 +4992,8 @@ body {
 }
 
 .topbar #clock-toggle {
-  min-width: var(--clock-size);
-  min-height: var(--clock-size);
+  min-width: max(48px, var(--clock-size));
+  min-height: max(48px, var(--clock-size));
   margin: 0;
 }
 
@@ -5086,6 +5086,7 @@ body {
 }
 
 /* Reduce backdrop blur around frequently updated routine cards. */
+.child-mode .topbar::before,
 .child-mode .dashboard-nav,
 .child-mode #child-mode-close,
 .child-mode-page .secondary,

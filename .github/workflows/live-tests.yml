@@ -23,9 +23,9 @@ jobs:
           .venv/bin/python -m playwright install --with-deps chromium firefox webkit
       - run: .venv/bin/python tools/prepare_live.py --start
       - if: ${{ !inputs.container }}
-        run: ./tools/test-local --live-only
+        run: ./tools/test-local --live-only --all-browsers
       - if: ${{ inputs.container }}
-        run: ./tools/test-local --live-only --container
+        run: ./tools/test-local --live-only --all-browsers --container
       - uses: actions/upload-artifact@v6
         if: always()
         with:

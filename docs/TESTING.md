@@ -4,6 +4,33 @@ Uitgangspunt: [requirements v0.4 met status per requirement en resterende TODO�
 
 ## Uitvoeren
 
+Voor dagelijkse veranderingen aan het dashboard is Chromium de eerste controle.
+Installeer eenmalig de ontwikkeldependencies en de Playwright-browser en draai
+de regressies met een tijdelijke database en fictieve integraties:
+
+```sh
+.venv/bin/python -m playwright install chromium
+./tools/test-local --browser-only
+./tools/test-local --browser-only --chrome
+```
+
+`--chrome` gebruikt Google Chrome als die op de machine is geïnstalleerd.
+Zonder die optie gebruikt Playwright de Chromium-versie bij de vastgepinde
+Playwright-versie. De browser-only run heeft geen Docker of live diensten nodig.
+Bij een mislukte test staan het screenshot, de trace en het JUnit-resultaat
+onder `test-results/local/`. Voor één bestand kun je ook direct
+`.venv/bin/python -m pytest tests/e2e/test_wall.py -q` draaien.
+
+Fully Kiosk gebruikt de Android WebView-provider van het apparaat. Chromium
+met een breed touchscreenviewport en touch-invoer geeft een snelle regressiecheck.
+Voor definitieve acceptatie op het iiyama-scherm noteer je in Fully onder
+**Other Settings → Device Info** de WebView-versie. Open dan een testinstallatie
+in Fully en controleer tikbediening, wisselen tussen de panelen, vergroten en
+terugkeren, kindmodus met foto en geluid en herstel na het wekken van het scherm.
+Zie de [Fully-documentatie](https://www.fully-kiosk.com/docs/en/faq/badweb).
+
+Voor de volledige ontwikkelcontrole en de browsermatrix:
+
 ```sh
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/ruff check .
@@ -60,7 +87,7 @@ De softwarematrix omvat Chromium, Firefox en WebKit. De fysieke criteria voor aa
 ./tools/test-local
 ```
 
-`tools/test-local` maakt bij gebruik van de standaarddiensten eerst automatisch de privétestomgeving gereed en voert daarna de backendtests, opmaak-/modulechecks, de bestaande browserregressies en de live suite achter elkaar uit. De standaardmatrix bestaat uit Chromium, Firefox en WebKit, elk in een eigen pytest-proces. De live suite leest automatisch `.local-test/settings.json`. Met `--settings /absoluut/pad/settings.json` kun je eigen **testdiensten** kiezen. Gebruik een agenda waarin de proef tijdelijk een afspraak mag aanmaken, wijzigen en verwijderen. De proef ruimt die afspraak ook bij een fout op.
+`tools/test-local` maakt bij gebruik van de standaarddiensten eerst automatisch de privétestomgeving gereed en voert daarna de backendtests, opmaak-/modulechecks, browserregressies en live suite achter elkaar uit. Lokaal is Chromium de standaard. Voeg `--all-browsers` toe voor de matrix met Chromium, Firefox en WebKit zoals in GitHub Actions. De live suite leest automatisch `.local-test/settings.json`. Met `--settings /absoluut/pad/settings.json` kun je eigen **testdiensten** kiezen. Gebruik een agenda waarin de proef tijdelijk een afspraak mag aanmaken, wijzigen en verwijderen. De proef ruimt die afspraak ook bij een fout op.
 
 ```sh
 # Alleen de echte integratieproeven en lokale gebruikersacties
