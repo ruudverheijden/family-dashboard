@@ -1948,3 +1948,14 @@ publiceerde Git-tag `v0.5.0` vanaf commit
   zijn overgeslagen. Ruff, de opmaakcontroles, JavaScript-syntax,
   modulegrenzen en `git diff --check` slaagden.
 - De releaseworkflow voert de containercontrole en de browseracceptatie uit.
+
+## Automatische Docker Hub-release bij versieverhoging
+
+- De workflow-YAML is lokaal ingelezen. De validatie- en tagstappen zijn
+  uitgevoerd met een tijdelijke Git-repository en een lokale remote.
+- Versieverhoging op `main`, een handmatige tagpush en een handmatige
+  workflowstart leverden de verwachte versie op. Een ongewijzigde versie
+  sloeg de release over. Een versieverlaging, afwijkend Docker-label en
+  verkeerde tag werden geweigerd.
+- De Git-proef bevestigde dat de tag op de geteste commit komt, bij een
+  herstart kan worden hergebruikt en bij een andere doelcommit wordt geweigerd.

@@ -1,7 +1,9 @@
 name: Release Docker Hub
 on:
   push:
+    branches: [main]
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    paths: [app/version.py, Dockerfile]
   workflow_dispatch:
     inputs:
       version:
@@ -31,18 +33,22 @@ jobs:
         id: release
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
+          PREVIOUS_COMMIT: ${{ github.event.before }}
         run: |
           set -euo pipefail
 
           case "$GITHUB_EVENT_NAME" in
             push)
-              if [[ ! "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+              if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+                VERSION="$(python -c 'from app.version import VERSION; print(VERSION)')"
+              elif [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+                VERSION="${BASH_REMATCH[1]}"
+              else
                 echo "Gebruik een releasetag zoals v0.4.1." >&2
                 exit 1
               fi
-              VERSION="${BASH_REMATCH[1]}"
               if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
-                echo "De releasetag moet verwijzen naar een commit op main." >&2
+                echo "De release moet verwijzen naar een commit op main." >&2
                 exit 1
               fi
               ;;
@@ -64,18 +70,61 @@ jobs:
           fi
           grep -Fx "LABEL org.opencontainers.image.version=\"$VERSION\"" Dockerfile
           VERSION="$VERSION" python -c 'import os; from app.version import VERSION; assert VERSION == os.environ["VERSION"]'
+
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            previous_version="$(git show "$PREVIOUS_COMMIT:app/version.py" |
+              sed -nE 's/^VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p')"
+            if [[ ! "$previous_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "De vorige versie op main kon niet worden vastgesteld." >&2
+              exit 1
+            fi
+            if [[ "$previous_version" == "$VERSION" ]]; then
+              echo "Versie $VERSION is gelijk gebleven."
+              exit 0
+            fi
+            if [[ "$(printf '%s\n' "$previous_version" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]]; then
+              echo "Verhoog de versie op main om automatisch te publiceren." >&2
+              exit 1
+            fi
+          fi
           printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
 
   checks:
     needs: validate
+    if: needs.validate.outputs.version != ''
     uses: ./.github/workflows/checks.yml
 
   browsers:
     needs: validate
+    if: needs.validate.outputs.version != ''
     uses: ./.github/workflows/browser-tests.yml
 
-  publish:
+  tag:
     needs: [validate, checks, browsers]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: v${{ needs.validate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Maak of controleer de releasetag
+        run: |
+          set -euo pipefail
+          ref="refs/tags/$TAG"
+          if git show-ref --verify --quiet "$ref"; then
+            if [[ "$(git rev-parse "$ref^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+              echo "$TAG verwijst al naar een andere commit." >&2
+              exit 1
+            fi
+          else
+            git push origin "HEAD:$ref"
+          fi
+
+  publish:
+    needs: [validate, tag]
     runs-on: ubuntu-latest
     env:
       IMAGE: docker.io/ruudv/family-dashboard

@@ -174,16 +174,19 @@ GitHub Actions-run en de digest waarmee je de image kunt vastzetten.
 1. Stel in GitHub onder **Settings → Secrets and variables → Actions** het
    repositorygeheim `DOCKERHUB_TOKEN` in. Gebruik een token van `ruudv` met
    schrijfrechten voor de Docker Hub-repository.
-2. Werk het versielabel in `Dockerfile` en `VERSION` in `app/version.py` bij en
+2. Verhoog het versielabel in `Dockerfile` en `VERSION` in `app/version.py` en
    zet de releasewijzigingen op `main`.
-3. Maak op de releasecommit de Git-tag `vX.Y.Z`, met hetzelfde versienummer,
-   en push die tag naar `origin`. De push start **Release Docker Hub** op GitHub.
-   De [release-instructies](../README.md#publiceren-via-github-actions) geven de Git-opdrachten.
-4. Controleer de samenvatting. De workflow publiceert na de backend-,
-   container- en browsertests en verifieert dat de versietag en `latest`
-   dezelfde digest hebben en Linux amd64 en arm64 aanbieden.
+3. **Release Docker Hub** start automatisch bij de versieverhoging. Na de
+   backend-, container- en browsertests maakt de workflow de Git-tag `vX.Y.Z`
+   op de releasecommit. Daarvoor gebruikt die stap het ingebouwde GitHub-token
+   met schrijftoegang tot repository-inhoud.
+4. Controleer de samenvatting. De workflow publiceert de versietag en
+   `latest` en verifieert dat ze dezelfde digest hebben en Linux amd64 en arm64
+   aanbieden.
 
 Elke uitvoering gebruikt de commit die bij het starten is geselecteerd.
+Een handmatig gepushte tag kan de workflow ook starten. Bij een herstart kan de
+workflow een bestaande tag hergebruiken als die naar dezelfde commit wijst.
 Bij een fout na het publiceren controleer je eerst de bestaande tags en
 eventuele nieuwere releases voordat je opnieuw probeert. Voor herstel in
 Portainer maak je eerst een back-up, zet je `DASHBOARD_IMAGE` op de gewenste

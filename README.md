@@ -551,22 +551,15 @@ Code, voorbeeldconfiguratie en tests bevatten uitsluitend generieke of fictieve 
 
 ### Publiceren via GitHub Actions
 
-Zet het versienummer in `app/version.py` en het versielabel in `Dockerfile` gelijk,
-en merge de releasecommit naar `main`. Maak op die commit een nieuwe Git-tag
-zoals `v0.4.1` en push alleen die tag. Dat kan vanaf elke omgeving met schrijftoegang:
+Verhoog het versienummer in `app/version.py` en zet hetzelfde versielabel in
+`Dockerfile`. Zodra de releasecommit op `main` staat, start GitHub de
+[releaseworkflow](.github/workflows/release.yml). Na de backend-, container- en
+browsertests maakt de workflow de Git-tag `vX.Y.Z` op die commit en publiceert
+hij `X.Y.Z` en `latest` naar Docker Hub.
 
-```sh
-git fetch origin main
-git tag v0.4.1 origin/main
-git push origin refs/tags/v0.4.1
-```
-
-Controleer vóór het taggen dat `origin/main` de bedoelde releasecommit is; een tag
-op een oudere commit op `main` kan ook een release starten. De
-[releaseworkflow](.github/workflows/release.yml) verifieert de versie, draait de
-checks en browsertests en publiceert daarna de versietag én `latest` naar Docker Hub.
-De workflow draait bij GitHub; er hoeft geen lokale browser open te staan.
-Een handmatige start op `main` blijft als fallback beschikbaar.
+Een wijziging zonder versieverhoging levert geen release op. Een tagpush of een
+[handmatige start op `main`](docs/DOCKER_HUB.md#release-starten-en-herstellen-via-de-api)
+blijft beschikbaar voor herstel.
 
 ### Handmatig bouwen
 
