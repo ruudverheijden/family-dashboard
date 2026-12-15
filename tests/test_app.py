@@ -62,9 +62,11 @@ def test_health_reports_release_version(client):
 )
 def test_admin_deep_links_serve_the_dashboard_shell_without_admin_settings(client, path):
     client.cookies.clear()
-    response = client.get(path)
+    response = client.get(path, headers={"Accept": "text/html", "Cache-Control": "no-cache"})
     assert response.status_code == 200
+    assert response.headers["Content-Type"].startswith("text/html")
     assert response.headers["Cache-Control"] == "no-cache"
+    assert '<meta name="admin-routes" content="enabled">' in response.text
     assert response.text == client.get("/").text
     assert client.get("/api/admin/settings").status_code == 401
 

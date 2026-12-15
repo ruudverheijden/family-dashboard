@@ -41,11 +41,12 @@ npm-installatie of bundler nodig voor productie. Alleen de ontwikkelchecks gebru
 | Module | Verantwoordelijkheid |
 |---|---|
 | `app.js` | Opstarten, callbacks aansluiten, globale gebruikersinteractie en timers. |
-| `state.js` | Expliciete gedeelde schermtoestand: datum, filter, navigatie, ontvangen gegevens en voorkeuren. |
+| `state.js` | Expliciete gedeelde schermtoestand: datum, gekozen profiel, navigatie, ontvangen gegevens en voorkeuren. |
 | `shell.js` | Vernieuwen, navigatie, schermopbouw, routinepaneel en gedeelde actiecoördinatie. |
 | `api.js` | HTTP-verkeer, foutvertaling en mutatie-enveloppen. |
 | `calendar.js` | Agenda, taken/routines, gedeelde routinekaart-/stappenmarkup, datumweergave en klok. |
-| `wall.js` | Bovenpaneel met zijtabs en vergrootstand. Hetzelfde HA-frame blijft gekoppeld. De onderste navigatie staat hier los van. |
+| `split.js` | Verstelbare hoogte en lokale voorkeur per schermoriëntatie. |
+| `wall.js` | Bovenpaneel met tabs in de bovenbalk en vergrootstand. Hetzelfde HA-frame blijft gekoppeld. De onderste navigatie staat hier los van. |
 | `groceries.js`, `rewards.js`, `photos.js`, `home.js` | Weergave en functies voor boodschappen, beloningen, Immich en Home Assistant. |
 | `editor.js`, `dialogs.js` | Bewerkformulieren, dialooggedrag en invoerbehoud. |
 | `admin.js`, `admin-settings.js`, `backups.js` | Schermvullende navigatie, gedeelde instellingen per pagina en back-upbeheer. |
@@ -63,8 +64,11 @@ blijven het geselecteerde dashboardpaneel en het Home Assistant-frame beschikbaa
 bij terugkeer. De beheerpagina’s tonen één formulier tegelijk. Gedeelde
 instellingen sturen alleen de velden van de gekozen pagina en de configuratieversie
 naar de bestaande instellingen-API. CalDAV en Immich kunnen afzonderlijk worden
-gesynchroniseerd. De app serveert dezelfde HTML onder `/beheer`. De frontend
-koppelt paden aan beheeronderdelen en bewaart de dashboardweergave tijdens
+gesynchroniseerd. De app serveert dezelfde HTML onder `/beheer` en meldt in
+de HTML dat deze routes beschikbaar zijn. Bij een oudere server gebruikt de
+frontend het dashboardadres met een fragment zoals `/#/beheer/dit-scherm`.
+Bij herladen ontvangt de server dan het dashboardadres en opent de frontend
+het gekozen beheeronderdeel. De dashboardweergave blijft bewaard tijdens
 navigatie via de browsergeschiedenis. De instellingen-API blijft afgeschermd.
 De Home Assistant-voorvertoning gebruikt hetzelfde dashboardadres als het
 bovenpaneel. De browser toont de pagina rechtstreeks in een iframe. De
@@ -118,7 +122,7 @@ gebruikerswijzigingen; het samenvoegen van CSS-overschrijvingen is een aparte ve
   hergebruikt als de inhoud overeenkomt.
 - Punten voor een beloningsaanvraag worden gereserveerd. Alleen een beheerder mag beslissen;
   goedkeuring controleert opnieuw het beschikbare saldo.
-- Een gezinsprofiel is een filter, geen authenticatie. Integratiegeheimen gaan niet naar de
+- De profielkeuze bepaalt voor wie kindmodus, spellen of beloningen worden getoond. Integratiegeheimen gaan niet naar de
   browser en volgen niet automatisch een gewijzigd serveradres.
 - Terugkeer naar de agenda vraagt direct het bijbehorende dag-/drie dagen-/weekbereik
   op. `shell.js` vergelijkt de query na ontvangst opnieuw met de actuele selectie;
@@ -269,7 +273,7 @@ van toepassing; andere spelmodules behouden hun eigen layout.
 
 `helpers.js` hergebruikt maximaal 32 datumformatters, met locale en alle opties
 (inclusief tijdzone) als sleutel. De agenda deelt de afspraakselectie per dag
-met de tijdlijn. De kop bepaalt de eerstvolgende afspraak in één doorloop.
+met de tijdlijn.
 `shell.js` behoudt het HA-iframe en de fotoweergave bij gelijke markup en
 integratiegegevens, ook bij een geforceerde verversing. Gewijzigde HA-bestemming,
 fotolijst, schermvoorkeuren of dia-interval bouwen het betrokken onderdeel weer
@@ -300,6 +304,8 @@ De export zonder koppelingen bouwt een nieuwe database met toegestane velden op.
 `maintenance.py` biedt een gedeelde toegangspoort voor HTTP en schedulerwerk.
 Een import krijgt exclusieve toegang tot alle lopende bewerkingen zijn afgerond.
 Vervanging gebruikt de SQLite Backup API op de bestaande database, waardoor ook
-WAL-gegevens consistent blijven. Een marker `DATA_DIR/integrations-paused` blijft
+WAL-gegevens consistent blijven. Bij een afwijkende SQLite-paginagrootte krijgt
+de tijdelijke upload vóór vervanging de paginagrootte van de actieve database.
+Een marker `DATA_DIR/integrations-paused` blijft
 buiten de database behouden. `db.settings` maskeert daarmee effectieve koppelingen.
 Beheer kan de oorspronkelijke instellingen bekijken en de pauze expliciet opheffen.

@@ -28,9 +28,10 @@ De beheerregressies gebruiken de navigatie **Beheeronderdelen**. Ze controleren
 onder andere directe toegang vanuit Home Assistant na het ontgrendelen, omgaan
 met niet-opgeslagen wijzigingen, afzonderlijke opslag van dashboard- en
 spelinstellingen, en back-upcontrole voorafgaand aan het bevestigen van herstel.
-`test_admin_navigation.py` dekt ook directe links met ontgrendeling, herladen,
-browsernavigatie met niet-opgeslagen wijzigingen en de Home Assistant-voorvertoning
-met een fictief inlogscherm op een andere oorsprong.
+`test_admin_navigation.py` dekt ook directe links met ontgrendeling, herladen
+op een server met en zonder beheerroutes, browsernavigatie met niet-opgeslagen
+wijzigingen en de Home Assistant-voorvertoning met een fictief inlogscherm op
+een andere oorsprong.
 
 ## Verbeterplan voor lokaal testen met echte gegevens
 
@@ -88,7 +89,7 @@ JUnit-resultaten en `summary.json` komen standaard in `test-results/local/`. Een
 
 De dashboardregressie in `tests/e2e/test_wall.py` controleert onafhankelijke
 paneelnavigatie, vergroten en terugkeren met hetzelfde HA-frame en dezelfde
-Immich-foto. De test controleert ook herstel van de ouderweergave na Kindmodus.
+Immich-foto. De test controleert ook de mediakeuze boven het kinddashboard, de sluitknop in de onderbalk en herstel van de ouderweergave. Sleep de scheiding en controleer de hoogte na vergroten, sluiten en herladen.
 
 De kindmodusregressie controleert de volledige taak-/routine-/beloningsflow op
 390×664, 750×342 en 768×1024, inclusief horizontale overflow en kaartgrenzen.
@@ -266,17 +267,17 @@ De unitreview voegde 35 gevallen toe: planning rond startdatum en schrikkeldag, 
 | UI-10 | Weigeren van navigatie en Escape bij conceptinvoer; behoud na opslagfout en versieconflict |
 | UI-12 | Kindmodus als eigen hoofdnavigatietab voor het gekozen kinderprofiel, taken/routines/beloningsaanvraag, selectie en navigatie van routines met starttijdklokken, zichtbare hoofdnavigatie en bovenbalkklok, verborgen beheerbediening en terugkeer naar de planner via Kalender; kaartgrenzen, overflow en aanraakmaten op mobiel en tablet |
 | GEZ-01–05 | Inloggen met fout/goed wachtwoord, profiel maken/bewerken, foto uploaden/vervangen/verwijderen en behouden bij andere wijzigingen, filtering, vergrendelen en onbevoegde API-toegang |
-| UI-03, AG-01 | Lokale taakuitvoeringen zichtbaar in een aparte rij boven de agenda op hun geplande dagen in dag-, drie-daagse en weekweergave; filter per gezinslid en direct afvinken |
+| UI-03, AG-01 | Lokale taakuitvoeringen zichtbaar in een aparte rij boven de agenda op hun geplande dagen in dag-, drie-daagse en weekweergave; alle gezinsleden zichtbaar en direct afvinken |
 | AG-01, AG-04 | Scrollbaar 24-uursrooster dat initieel de huidige tijd ±2/4 uur toont, met actuele-tijdindicator; duurafhankelijke afspraakhoogte en overlapindeling; vroege/late en hele-dagafspraken, tijdzones en meerdaagse afspraken; browserfixtures |
 | AG-02–08, AG-10 | CalDAV optioneel en uitsluitend-lezen; backendtests voor herhaling, uitzonderingen, atomair vervangen/verwijderen, behoud bij storing en geheimen; eigenaar heeft de agenda-integratie handmatig gevalideerd |
-| TK-01–04 | Taak met beschrijving/punten, individuele en gezamenlijke toewijzing, dagelijkse uitvoering, voltooien/heropenen, herladen, historie en gezinsfilter |
+| TK-01–04 | Taak met beschrijving/punten, individuele en gezamenlijke toewijzing, dagelijkse uitvoering, voltooien/heropenen, herladen, historie en gezamenlijk overzicht |
 | RT-01–04 | Geordende stappen, voortgang persistent na herladen, volgende dag leeg en vorige dag ongewijzigd; backendtests voor conflict/snapshots/inhaalperiode |
 | BEL-01–05 | Punten per taakuitvoering en volledig afgeronde routine, tegenboeking bij ongedaan maken, unieke transacties, gedeelde taakbeloning per verantwoordelijke, gereserveerde aanvraag, beheergoedkeuring/-afwijzing en idempotente herhaling |
 | BO-01–08 | Toevoegen, details, bewerken, verwijderen, afvinken/herstellen/opruimen; tweede browser ziet toevoeging binnen 2 seconden; conflict bewaart invoer; verloren antwoord en herhaling veroorzaken geen duplicaat |
 | HA-01, HA-03–05 | Ingesloten Home Assistant-dashboard, ingesteld dashboardpad, schermvullende weergave en afwezigheid van de oude entiteiten-API; backendtests voor instellingen en verwijdering van oude HA-geheimen |
 | IM-02–06, IM-09–12 | Foto vooruit/achteruit/pauze, standaard contain, niet-beschikbare afbeeldingen, navigatie, fotoaanraking, inactiviteit en guards voor formulier/concept/routine |
 | IM-01, IM-05, IM-07–08 | Backendtests voor toelatingslijst, ingetrokken albumrechten en cachelimiet; eigenaar heeft Immich handmatig gevalideerd, maar EXIF-oriëntatie en albumintrekking niet afzonderlijk bevestigd |
-| IM-13 | Analoge klok met twaalf zichtbare cijfers, eerstvolgende toekomstige afspraak, wisseling naar volgende afspraak en lege toestand; responsive overflow |
+| IM-13 | Analoge klok met twaalf zichtbare cijfers, compacte datum, afspraken in de kalender en geen afspraakmelding in de agendabalk; responsive overflow |
 | SYS-01–05, SYS-08 | Lokale HTTP-server zonder externe diensten, verbroken verbinding/herstel, mislukte opslag, dubbele taakvoltooiing vanaf twee browsers met één historie-item, XSS-tekstescaping en schermlokale voorkeuren |
 | SYS-06–07 | Bestaande backendtests voor back-up/herstel en weigeren nieuwere schemaversie |
 | GH-04 | Vastgelegde testdependencies, bestaande backend/containerworkflow en nieuwe browsermatrix met foutartefacten |
@@ -387,7 +388,7 @@ geïsoleerde API-fixtures, met uitsluitend een afspraak als CalDAV-browserfixtur
 
 - Dag-, drie dagen- en weekweergave op mobiel (390×664) en desktop (1440×1000),
   ingeplande kaarten met tijdvenster in het rooster, kaarten zonder tijdvenster
-  erboven, gezinsfilter, aanraakmaten en overlap met afspraken.
+  erboven, aanraakmaten en overlap met afspraken.
 - Routine openen in een paneel, afvinken/heropenen per persoon, gedeelde voortgang
   met het routineoverzicht, afgeronde kaarten zichtbaar als Klaar en persistentie
   na herladen. Escape/sluiten herstelt de focus op de kaart.
@@ -559,8 +560,13 @@ correcties vanuit de ouderweergave uitvoeren.
 gezinsgegevens en geheimen. De suite controleert volledige en opgeschoonde
 export/import, optionele offline agenda, retentie, toegangscontrole, herstelkopie,
 pauzeren van koppelingen en weigeren van onbekende schema’s en triggers.
+De uploadregressies gebruiken een geldige SQLite-export van ruim 2 MiB in meer
+dan 1024 delen en controleren de groottebegrenzing met en zonder Content-Length.
+De exportregressie controleert het terugwinnen van vrije SQLite-pagina's en het
+behoud van agenda, integratie-instellingen en verzoekdeduplicatie.
 `tests/e2e/test_backups.py` doorloopt downloaden, uploaden, inhoudscontrole,
-vervangen en opnieuw aanmelden voor beide exportvarianten.
+vervangen en opnieuw aanmelden voor beide exportvarianten, met een volledige
+export van ruim 2 MiB.
 
 `tools/start-local` bewaart standaard zijn database en cache onder
 `~/Library/Application Support/Family Dashboard/Testkopie/`, buiten de checkout
@@ -570,3 +576,11 @@ Kies een privémap buiten Git voor browserdownloads. `DATA_DIR` en `CACHE_DIR`
 kunnen het standaardpad overschrijven. Gebruik bij echte data uitsluitend een pad
 buiten de checkout en synchronisatiemappen. Automatische tests gebruiken tijdelijke
 fictieve data en mogen nooit op deze privétestkopie worden gericht.
+
+## Kindprofielen in de menubalk en gezamenlijke planner
+
+`node --test tests/frontend/calendar.test.mjs` controleert dat een gekozen
+beloningsprofiel afspraken, taken en routines van anderen zichtbaar laat.
+`tests/e2e/test_dashboard.py` controleert de linkerpositie van de profielen in
+de onderste navigatie op mobiel en tablet, focusherstel na kindmodus en het
+behoud van alle afspraken na een persoonskeuze bij Beloningen.

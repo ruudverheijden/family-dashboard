@@ -3,8 +3,8 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-export DATA_DIR="${DATA_DIR:-$PWD/data/local-integration}"
-export CACHE_DIR="${CACHE_DIR:-$PWD/cache/local-integration}"
+export DATA_DIR="${DATA_DIR:-$HOME/Library/Application Support/Family Dashboard/Testkopie/data}"
+export CACHE_DIR="${CACHE_DIR:-$HOME/Library/Application Support/Family Dashboard/Testkopie/cache}"
 export ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin}"
 export COOKIE_SECURE=false
 

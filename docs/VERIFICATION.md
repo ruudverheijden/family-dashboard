@@ -1730,3 +1730,221 @@ herstarttest over. Firefox heeft 160 geslaagde tests. De
 slaagde eveneens. De Home Assistant-voorvertoning is hierbij getest met
 een fictief inlogscherm. Een echte installatie en een fysiek wandscherm
 zijn in deze run niet getest.
+
+## Docker Hub-release 0.5.0 — 9 december 2026
+
+[Release Docker Hub](https://github.com/ruudverheijden/family-dashboard/actions/runs/48288351267)
+publiceerde Git-tag `v0.5.0` vanaf commit
+`d4820d11ce9616f5136a103989a595f3b7b1731c` op `main`.
+
+- De versiecontrole, backend-, frontend- en containercontroles slaagden.
+  De containerproef bevestigde `{"status":"ok","version":"0.5.0"}`.
+- De Playwright-suite, inclusief de kerstviering met geluid, slaagde in
+  Chromium en WebKit (elk 159 geslaagd en 1 Firefox-specifieke proef
+  overgeslagen) en Firefox (160 geslaagd).
+- De workflow en een aanvullende controle via Docker Hub bevestigden dat
+  `ruudv/family-dashboard:0.5.0` en `ruudv/family-dashboard:latest` dezelfde
+  digest hebben voor Linux amd64 en arm64:
+  `sha256:f8768a42e51d22457196b8c099771f51f01fa8b3050ea0d05455e71b96744f70`.
+
+## Renderartefacten in kindmodus — 14 december 2026
+
+- Backend: 154 geslaagd, 4 overgeslagen. Ruff, Python-, CSS- en
+  JavaScript-opmaak, JavaScript-syntax en modulegrenzen slaagden.
+- De Playwright-regressie controleert de afwezigheid van achtergrondblur
+  in de donkere kerststand en doorloopt de routineviering. Chromium,
+  Firefox en WebKit stopten bij het lokaal opstarten, vóór de teststappen.
+- Het verschoven beeld uit de foto blijft te verifiëren op het fysieke
+  Android-wandscherm.
+
+## Kindprofielen in de menubalk en gezamenlijke planner — 14 december 2026
+
+- Backend: 154 geslaagd, 4 overgeslagen. Frontendmoduletests: 9 geslaagd,
+  inclusief de gezamenlijke agenda, taken en routines met een gekozen
+  beloningsprofiel. Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntax
+  en modulegrenzen slaagden.
+- Playwright bereikte de teststappen niet. Chromium kreeg een
+  macOS-machtigingsfout bij het opstarten. Firefox en WebKit stopten ook vóór
+  het openen van een pagina. Een afzonderlijke poging om een lokale
+  testserverpoort te openen werd door de sandbox geweigerd. De visuele
+  plaatsing blijft te verifiëren in een browser en op het fysieke wandscherm.
+
+## Mediatabs en weer in de bovenbalk — 14 december 2026
+
+- Backend: 154 geslaagd, 4 overgeslagen. Frontendmoduletests: 9 geslaagd.
+  Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntax en
+  modulegrenzen slaagden.
+- Een vers gestarte app met tijdelijke testdata leverde via TestClient de
+  horizontale tablijst in de bovenbalk, de kindprofielen in de onderbalk en
+  de bijgewerkte weeropmaak en toetsenbordbediening onder de nieuwe asset-URL.
+- Chromium stopte bij het opstarten door een macOS-machtigingsfout. De open
+  dashboardtab op poort 8765 toonde na verversen de oude indeling. Controle
+  van de nieuwe indeling in een browser en op het fysieke apparaat staat open.
+
+## Kindmodus in het onderpaneel — 14 december 2026
+
+- Backend 154 geslaagd en 4 overgeslagen. Alle 9 frontendmoduletests, Ruff,
+  opmaakcontroles, JavaScript-syntax, modulegrenzen en git diff --check slaagden.
+- De aangepaste Playwright-test voor het onderpaneel bereikte de teststappen
+  niet. Chromium, Firefox en WebKit stopten bij het starten. De positie van de
+  sluitknop en het wisselen van media in kindmodus zijn nog visueel te toetsen.
+
+## Oudere HTML met nieuwe mediabediening — 14 december 2026
+
+- In de ingebouwde browser op poort 8765 na herladen de profielknop en sluitknop
+  in de onderbalk gemeten. In kindmodus van Immich naar Home Assistant en terug
+  gewisseld en de kindmodus gesloten. Geen live foto of HA-inhoud geverifieerd.
+- JavaScript-syntax, modulegrenzen, Prettier, Ruff check en git diff --check
+  slaagden. Chromium stopte bij het starten voor de nieuwe Playwright-regressie.
+
+## Verstelbare splitscreen — 14 december 2026
+
+- In de ingebouwde browser op poort 8765 bleven de bovenbalk, de beheerknop en
+  de paneelhoogte op dezelfde positie bij het inschakelen van de kindmodus.
+  Vergroten en terugkeren werkten. De pijltoets wijzigde de verhouding van 40
+  naar 42 procent en herladen behield 42 procent. Daarna is 40 procent hersteld.
+- Backend 154 geslaagd, 4 overgeslagen. Alle 9 frontendmoduletests, Ruff,
+  opmaakcontroles, JavaScript-syntax, modulegrenzen en git diff --check slaagden.
+- De gerichte Chromium-tests voor paneelindeling en slepen bereikten de
+  teststappen niet door een fout bij het opstarten. Verificatie op het fysieke
+  aanraakscherm staat open.
+
+## Zijmarges en menubalken in vergrootstand — 14 december 2026
+
+- In de ingebouwde browser op poort 8765 hadden beide panelen links en rechts
+  16 CSS-pixels marge. Beide balken en de mediatabs behielden hun positie bij
+  vergroten. Wisselen naar Home Assistant werkte in vergrootstand. Spelletjes
+  openen vanuit de onderbalk herstelde de paneelhoogte.
+- Modulecontrole, JavaScript-syntax, opmaakcontroles, Ruff voor de gewijzigde
+  test en git diff --check slaagden. Chromium stopte bij het starten, vóór
+  de Playwright-teststappen.
+
+## Compacte datum en vergroting naast de mediatabs — 14 december 2026
+
+- De ingebouwde browser gebruikte voor de verificatie de actuele frontend via
+  `/static/index.html`. De reguliere URL leverde nog eerder geladen modules.
+  Bij 1280, 390 en 320 pixels breedte stond Vergroten 4 pixels naast de tabs.
+  De datum stond naast de klok, was even hoog en toonde de weekdag op de tweede
+  regel. Op die breedtes was er geen horizontale overflow.
+- JavaScript-module- en syntaxcontrole, opmaak, Ruff voor de gewijzigde tests
+  en git diff --check slaagden. Chromium stopte bij het starten, vóór de
+  Playwright-teststappen.
+
+## Eerstvolgende afspraak in de agendabalk — 14 december 2026
+
+- In de ingebouwde browser via de actuele lokale preview stond de afspraak
+  tussen Vandaag en de weergaveknoppen op 1280 pixels breedte. Op 390 pixels
+  stond de melding op dezelfde regel als de weergaveknoppen. Beide breedtes
+  hadden een transparante datum zonder rand en geen horizontale overflow.
+- JavaScript-module- en syntaxcontrole, opmaak, Ruff voor de gewijzigde tests
+  en git diff --check slaagden. Chromium stopte bij het starten, vóór de
+  Playwright-teststappen.
+
+## Afspraakmelding verwijderd uit de agendabalk — 14 december 2026
+
+- De frontendregressie bevestigt dat de agendabalk Vandaag en de weergavekeuze
+  toont, en dat afspraken in de kalender zelf verschijnen. De agendabalk toont
+  geen melding over een volgende afspraak, ook bij een lege agenda.
+- 16 frontendtests en 163 backendtests slaagden, met vier backendtests
+  overgeslagen. Ruff, de opmaakcontroles, JavaScript-syntax, modulegrenzen
+  en `git diff --check` slaagden.
+- Chromium stopte bij het starten door een macOS-permissiefout. De
+  Playwright-controle op vijf schermbreedtes bereikte de teststappen niet.
+
+## Opmaak beheerlogin — 14 december 2026
+
+- De beheerlogin is in de ingebouwde browser geopend. De pop-upinhoud had
+  26 CSS-pixels binnenmarge, 16 CSS-pixels basistekst en normale regelhoogte.
+  Het weer behield zijn eigen lettergrootte van 20 CSS-pixels.
+- CSS-opmaak, Ruff voor de gewijzigde test en git diff --check slaagden.
+
+## Back-upupload boven 2 MiB — 14 december 2026
+
+- De vorige uploadmiddleware gaf voor een geldige SQLite-export van ruim
+  2 MiB in meer dan 1024 delen op beide eindpunten HTTP 413 met de melding
+  “Verzoek is te groot.” De regressie slaagt voor controle en herstel met de
+  nieuwe uploadroute. Overschrijding van de ingestelde limiet geeft met en
+  zonder Content-Length HTTP 413 en laat de actieve database intact.
+- De volledige export wint vrije SQLite-pagina's terug. De hersteltest
+  verifieert het behoud van integratie-instellingen, agenda en
+  verzoekdeduplicatie en het buiten de export houden van de Immich-cache.
+- De backendsuite had 161 geslaagde tests en 4 overgeslagen Docker-tests.
+  Ruff, CSS- en JavaScript-opmaak, JavaScript-syntax en -modules en
+  `git diff --check` slaagden.
+- De Playwright-gevallen voor Chromium, Firefox en WebKit stopten bij het
+  starten van de browsers. Herstel via de beheerinterface op een draaiende
+  installatie is nog niet geverifieerd.
+
+## Versienummer in beheer vanuit statische HTML — 14 december 2026
+
+- De backendchecks voor health en de versiegebonden frontend slaagden. Een
+  gerichte JavaScript-check controleerde de versieweergave bij ingevulde,
+  onverwerkte en ontbrekende HTML-metadata.
+- Prettier, Ruff voor de gewijzigde browsertest, modulecontrole en git diff
+  --check slaagden. De Playwright-test bereikte de teststappen niet door een
+  opstartfout in Chromium.
+- Vier vaste frontendtests controleren ingevulde, onverwerkte en ontbrekende
+  HTML-metadata en een onbereikbaar health-eindpunt. Alle 13 frontendtests en
+  161 backendtests slaagden. Vier Docker-tests zijn overgeslagen. De gerichte
+  Playwright-test stopte ook in Firefox en WebKit bij het starten van de browser.
+
+## Beheer herladen met een oudere server — 14 december 2026
+
+- De draaiende lokale server op poort 8765 gaf JSON met `Not Found` op de
+  directe link naar Back-up en herstel. Via `localhost:8765` laadde de
+  ingebouwde browser de gewijzigde frontend op dezelfde oudere server.
+  Na ontgrendelen bleef Back-up en herstel zichtbaar na herladen op
+  `/#/beheer/back-up-en-herstel`.
+- De JavaScript-regressie bevestigt dat de beheerkeuze in een fragment blijft
+  staan als de server geen beheerroutes meldt. De API-regressie bevestigt dat
+  de huidige server bij een verzoek zonder cache HTML serveert op de directe
+  beheerlinks en HTTP 401 teruggeeft voor onbevoegde API-verzoeken.
+- 161 backendtests en 14 frontendtests slaagden. Vier Docker-tests zijn
+  overgeslagen. Ruff, de CSS- en JavaScript-opmaak en de syntax- en
+  modulecontrole slaagden.
+- De Playwright-controle op herladen met een oudere server kwam door een
+  macOS-permissiefout bij het opstarten van Chromium niet aan de teststappen toe.
+
+## Back-up herstellen met een afwijkende SQLite-paginagrootte
+
+- Een geldige back-up met een afwijkende paginagrootte slaagde vóór de fix
+  voor inhoudscontrole maar kreeg HTTP 422 bij herstel. De regressie bevestigt
+  herstel van de gegevens met behoud van de paginagrootte en WAL-modus van de
+  actieve database.
+- Een frontendtest doorloopt bevestigen, annuleren, voortgang, een afwijzing
+  en opnieuw proberen. Alle 162 backendtests en 15 frontendtests slaagden.
+  Vier Docker-tests zijn overgeslagen. Ruff, de opmaakcontroles, JavaScript-
+  syntax, modulegrenzen en `git diff --check` slaagden.
+- De gerichte Playwright-tests stopten bij het starten van Chromium, Firefox
+  en WebKit. Herstel op de NAS is nog niet geverifieerd.
+
+## Testexport herstellen op localhost
+
+- De ingebouwde browser kreeg versie 0.3.2 terug van `localhost:8765/api/health`.
+  Die versie bevat geen back-up-API. Een afzonderlijke 0.5.0-start bereikte de
+  app-initialisatie, maar de omgeving weigerde het openen van poort 8766.
+- Met twee geïsoleerde 0.5.0-testinstanties slaagden export zonder sleutels,
+  inhoudscontrole en herstel naar de lege doelinstallatie. De herstelde
+  testpersoon was via de dashboard-API beschikbaar.
+- Alle 17 back-uptests en 15 frontendtests slaagden. De frontendtest controleert
+  dat een HTTP 404 bij import naar de serverversie verwijst. JavaScript-opmaak,
+  syntax, modulecontrole en `git diff --check` slaagden.
+
+## Profielfoto’s in testkopieën
+
+- De API-regressie bevestigt dat de foto na export en import opnieuw via
+  het profiel beschikbaar is wanneer de optie is aangevinkt. De standaard
+  testkopie laat de foto weg. Beide testkopieën verwijderen integratiegeheimen.
+- De frontendtest controleert dat de export de fotokeuze doorgeeft. Alle
+  163 backendtests en 15 frontendtests slaagden, met vier Docker-tests
+  overgeslagen. Ruff, de opmaakcontroles, JavaScript-syntax, modulegrenzen
+  en `git diff --check` slaagden.
+- Playwright kon Chromium en WebKit niet starten op macOS. De zichtbaarheid
+  en afmetingen van de profielknoppen zijn niet in de browser geverifieerd.
+
+## Releasevoorbereiding 0.5.1 — 15 december 2026
+
+- Lokaal slaagden 163 backendtests en 16 frontendtests. Vier Docker-tests
+  zijn overgeslagen. Ruff, de opmaakcontroles, JavaScript-syntax,
+  modulegrenzen en `git diff --check` slaagden.
+- De releaseworkflow voert de containercontrole en de browseracceptatie uit.

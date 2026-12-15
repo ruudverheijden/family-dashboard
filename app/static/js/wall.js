@@ -3,6 +3,7 @@ import { $ } from './helpers.js';
 import { homeView } from './home.js';
 import { icon } from './icons.js';
 import { photosView, showPhoto, stopPhotos, toggleSlideshow } from './photos.js';
+import { mountSplit } from './split.js';
 import { state } from './state.js';
 
 const panels = [
@@ -13,10 +14,16 @@ let selectedPanel = 'photos';
 let expanded = false;
 let homeMarkup = '';
 let photoKey = '';
+let syncSplit;
 
 export function selectWallPanel(panel) {
-  if (state.childMode || expanded || selectedPanel === panel) return;
+  if (!expanded) switchWallPanel(panel);
+}
+
+function switchWallPanel(panel) {
+  if (selectedPanel === panel) return;
   selectedPanel = panel;
+  state.lastActivity = Date.now();
   renderWall();
 }
 
@@ -27,18 +34,59 @@ function setExpanded(next) {
 }
 
 function mountWall(media) {
-  media.innerHTML = `<div class="wall-tabs" role="tablist" aria-label="Bovenpaneel" aria-orientation="vertical">${panels
+  const closeChildMode = $('#child-mode-close');
+  const label = closeChildMode.textContent.trim();
+  closeChildMode.setAttribute('aria-label', label);
+  closeChildMode.title = label;
+  closeChildMode.innerHTML = icon('close');
+
+  // Older dashboard HTML has ungrouped tabs and both child controls in the header.
+  const nav = $('.dashboard-nav');
+  if (!nav.querySelector('.dashboard-tab-buttons')) {
+    const buttons = document.createElement('div');
+    buttons.className = 'dashboard-tab-buttons';
+    buttons.append(...nav.querySelectorAll('[data-tab]'));
+    nav.append($('#child-profile-switcher'), closeChildMode, buttons);
+  }
+
+  // A running local server may still serve the previous header markup.
+  let tabs = $('.wall-tabs');
+  if (!tabs) {
+    tabs = document.createElement('div');
+    tabs.className = 'wall-tabs';
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Bovenpaneel');
+    tabs.setAttribute('aria-orientation', 'horizontal');
+    $('.topbar .dashboard-status').before(tabs);
+  }
+  tabs.hidden = false;
+  tabs.innerHTML = panels
     .map(
       ([id, label, glyph]) =>
-        `<button id="wall-tab-${id}" type="button" role="tab" aria-controls="wall-panel-${id}">${icon(glyph)}<span>${label}</span></button>`
+        `<button id="wall-tab-${id}" type="button" role="tab" aria-label="${label}" title="${label}" aria-controls="wall-panel-${id}">${icon(glyph)}<span>${label}</span></button>`
     )
-    .join('')}</div><button id="wall-expand" type="button" class="secondary"></button>${panels
+    .join('');
+  const expand = document.createElement('button');
+  expand.id = 'wall-expand';
+  expand.type = 'button';
+  const mediaControls = document.createElement('div');
+  mediaControls.className = 'wall-controls';
+  tabs.before(mediaControls);
+  mediaControls.append(tabs, expand);
+  $('#calendar-date').after($('#weather-toggle'));
+  media.innerHTML = panels
     .map(
       ([id]) =>
         `<div id="wall-panel-${id}" class="wall-panel" role="tabpanel" aria-labelledby="wall-tab-${id}" hidden></div>`
     )
-    .join('')}`;
-  $('#wall-expand').onclick = () => setExpanded(!expanded);
+    .join('');
+  nav.addEventListener('click', (event) => {
+    if (!expanded || !event.target.closest('button:not(:disabled)')) return;
+    expanded = false;
+    renderWall();
+  });
+  syncSplit = mountSplit();
+  expand.onclick = () => setExpanded(!expanded);
   media.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (button?.dataset.action === 'admin') actions.openAdmin(button.dataset.integration);
@@ -50,7 +98,6 @@ function mountWall(media) {
     if (
       event.key === 'Escape' &&
       expanded &&
-      !state.childMode &&
       !event.defaultPrevented &&
       !document.querySelector('dialog[open]')
     ) {
@@ -59,28 +106,28 @@ function mountWall(media) {
     }
   });
   const header = $('.topbar');
-  const fitBelowHeader = () => {
-    document.documentElement.style.setProperty(
-      '--dashboard-header-height',
-      `${header.getBoundingClientRect().height}px`
-    );
+  const recordMediaActivity = () => {
+    state.lastActivity = Date.now();
   };
-  new ResizeObserver(() => requestAnimationFrame(fitBelowHeader)).observe(header);
-  fitBelowHeader();
+  for (const target of [header, media]) {
+    for (const event of ['pointerdown', 'keydown', 'input']) {
+      target.addEventListener(event, recordMediaActivity);
+    }
+  }
 
   panels.forEach(([id], index) => {
     const tab = $(`#wall-tab-${id}`);
-    tab.onclick = () => selectWallPanel(id);
+    tab.onclick = () => switchWallPanel(id);
     tab.onkeydown = (event) => {
       const target = {
-        ArrowUp: panels[1 - index][0],
-        ArrowDown: panels[1 - index][0],
+        ArrowLeft: panels[1 - index][0],
+        ArrowRight: panels[1 - index][0],
         Home: panels[0][0],
         End: panels[1][0]
       }[event.key];
       if (!target) return;
       event.preventDefault();
-      selectWallPanel(target);
+      switchWallPanel(target);
       $(`#wall-tab-${target}`).focus();
     };
   });
@@ -89,14 +136,16 @@ function mountWall(media) {
 export function renderWall() {
   const media = $('#wall-media');
   if (!media.firstElementChild) mountWall(media);
-  media.hidden = state.childMode;
-  document.body.classList.toggle('media-expanded', expanded && !state.childMode);
+  media.hidden = false;
+  syncSplit();
+  document.body.classList.toggle('media-expanded', expanded);
   const control = $('#wall-expand');
   const label = expanded ? 'Sluiten' : 'Vergroten';
-  if (control.textContent.trim() !== label) {
-    control.innerHTML = `${icon(expanded ? 'close' : 'expand')} ${label}`;
+  if (control.title !== label) {
+    control.title = label;
+    control.setAttribute('aria-label', label);
+    control.innerHTML = icon(expanded ? 'close' : 'expand');
   }
-  $('.wall-tabs').hidden = expanded;
   media.setAttribute(
     'aria-label',
     expanded ? panels.find(([id]) => id === selectedPanel)[1] : 'Immich en Home Assistant'
@@ -119,7 +168,7 @@ export function renderWall() {
   }
 
   const photos = $('#wall-panel-photos');
-  if (!state.childMode && selectedPanel === 'photos') {
+  if (selectedPanel === 'photos') {
     const status = state.data.status.immich;
     const key = JSON.stringify([
       state.data.photos,

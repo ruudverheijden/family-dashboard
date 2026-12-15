@@ -2,15 +2,15 @@
 
 Een rustige, Nederlandstalige plek voor agenda, taken, routines, boodschappen en herinneringen. Zelf te hosten, zonder abonnement, NAS-afhankelijkheid of externe frontenddiensten.
 
-**Versie 0.5.0 — met vernieuwd beheer, dagelijkse back-ups, herstel vanuit de browser en uitgebreide kerstmodus.** De lokale gezinsplanner is bruikbaar. De eigenaar heeft de agenda-integratie, Home Assistant en Immich handmatig gevalideerd; specifieke randgevallen en technische P0-acceptatie staan nog open. Zie [verificatie en beperkingen](docs/VERIFICATION.md) en het [requirements- en TODO-overzicht](docs/REQUIREMENTS.md).
+**Versie 0.5.1 verbetert back-upherstel, de navigatie in Beheer en de indeling op het wandscherm.** De lokale gezinsplanner is bruikbaar. De eigenaar heeft de agenda-integratie, Home Assistant en Immich handmatig gevalideerd; specifieke randgevallen en technische P0-acceptatie staan nog open. Zie [verificatie en beperkingen](docs/VERIFICATION.md) en het [requirements- en TODO-overzicht](docs/REQUIREMENTS.md).
 
 ![Samen gezinsdashboard](docs/screenshot.png)
 
 ## Wat werkt
 
-- Vaste hoofdnavigatie: Kalender, Spelletjes, Home Assistant, Immich en Boodschappen. Eén gedeelde datumselectie boven het gezinsfilter voor agenda, taken, routines en beloningen. Nederlandse datums, maandag als weekstart, 24-uursklok en instelbare tijdzone.
+- Vaste hoofdnavigatie: Kalender, Spelletjes, Home Assistant, Immich en Boodschappen. Eén gedeelde datumselectie boven de gezinsplanner voor agenda, taken, routines en beloningen. Nederlandse datums, maandag als weekstart, 24-uursklok en instelbare tijdzone.
 - De vaste datumweergave toont een analoge klok met cijfers 1–12 en de eerstvolgende agenda-afspraak.
-- Gezinsleden met naam, kleur en emoji-avatar; gezamenlijk overzicht of filter per persoon.
+- Gezinsleden met naam, kleur en emoji-avatar; gezamenlijke agenda en persoonlijke profielen voor kindmodus, spellen en beloningen.
 - Beheerbare headerbranding: pas titel en subtitel aan en upload een gezinsfoto als logo.
 - Dag- en weekagenda toont lokale taakuitvoeringen op hun geplande dagen, met voltooiing direct vanuit de agenda. CalDAV is optioneel voor privéafspraken; de gezinsplanner werkt ook zonder gekoppelde agenda.
 - CalDAV-accountbeheer, agenda-ontdekking, selectie en gezinskoppeling. Alleen-lezen privéafspraken met herhalingen, uitzonderingen en tijdzones.
@@ -24,7 +24,7 @@ Een rustige, Nederlandstalige plek voor agenda, taken, routines, boodschappen en
 - Home Assistant-dashboard rechtstreeks ingesloten vanuit het zelfgekozen HA-dashboardpad. Immich-fotolijst uit geselecteerde albums, pauze/vorige/volgende, voorladen, begrensde servercache en schermspecifieke voorkeuren.
 - Vaste dashboardindeling met Immich of Home Assistant boven Kalender of Spelletjes.
 
-Beloningsaanvragen zijn zichtbaar voor het gezin; het gezinsprofiel is een filter en geen authenticatie. De kindmodus vereenvoudigt de bediening maar biedt geen toegangsbeveiliging. Alleen een beheerder kan de beloningscatalogus beheren en aanvragen goedkeuren. Recepten en maaltijdplanning zijn niet opgenomen.
+Beloningsaanvragen zijn zichtbaar voor het gezin; de persoonskeuze bepaalt voor wie de aanvraag wordt gedaan. De kindmodus vereenvoudigt de bediening maar biedt geen toegangsbeveiliging. Alleen een beheerder kan de beloningscatalogus beheren en aanvragen goedkeuren. Recepten en maaltijdplanning zijn niet opgenomen.
 
 ## Installeren via Docker Hub
 
@@ -33,7 +33,7 @@ Je hoeft de broncode niet te downloaden of zelf te bouwen.
 
 Compose gebruikt standaard `ruudv/family-dashboard:latest`. De image ondersteunt
 **Linux amd64 (Intel/AMD 64-bit)**, waaronder de Synology DS918+, en **Linux arm64**.
-Zet `DASHBOARD_IMAGE=ruudv/family-dashboard:0.5.0` om een versie vast te zetten.
+Zet `DASHBOARD_IMAGE=ruudv/family-dashboard:0.5.1` om een versie vast te zetten.
 
 ### Docker Compose
 
@@ -297,26 +297,33 @@ De server heeft uitgaande HTTPS-toegang nodig tot `geocoding-api.open-meteo.com`
 
 ### Dashboard en kindmodus
 
-Samen opent met Immich boven en de Kalender onder. De zijtabs rechts wisselen
-tussen **Immich** en **Home Assistant**. De vaste navigatie onderaan wisselt
+Samen opent met Immich boven en de Kalender onder. De horizontale tabs in de bovenbalk wisselen
+tussen **Immich** en **Home Assistant**. Op smalle schermen tonen ze alleen hun pictogrammen. De vaste navigatie onderaan wisselt
 tussen **Kalender**, **Spelletjes** en **Boodschappen**. Onder Kalender staan
 **Agenda**, **Taken**, **Routines** en **Beloningen**.
 
-Tik in het bovenpaneel op **Vergroten** om Immich of Home Assistant de ruimte
-onder de header te geven. Met **Sluiten** keer je terug. Esc werkt ook wanneer
+Tik naast de mediatabs op **Vergroten** om Immich of Home Assistant de ruimte tussen de
+menubalken te geven. De bovenste tabs blijven werken. Kies **Sluiten** of gebruik
+een knop in de onderbalk om terug te keren naar de schermverdeling. Esc werkt ook wanneer
 de focus in Samen staat. Hetzelfde Home Assistant-frame en dezelfde
 diavoorstelling blijven actief. De gekozen
-kalenderdatum, het gezinsfilter en de scrollpositie blijven bewaard. Zonder
+kalenderdatum en de scrollpositie blijven bewaard. Zonder
 opgeslagen voorkeur opent de agenda op een smal scherm in dagweergave, op een
 breder scherm in portretstand met drie dagen en in landschap met een week.
 
-Via **Beheer → Dit scherm** kun je instellen wanneer het bovenpaneel bij
-inactiviteit naar Immich wisselt. Het onderpaneel wisselt daardoor niet.
-Tijdens invoer, actief gebruik van het HA-frame, Routines, een open spel,
-Kindmodus of een vergroot bovenpaneel wordt niet automatisch gewisseld.
+Versleep de scheiding tussen beide panelen met een vinger of muis. Met de focus
+op de scheiding verstellen de pijltjestoetsen de hoogte. Standaard krijgt het
+bovenpaneel 40% van de ruimte tussen de menubalken. De browser onthoudt de
+verhouding per schermoriëntatie. Via **Beheer → Dit scherm** kun je die waarden
+aanpassen, herstellen of vergrendelen. Beheer staat rechtsboven.
 
-Tik in de header op een kinderprofiel voor Kindmodus. Die vult het dashboard
-met een eigen klok, **Mijn dag** en **Spelletjes**. Tik op **Kindmodus sluiten**
+Daar stel je ook in of het bovenpaneel na inactiviteit naar Immich wisselt.
+De timer volgt de bediening in het bovenpaneel. Bij een vergroot bovenpaneel of
+focus in het HA-frame blijft het gekozen paneel staan.
+
+Tik linksonder in de menubalk op een kinderprofiel voor Kindmodus. In het onderste paneel staan
+**Mijn dag** en **Spelletjes**. Bovenin blijven Immich en Home Assistant beschikbaar.
+Tik linksonder op het kruisje **Kindmodus sluiten**
 om terug te gaan naar de eerdere gezinsweergave. Afgevinkte taken en
 routinestappen zijn in Kindmodus vergrendeld. Voor een correctie kun je Kindmodus
 sluiten en de taak of stap in de gezinsweergave heropenen.
@@ -350,7 +357,7 @@ Open **Beheer → Koppelingen → Home Assistant**. Klik na het opslaan op **Das
 ingestelde dashboard op dit scherm te openen. Zie je een inlogscherm of blijft
 de voorvertoning leeg, dan kun je Home Assistant ook in een nieuw tabblad
 openen. Met **Wat zie je?** leg je je waarneming vast voor dit browsertabblad.
-Dat resultaat vervalt bij herladen of bij wijziging van het dashboardadres. De zijtab Home Assistant toont je dashboard rechtstreeks in het bovenpaneel van Samen. Kies **Vergroten** voor de volledige ruimte onder de header. De app haalt geen HA-entiteiten op en rendert ze niet zelf; je maakt en beheert de inhoud en bediening volledig in Home Assistant.
+Dat resultaat vervalt bij herladen of bij wijziging van het dashboardadres. De tab Home Assistant in de bovenbalk toont je dashboard rechtstreeks in het bovenpaneel van Samen. Kies **Vergroten** voor de ruimte tussen de menubalken. De app haalt geen HA-entiteiten op en rendert ze niet zelf; je maakt en beheert de inhoud en bediening volledig in Home Assistant.
 
 1. Open **Beheer → Home Assistant-dashboard**.
 2. Vul het HA-serveradres in, bijvoorbeeld `http://homeassistant.local:8123` (zonder `/api` of dashboardpad).
@@ -381,7 +388,7 @@ Onder **Beheer → Dit scherm** kun je een inactiviteitstimer aanzetten. Standaa
 Sjablonen en uitvoeringen zijn aparte records. Een achtergrondtaak maakt verlopen uitvoeringen aan tot vandaag (inhaalperiode maximaal twee jaar); niets wordt automatisch voltooid. Een gekozen datum maakt ook de bijbehorende uitvoeringen aan. Elke uitvoering bevat een snapshot van het sjabloon. Bij routines volgen toekomstige uitvoeringen zonder vinkjes, afvinkhistorie of puntenboekingen de actuele naam, stappen, personen, dagen en tijdvensters, ook als je die dagen al eerder hebt bekeken. Een oude geopende kaart moet eerst de nieuwe planning ophalen voordat je daarop verder kunt afvinken. Uitvoeringen van vandaag en eerdere dagen, en elke uitvoering met voortgang of afvinkhistorie, behouden hun snapshot. Ook na heropenen blijft die historie beschermd. Geannuleerde toekomstige uitvoeringen zonder voortgang verdwijnen uit de planning; hun opslagrecord blijft behouden. Bestaande taakuitvoeringen behouden hun snapshot bij bewerken en archiveren. In het takenoverzicht worden wel de actuele titel, het pictogram, de beschrijving en punten van het sjabloon getoond, zodat een bewerkte taak direct herkenbaar is.
 
 Het routineoverzicht toont uitsluitend routines voor de geselecteerde dag. Een lege dag
-biedt een knop naar de eerstvolgende ingeplande routinedag voor het gekozen gezinsfilter,
+biedt een knop naar de eerstvolgende ingeplande routinedag voor het gezin,
 wanneer die bestaat. **Routines beheren** toont de volledige planning met personen,
 weekdagen, startdatum en tijdvensters; daar kun je routines bewerken of archiveren.
 
@@ -421,21 +428,28 @@ Een mislukte poging wordt iedere minuut opnieuw geprobeerd en is zichtbaar in Be
 Open **Beheer → Back-up en herstel** om dagkopieën te downloaden, een herstel
 voor te bereiden of een export te maken. Kies uit twee onversleutelde varianten.
 
-- **Zonder integraties en geheimen** bevat gezinsleden zonder profielfoto’s,
+- **Zonder integraties en geheimen** bevat gezinsleden,
   taken, routines, voortgang, boodschappen, puntenboekingen, spaardoelen,
   beloningen, aanvragen, spelprijzen en taak-/routine-/profielhistorie.
   Gezinsfoto, integratie-instellingen, weerlocatie, fotoverwijzingen,
   spelsessies, technische synchronisatiestatus en verzoekcache worden weggelaten.
-  Opgeslagen agenda-afspraken kunnen optioneel als offline momentopname mee.
+  Profielfoto’s worden standaard weggelaten. Vink **Profielfoto’s meenemen**
+  aan om de foto’s van de profielknoppen mee te nemen. Opgeslagen agenda-afspraken
+  kunnen optioneel als offline momentopname mee.
   De namen en vrije teksten blijven echte privégegevens.
 - **Volledige database** bevat alle SQLite-gegevens, inclusief integratiegeheimen
-  en afbeeldingen in de database. `.env`, `ADMIN_PASSWORD`, Compose-instellingen
+  en afbeeldingen in de database. De handmatige export ruimt ongebruikte
+  SQLite-ruimte op in de kopie. `.env`, `ADMIN_PASSWORD`, Compose-instellingen
   en de losse Immich-fotocache vallen buiten de database. Bewaar voor herstel
   van een installatie ook je eigen omgevings- en Compose-configuratie.
 
 Open **Een back-up herstellen**. Kies een beschikbare kopie of selecteer een
-SQLite-bestand van maximaal 100 MiB met schema 3. De app controleert schema en integriteit en toont eerst de inhoud
-in aantallen. Bevestig daarna **Huidige database vervangen**. Alle bestaande
+SQLite-bestand van maximaal 100 MiB met schema 3. De server schrijft de upload
+naar tijdelijke privéopslag en ruimt die na afloop op. Stel bij gebruik van een
+reverse proxy de uploadlimiet voor `/api/admin/backups/inspect` en
+`/api/admin/backups/import` minstens even hoog in. De app controleert schema en
+integriteit en toont eerst de inhoud in aantallen. Kies daarna **Huidige
+database vervangen** en bevestig met **Back-up terugzetten**. Alle bestaande
 gegevens en instellingen worden vervangen. Vooraf maakt Samen een volledige
 `voor-import-…-v….db`-herstelkopie in dezelfde back-upmap. Tijdens het terugzetten
 wachten andere verzoeken en achtergrondtaken. SQLite activeert de vervanging
@@ -501,8 +515,20 @@ als de NAS-container. Home Assistant opent in een iframe vanuit de browser.
 De server haalt Immich en live weergegevens op. Voor een test van de
 Linux-container gebruik je de Docker Compose-opstelling hierboven.
 
-Het dashboard bewaart lokale instellingen in `data/local-integration` en de
-fotocache in `cache/local-integration`. Het standaardwachtwoord is `admin`.
+Geeft een eerder geopend adres onder `/beheer` na verversen de melding
+`{"detail":"Not Found"}`, open dan het dashboardadres zonder `/beheer`.
+Start de lokale server opnieuw na wijzigingen aan de Python-routes,
+zodat rechtstreekse beheerlinks beschikbaar zijn.
+
+Krijg je **Not Found** bij het importeren van een back-up, controleer dan de
+versie op [de lokale healthcheck](http://localhost:8765/api/health). Herstel
+via Beheer is beschikbaar vanaf 0.5.0. Stop een oudere lokale server in de
+terminal waar die draait en voer vanuit de huidige projectmap opnieuw
+`./tools/start-local` uit.
+
+Het dashboard gebruikt standaard de submappen `data` en `cache` onder
+`~/Library/Application Support/Family Dashboard/Testkopie`.
+Het standaardwachtwoord is `admin`.
 Gebruik indien nodig `DATA_DIR`, `CACHE_DIR`, `ADMIN_PASSWORD` of `LOCAL_PORT`
 om deze opstelling aan te passen. Stel de koppelingen in via **Beheer**.
 De server moet Open-Meteo via HTTPS kunnen bereiken om live weer te tonen.

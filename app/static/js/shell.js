@@ -167,7 +167,6 @@ export function render() {
     $('#child-profile-switcher').innerHTML = profiles;
     profileMarkup = profiles;
   }
-  updateHeaderDate();
   updateBrand();
   const content = $('#dashboard-content');
   const [label, view] = dashboardViews[state.tab];
@@ -177,6 +176,7 @@ export function render() {
     content.innerHTML = markup;
     dashboardMarkup = markup;
   }
+  updateHeaderDate();
   renderWall();
   renderCalendarStatus();
   bindContent();
@@ -284,8 +284,7 @@ function renderRoutinePanel() {
     (run) =>
       run.kind === 'routines' &&
       run.day === openedRoutine.day &&
-      run.template_id === openedRoutine.id &&
-      (!state.member || run.member === state.member)
+      run.template_id === openedRoutine.id
   );
   const selected = matchingRuns.find((run) => run.id === openedRoutine.runId);
   const group = selected

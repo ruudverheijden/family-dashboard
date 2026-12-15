@@ -119,11 +119,6 @@ def test_agenda_routines_in_all_views_with_overlapping_appointments(routines, mo
     )
     assert routine_box["height"] >= 48 and routine_box["width"] >= 48
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    # Filtering removes the other person's progress and untimed execution.
-    p.locator(f'[data-member="{sam}"]').click()
-    expect(timed_card).to_contain_text("Sam")
-    expect(timed_card).not_to_contain_text("Alex")
-    expect(p.locator(".calendar-routine-row")).to_have_count(0)
 
 
 def test_agenda_panel_updates_shared_progress_and_preserves_other_days(routines, tmp_path):

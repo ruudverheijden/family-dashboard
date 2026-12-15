@@ -5,7 +5,7 @@ import os
 import re
 import sqlite3
 import tempfile
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -113,7 +113,7 @@ def filtered_entity(kind, value):
     return result
 
 
-def sanitize(source, destination, agenda):
+def sanitize(source, destination, agenda, profile_photos):
     db.init(destination.parent)
     with (
         closing(sqlite3.connect(source)) as incoming,
@@ -139,13 +139,17 @@ def sanitize(source, destination, agenda):
                 )
         for row in incoming.execute("SELECT * FROM entities"):
             if row["kind"] in ENTITY_FIELDS:
+                body = json.loads(row["body"])
+                entity = filtered_entity(row["kind"], body)
+                if profile_photos and row["kind"] == "members" and body.get("avatar"):
+                    entity["avatar"] = body["avatar"]
                 output.execute(
                     "INSERT INTO entities VALUES (?,?,?,?)",
                     (
                         row["kind"],
                         row["id"],
                         row["version"],
-                        json.dumps(filtered_entity(row["kind"], json.loads(row["body"]))),
+                        json.dumps(entity),
                     ),
                 )
         for row in incoming.execute("SELECT * FROM history"):
@@ -193,7 +197,7 @@ def sanitize(source, destination, agenda):
     destination.chmod(0o600)
 
 
-def export(runtime, kind, agenda=False):
+def export(runtime, kind, agenda=False, profile_photos=False):
     if kind not in ("full", "test"):
         raise DomainError(422, "Kies een volledig bestand of testkopie.")
     directory = private_directory(runtime.database.data_dir / "transfers")
@@ -205,7 +209,11 @@ def export(runtime, kind, agenda=False):
             target = work / "clean"
             target.mkdir(mode=0o700)
             payload = target / "family.db"
-            sanitize(work / "source.db", payload, agenda)
+            sanitize(work / "source.db", payload, agenda, profile_photos)
+        else:
+            # Reclaim free SQLite pages in the export while retaining all live rows.
+            with closing(sqlite3.connect(payload)) as copy:
+                copy.execute("VACUUM")
         return payload.read_bytes()
 
 
@@ -282,46 +290,55 @@ def validate(path, work):
         }
 
 
-def inspect_or_restore(runtime, payload, confirm=False):
-    directory = private_directory(runtime.database.data_dir / "transfers")
+@contextmanager
+def upload_workspace(runtime):
     try:
+        directory = private_directory(runtime.database.data_dir / "transfers")
         with tempfile.TemporaryDirectory(dir=directory) as work:
-            work = Path(work)
-            source = work / "import.db"
-            source.write_bytes(payload)
-            source.chmod(0o600)
-            summary = validate(source, work)
-            if not confirm:
-                return summary
-            # The caller holds the exclusive maintenance gate. SQLite's backup API
-            # commits the replacement atomically, including existing WAL state.
-            safety = (
-                private_directory(runtime.database.data_dir / "backups")
-                / f"voor-import-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}-v{VERSION}.db"
-            )
-            snapshot(safety, runtime.database.data_dir / "family.db")
-            marker = runtime.database.data_dir / "integrations-paused"
-            was_paused = marker.exists()
-            marker.touch(mode=0o600)
-            try:
-                runtime.photos.invalidate()
-                runtime.weather.data = None
-                with (
-                    closing(sqlite3.connect(source)) as incoming,
-                    closing(sqlite3.connect(runtime.database.data_dir / "family.db")) as target,
-                ):
-                    incoming.backup(target)
-            except BaseException:
-                if not was_paused:
-                    marker.unlink(missing_ok=True)
-                raise
-            runtime.auth.sessions.clear()
-            return {"ok": True}
+            yield Path(work)
     except OSError as error:
         log_failure("Database import storage", error)
         raise DomainError(
             503, "Import mislukt. Controleer vrije ruimte en schrijfrechten."
         ) from error
+
+
+def inspect_or_restore(runtime, source, confirm=False):
+    try:
+        summary = validate(source, source.parent)
+        if not confirm:
+            return summary
+        # The caller holds the exclusive maintenance gate. SQLite's backup API
+        # commits the replacement atomically, including existing WAL state.
+        safety = (
+            private_directory(runtime.database.data_dir / "backups")
+            / f"voor-import-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}-v{VERSION}.db"
+        )
+        snapshot(safety, runtime.database.data_dir / "family.db")
+        marker = runtime.database.data_dir / "integrations-paused"
+        was_paused = marker.exists()
+        marker.touch(mode=0o600)
+        try:
+            runtime.photos.invalidate()
+            runtime.weather.data = None
+            with (
+                closing(sqlite3.connect(source)) as incoming,
+                closing(sqlite3.connect(runtime.database.data_dir / "family.db")) as target,
+            ):
+                # SQLite cannot change the page size of a WAL destination.
+                # Repack only the uploaded copy, leaving the active database in WAL mode.
+                target_page_size = target.execute("PRAGMA page_size").fetchone()[0]
+                if incoming.execute("PRAGMA page_size").fetchone()[0] != target_page_size:
+                    incoming.execute("PRAGMA journal_mode=DELETE")
+                    incoming.execute(f"PRAGMA page_size={target_page_size}")
+                    incoming.execute("VACUUM")
+                incoming.backup(target)
+        except BaseException:
+            if not was_paused:
+                marker.unlink(missing_ok=True)
+            raise
+        runtime.auth.sessions.clear()
+        return {"ok": True}
     except (ValueError, KeyError, TypeError, sqlite3.Error) as error:
         raise DomainError(
             422, "Ongeldige of niet-ondersteunde database. Gebruik een export van schema 3."

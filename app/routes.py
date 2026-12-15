@@ -7,8 +7,10 @@ import json
 from datetime import date
 from typing import Literal
 
+import anyio
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from starlette.requests import ClientDisconnect
 
 from .auth import admin
 from .db import settings
@@ -28,6 +30,7 @@ from .schemas import (
     SavingsDecisionInput,
     SavingsGoalInput,
 )
+from .security import BACKUP_IMPORT_PATH, BACKUP_INSPECT_PATH
 from .services import backups, dashboard, entities, games, rewards, savings
 from .services import settings as configuration
 from .services.points import adjust_points
@@ -35,6 +38,8 @@ from .validation import _uuid
 from .version import VERSION
 
 router = APIRouter()
+MAX_BACKUP_UPLOAD_BYTES = 100 * 1024 * 1024
+BACKUP_TOO_LARGE = "Het back-upbestand is groter dan de uploadlimiet van 100 MiB."
 
 
 def runtime(request: Request):
@@ -281,9 +286,11 @@ def backup_status(rt=Depends(runtime)):
 
 
 @router.get("/api/admin/backups/export", dependencies=[Depends(admin)])
-def export_database(kind: str = "test", agenda: bool = False, rt=Depends(runtime)):
+def export_database(
+    kind: str = "test", agenda: bool = False, profile_photos: bool = False, rt=Depends(runtime)
+):
     return Response(
-        backups.export(rt, kind, agenda),
+        backups.export(rt, kind, agenda, profile_photos),
         media_type="application/octet-stream",
         headers={
             "Content-Disposition": f'attachment; filename="samen-{kind}-{date.today()}-v{VERSION}.db"'
@@ -291,14 +298,45 @@ def export_database(kind: str = "test", agenda: bool = False, rt=Depends(runtime
     )
 
 
-@router.post("/api/admin/backups/inspect", dependencies=[Depends(admin)])
+async def receive_backup(request, source):
+    try:
+        declared_size = int(request.headers.get("content-length", "0"))
+    except ValueError:
+        declared_size = 0
+    if declared_size > MAX_BACKUP_UPLOAD_BYTES:
+        raise HTTPException(413, BACKUP_TOO_LARGE)
+
+    source.touch(mode=0o600, exist_ok=False)
+    size = 0
+    try:
+        async with await anyio.open_file(source, "wb") as output:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_BACKUP_UPLOAD_BYTES:
+                    raise HTTPException(413, BACKUP_TOO_LARGE)
+                if chunk:
+                    await output.write(chunk)
+    except ClientDisconnect as error:
+        raise HTTPException(400, "De back-upupload is onderbroken.") from error
+
+
+@router.post(BACKUP_INSPECT_PATH, dependencies=[Depends(admin)])
 async def inspect_database(request: Request, rt=Depends(runtime)):
-    return await complete_thread(backups.inspect_or_restore, rt, await request.body())
+    with backups.upload_workspace(rt) as work:
+        source = work / "import.db"
+        await receive_backup(request, source)
+        return await complete_thread(backups.inspect_or_restore, rt, source)
 
 
-@router.post("/api/admin/backups/import", dependencies=[Depends(admin)])
+@router.post(BACKUP_IMPORT_PATH, dependencies=[Depends(admin)])
 async def import_database(request: Request, rt=Depends(runtime)):
-    return await complete_thread(backups.inspect_or_restore, rt, await request.body(), True)
+    with backups.upload_workspace(rt) as work:
+        source = work / "import.db"
+        await receive_backup(request, source)
+        async with rt.maintenance.operation(exclusive=True):
+            # A concurrent restore or logout may have invalidated this session.
+            admin(request)
+            return await complete_thread(backups.inspect_or_restore, rt, source, True)
 
 
 @router.post("/api/admin/backups/resume", dependencies=[Depends(admin)])

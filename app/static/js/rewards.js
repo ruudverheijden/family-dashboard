@@ -1,5 +1,5 @@
 import { state } from './state.js';
-import { $, empty, esc, fmt, parseDay, person, uuid } from './helpers.js';
+import { $, avatar, empty, esc, fmt, parseDay, person, uuid } from './helpers.js';
 import { actions } from './actions.js';
 import { api } from './api.js';
 import { errorInForm, toast } from './dialogs.js';
@@ -33,7 +33,15 @@ export function rewardsView() {
     month: 'long',
     year: 'numeric'
   });
-  return `<section class="panel rewards-summary"><div><div class="section-label">Jouw puntensaldo</div><h2>${current ? esc(current.name) : 'Kies een gezinslid'}</h2><p class="muted">${current ? `${balance.available} beschikbaar · ${balance.reserved} gereserveerd voor aanvragen` : 'Selecteer hierboven een profiel om saldo en beloningen te zien.'}</p></div><strong class="reward-balance">✦ ${balance.balance}</strong></section>${!state.data.members.length ? empty('Nog geen gezinsleden', 'Voeg eerst gezinsleden toe via Beheer.', 'people') : ''}<div class="card-title"><h2>Beloningen</h2></div><div class="reward-grid">${state.data.rewards.map((r) => `<article class="panel reward-card"><span class="reward-icon">${esc(r.icon)}</span><h3>${esc(r.title)}</h3><p>${esc(r.description || '')}</p><div class="reward-footer"><span class="points">✦ ${r.price} punten</span><button class="primary small" data-request-reward="${r.id}" ${!current || balance.available < r.price ? 'disabled' : ''}>Aanvragen</button></div></article>`).join('') || empty('Nog geen beloningen', 'De beheerder kan beloningen toevoegen via Beheer.', 'people')}</div>${
+  const profiles = state.data.members.length
+    ? `<div class="reward-profiles" role="group" aria-label="Gezinslid voor beloningen">${state.data.members
+        .map(
+          (member) =>
+            `<button type="button" class="secondary ${member.id === state.member ? 'active' : ''}" data-member="${esc(member.id)}" aria-pressed="${member.id === state.member}">${avatar(member)}${esc(member.name)}</button>`
+        )
+        .join('')}</div>`
+    : '';
+  return `${profiles}<section class="panel rewards-summary"><div><div class="section-label">Jouw puntensaldo</div><h2>${current ? esc(current.name) : 'Kies een gezinslid'}</h2><p class="muted">${current ? `${balance.available} beschikbaar · ${balance.reserved} gereserveerd voor aanvragen` : 'Selecteer hierboven een profiel om saldo en beloningen te zien.'}</p></div><strong class="reward-balance">✦ ${balance.balance}</strong></section>${!state.data.members.length ? empty('Nog geen gezinsleden', 'Voeg eerst gezinsleden toe via Beheer.', 'people') : ''}<div class="card-title"><h2>Beloningen</h2></div><div class="reward-grid">${state.data.rewards.map((r) => `<article class="panel reward-card"><span class="reward-icon">${esc(r.icon)}</span><h3>${esc(r.title)}</h3><p>${esc(r.description || '')}</p><div class="reward-footer"><span class="points">✦ ${r.price} punten</span><button class="primary small" data-request-reward="${r.id}" ${!current || balance.available < r.price ? 'disabled' : ''}>Aanvragen</button></div></article>`).join('') || empty('Nog geen beloningen', 'De beheerder kan beloningen toevoegen via Beheer.', 'people')}</div>${
     current
       ? `<div class="bottom-grid"><section class="panel"><div class="card-title"><h2>Jouw aanvragen · ${esc(selectedDate)}</h2></div>${
           requests

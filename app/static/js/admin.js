@@ -1,4 +1,5 @@
 import { backupSettings, bindBackups } from './backups.js';
+import { defaultSplit } from './split.js';
 import { state } from './state.js';
 import { api } from './api.js';
 import {
@@ -17,7 +18,7 @@ import { actions } from './actions.js';
 import { bindSavingsAdmin } from './savings.js';
 import { bindRewardAdmin, rewardAdminMarkup } from './rewards.js';
 import { bindSettings, settingsMarkup, integrationStatus } from './admin-settings.js';
-import { adminPage, adminPath } from './admin-paths.js';
+import { adminPage, adminPageAt, adminUrl } from './admin-paths.js';
 
 const sections = [
   ['family', 'Gezin', 'people'],
@@ -37,27 +38,34 @@ let adminActive = false;
 let returningToAdmin = false;
 
 function showAdminPath(page) {
-  const path = adminPath(page);
-  if (location.pathname === path) return;
-  if (adminPage(location.pathname)) {
+  const usesRoutes = Boolean($('meta[name="admin-routes"][content="enabled"]'));
+  const path = adminUrl(page, location, usesRoutes);
+  const currentPath = location.pathname + location.search + location.hash;
+  if (currentPath === path) return;
+  if (adminPageAt(location)) {
     history.replaceState(history.state, '', path);
   } else {
-    const samenDashboard = location.pathname + location.search + location.hash;
-    history.pushState({ samenDashboard }, '', path);
+    history.pushState({ samenDashboard: currentPath }, '', path);
   }
+}
+
+function dashboardPath() {
+  return (
+    history.state?.samenDashboard ||
+    (adminPage(location.pathname) ? '/' : location.pathname + location.search)
+  );
 }
 
 function closeAdmin() {
   opening++;
   adminActive = false;
-  const dashboardPath = history.state?.samenDashboard || '/';
   finishCloseDialog();
-  if (adminPage(location.pathname)) history.replaceState(null, '', dashboardPath);
+  if (adminPageAt(location)) history.replaceState(null, '', dashboardPath());
 }
 
 export function initAdminNavigation() {
   window.addEventListener('popstate', () => {
-    const page = adminPage(location.pathname);
+    const page = adminPageAt(location);
     if (returningToAdmin) {
       returningToAdmin = false;
       if (page && state.dialogDirty && !$('[data-dialog-saving]')) {
@@ -80,14 +88,14 @@ export function initAdminNavigation() {
       }
     }
   });
-  const page = adminPage(location.pathname);
+  const page = adminPageAt(location);
   return page ? openAdmin(page) : actions.refresh();
 }
 
 export async function openAdmin(page = 'family', message = '') {
   if (state.childMode) {
-    if (adminPage(location.pathname)) {
-      history.replaceState(null, '', history.state?.samenDashboard || '/');
+    if (adminPageAt(location)) {
+      history.replaceState(null, '', dashboardPath());
     }
     return;
   }
@@ -141,6 +149,25 @@ export async function openAdmin(page = 'family', message = '') {
   }
 }
 
+export function renderAdminVersion() {
+  const footer = $('#admin-version');
+  const version = $('meta[name="app-version"]')?.content.trim();
+  if (version && !version.startsWith('<!--')) {
+    footer.textContent = `Samen · versie ${version}`;
+    return;
+  }
+  // The static preview serves the HTML before the server replaces the metadata.
+  return api('/api/health', { cache: 'no-store' })
+    .then(({ version: runningVersion }) => {
+      if (footer.isConnected && typeof runningVersion === 'string' && runningVersion.trim()) {
+        footer.textContent = `Samen · versie ${runningVersion}`;
+      }
+    })
+    .catch(() => {
+      // Keep the footer readable when the health endpoint is temporarily unavailable.
+    });
+}
+
 function renderAdmin(page, cfg, message) {
   const integration = integrations.find(([key]) => key === page);
   const game = state.data.games.find(({ id }) => page === `game-${id}`);
@@ -166,7 +193,7 @@ function renderAdmin(page, cfg, message) {
     `<div class="admin-layout">
       <aside class="admin-sidebar">
         <nav aria-label="Beheeronderdelen">${navigation}</nav>
-        <p class="small muted" id="admin-version">Samen · versie ${esc($('meta[name="app-version"]').content)}</p>
+        <p class="small muted" id="admin-version">Samen</p>
       </aside>
       <section class="admin-page" aria-labelledby="admin-page-title">
         <div class="admin-page-inner">
@@ -180,6 +207,7 @@ function renderAdmin(page, cfg, message) {
     </div>`,
     { fullPage: true, onClose: closeAdmin }
   );
+  renderAdminVersion();
   $('#admin-page-title').focus({ preventScroll: true });
   const shell = $('.admin-shell');
   shell.querySelectorAll('[data-admin-page]').forEach((button) => {
@@ -291,19 +319,34 @@ function deviceMarkup() {
             `<option value="${value}" ${(state.screen.christmas || 'auto') === value ? 'selected' : ''}>${label}</option>`
         )
         .join('')}</select></label>
+      <h3>Schermverdeling</h3>
+      ${field('Bovenpaneel in liggende stand (%)', 'splitLandscape', state.screen.splitLandscape ?? defaultSplit, 'number', 'min="25" max="70" required')}
+      ${field('Bovenpaneel in staande stand (%)', 'splitPortrait', state.screen.splitPortrait ?? defaultSplit, 'number', 'min="25" max="70" required')}
+      <label class="check-label"><input type="checkbox" name="splitLocked" ${state.screen.splitLocked ? 'checked' : ''}>Schermverdeling vergrendelen</label>
+      <button type="button" class="secondary" id="reset-split">Standaardverdeling herstellen</button>
       <h3>Foto’s</h3>
       ${field('Na inactiviteit naar Immich (minuten, 0 = uit)', 'idle', state.screen.idle || 0, 'number', 'min="0" max="180" required')}
       <label class="check-label"><input type="checkbox" name="shuffle" ${state.screen.shuffle ? 'checked' : ''}>Willekeurige fotovolgorde</label>
       <label class="check-label"><input type="checkbox" name="crop" ${state.screen.crop ? 'checked' : ''}>Foto’s beeldvullend uitsnijden</label>
-      <p>Bij inactiviteit kan het bovenpaneel naar Immich wisselen. Tijdens invoer en bij Routines blijft het actieve paneel staan.</p>
+      <p>Bij inactiviteit kan het bovenpaneel naar Immich wisselen. De timer volgt de bediening in het bovenpaneel.</p>
       <div class="form-actions"><button class="primary" type="submit">Opslaan</button></div>
     </form>`;
 }
 
 function bindDevice() {
+  $('#reset-split').onclick = () => {
+    for (const name of ['splitLandscape', 'splitPortrait']) {
+      const input = $(`[name="${name}"]`);
+      input.value = defaultSplit;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  };
   bindAdminForm((form) => {
     const next = {
       ...state.screen,
+      splitPortrait: Number(form.get('splitPortrait')),
+      splitLandscape: Number(form.get('splitLandscape')),
+      splitLocked: form.has('splitLocked'),
       idle: Number(form.get('idle')),
       shuffle: form.has('shuffle'),
       crop: form.has('crop'),

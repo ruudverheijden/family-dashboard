@@ -27,3 +27,13 @@ export function adminPage(pathname) {
     return 'game-' + path.slice(gamePrefix.length);
   return path.startsWith('/beheer/') ? 'family' : null;
 }
+
+export function adminPageAt({ pathname, hash }) {
+  return adminPage(pathname) ?? adminPage(hash.slice(1));
+}
+
+export function adminUrl(page, { pathname, search }, supportsRoutes) {
+  const path = adminPath(page);
+  if (supportsRoutes) return path;
+  return `${adminPage(pathname) ? '/' : pathname}${search}#${path}`;
+}

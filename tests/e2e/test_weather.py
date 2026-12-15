@@ -120,7 +120,14 @@ def test_weather_popup_matches_dialog_spacing(dashboard, size, theme):
     ).ok
     page.reload()
     page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
-    page.locator("#weather-toggle").click()
+    weather = page.locator("#weather-toggle")
+    expect(weather).to_be_in_viewport()
+    expect(weather.locator("#weather-temperature")).to_have_css("font-size", "20px")
+    expect(weather.locator("#weather-symbol")).to_have_css("font-size", "24px")
+    tabs = page.locator(".topbar").get_by_role("tablist", name="Bovenpaneel")
+    expect(tabs).to_be_in_viewport()
+    assert tabs.bounding_box()["x"] + tabs.bounding_box()["width"] <= weather.bounding_box()["x"]
+    weather.click()
     dialog = page.locator("#weather-dialog")
     expect(dialog).to_be_visible()
     styles = dialog.evaluate("""el => {

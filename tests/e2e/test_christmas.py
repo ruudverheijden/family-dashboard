@@ -96,7 +96,9 @@ def test_screen_preference_persists_and_memory_unwraps_photos(dashboard):
 
 def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     page = dashboard
-    page.add_init_script("localStorage.setItem('samen-screen', JSON.stringify({christmas:'on'}))")
+    page.add_init_script(
+        "localStorage.setItem('samen-screen', JSON.stringify({christmas:'on', dark:true}))"
+    )
     page.reload()
     login(page)
     add_member(page)
@@ -109,6 +111,24 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     page.get_by_label("Titel stap 2").fill("Aankleden")
     save(page)
     page.get_by_role("button", name="Kindmodus voor Alex").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    for selector in (
+        ".topbar::before",
+        ".dashboard-nav",
+        "#child-mode-close",
+        "[data-child-routine-nav]",
+    ):
+        assert (
+            page.evaluate(
+                """selector => {
+              const [target, pseudo] = selector.split('::');
+              return getComputedStyle(document.querySelector(target), pseudo ? `::${pseudo}` : null)
+                .backdropFilter;
+            }""",
+                selector,
+            )
+            == "none"
+        ), selector
     tree = page.locator(".christmas-tree")
     expect(tree).to_be_visible()
     assert "tree.svg" in tree.evaluate("el => getComputedStyle(el).backgroundImage")
@@ -160,6 +180,7 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     assert page.evaluate("window.defaultChimeStarts") == 0
     celebration = page.locator('.routine-celebration[data-variant="christmas"]')
     expect(celebration).to_be_visible()
+    expect(celebration).to_have_css("backdrop-filter", "none")
     assert set(celebration.locator(".routine-celebration-icon").all_text_contents()) == {
         "🎅",
         "🎄",

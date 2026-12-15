@@ -171,13 +171,6 @@ small,
   margin-top: 2px
 }
 
-.header-navigation {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0
-}
-
 .child-profile-switcher {
   display: flex;
   align-items: center;
@@ -186,7 +179,7 @@ small,
   min-width: 0
 }
 
-.child-profile-button {
+.dashboard-nav .child-profile-button {
   flex: 0 0 48px;
   width: 48px;
   height: 48px;
@@ -318,12 +311,6 @@ main {
   text-transform: uppercase;
   color: var(--muted);
   margin: 0 0 12px 8px
-}
-
-.family-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px
 }
 
 .admin-family-list {
@@ -974,6 +961,16 @@ dialog::backdrop {
   backdrop-filter: blur(4px)
 }
 
+#weather-summary {
+  font-size: 20px;
+  line-height: 1;
+}
+
+#weather-symbol {
+  font-size: 24px;
+  vertical-align: middle;
+}
+
 #dialog-content,
 #weather-dialog {
   padding: 26px
@@ -1369,12 +1366,6 @@ textarea {
   .sidebar .tip,
   .sidebar .sync-panel {
     display: none
-  }
-
-  .family-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 7px
   }
 
   .person {
@@ -2044,24 +2035,6 @@ textarea {
   }
 }
 
-#calendar-date-compact {
-  display: none
-}
-
-#calendar-date {
-  display: flex
-}
-
-@media(max-width:1050px) {
-  #calendar-date-full {
-    display: none
-  }
-
-  #calendar-date-compact {
-    display: inline
-  }
-}
-
 @media(max-width:420px) {
   .topbar {
     padding: 8px 4%;
@@ -2083,8 +2056,7 @@ textarea {
     height: 18px
   }
 
-  .topbar .datebadge .muted,
-  #calendar-date-full {
+  .topbar .datebadge .muted {
     display: none
   }
 }
@@ -2117,41 +2089,6 @@ textarea {
   .main-tabs button {
     padding: 9px 8px
   }
-}
-
-@media(min-width:761px) {
-  .topbar .header-navigation {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%)
-  }
-}
-
-.family-filter {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 16px;
-  min-width: 0
-}
-
-.family-filter .section-label {
-  margin: 0;
-  white-space: nowrap
-}
-
-.family-filter .family-list {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex-wrap: wrap
-}
-
-.family-filter .person {
-  width: auto;
-  flex: 0 0 auto;
-  min-height: 48px
 }
 
 .workspace {
@@ -2257,26 +2194,6 @@ textarea {
 @media(max-width:760px) {
   .calendar-layout {
     gap: 14px
-  }
-
-  .family-filter {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 5px;
-    padding: 10px 12px
-  }
-
-  .family-filter .section-label {
-    margin-left: 4px
-  }
-
-  .family-filter .family-list {
-    width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    padding: 2px 2px 6px;
-    scrollbar-width: thin
   }
 
   .setup-guide {
@@ -2423,7 +2340,6 @@ textarea {
   color: var(--muted)
 }
 
-:root[data-theme="dark"] .family-filter,
 :root[data-theme="dark"] .day-column.selected {
   background: var(--glass-tint)
 }
@@ -2603,7 +2519,6 @@ body {
 .icon-button,
 .datebadge,
 .panel,
-.family-filter,
 .task-row,
 .grocery-row,
 .secondary,
@@ -2717,7 +2632,6 @@ dialog::backdrop {
   border-color: var(--glass-edge)
 }
 
-.child-mode #admin,
 .child-mode #agenda-status {
   display: none !important
 }
@@ -3276,7 +3190,6 @@ dialog::backdrop {
 :root[data-theme="dark"] .icon-button,
 :root[data-theme="dark"] .datebadge,
 :root[data-theme="dark"] .panel,
-:root[data-theme="dark"] .family-filter,
 :root[data-theme="dark"] .task-row,
 :root[data-theme="dark"] .grocery-row,
 :root[data-theme="dark"] .secondary,
@@ -3298,7 +3211,6 @@ dialog::backdrop {
   border-color: var(--glass-edge)
 }
 
-:root[data-theme="dark"] .family-filter,
 :root[data-theme="dark"] .day-column.selected {
   background: var(--glass-tint)
 }
@@ -3306,7 +3218,6 @@ dialog::backdrop {
 @media(prefers-reduced-motion:no-preference) {
 
   .panel,
-  .family-filter,
   .task-row,
   .grocery-row,
   .datebadge,
@@ -3955,22 +3866,6 @@ dialog::backdrop {
   border-radius: 50%
 }
 
-.topbar #calendar-date {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 30vw;
-  height: 56px;
-  padding: 8px 12px
-}
-
-.topbar #calendar-date>div {
-  min-width: 0
-}
-
-.topbar #calendar-date strong {
-  white-space: nowrap
-}
-
 .clock-face {
   fill: var(--surface);
   stroke: var(--line);
@@ -4086,28 +3981,11 @@ dialog::backdrop {
   }
 }
 
-.topbar #next-agenda-item {
-  display: block;
-  max-width: min(300px, 26vw);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px
-}
-
 @media(min-width:761px) and (max-width:850px) {
   .topbar #clock-toggle {
     margin-right: -4px
   }
 
-  .topbar #calendar-date {
-    max-width: 19vw;
-    padding: 6px 8px
-  }
-
-  .topbar #next-agenda-item {
-    max-width: 13vw
-  }
 }
 
 @media(max-width:760px) {
@@ -4115,14 +3993,6 @@ dialog::backdrop {
     margin-right: -16px
   }
 
-  .topbar #calendar-date {
-    max-width: calc(100vw - 160px);
-    padding: 6px 9px
-  }
-
-  .topbar #next-agenda-item {
-    max-width: 32vw
-  }
 }
 
 @media(max-width:420px) {
@@ -4130,20 +4000,6 @@ dialog::backdrop {
     margin-right: -4px
   }
 
-  .topbar #calendar-date {
-    max-width: calc(100vw - 150px);
-    padding: 5px 7px
-  }
-
-  .topbar #calendar-date .muted {
-    display: block;
-    max-width: 100%;
-    font-size: 10px
-  }
-
-  .topbar #next-agenda-item {
-    max-width: calc(100vw - 190px)
-  }
 }
 
 .member-chips {
@@ -4334,16 +4190,6 @@ dialog::backdrop {
     display: none
   }
 
-  .topbar .header-navigation {
-    flex: 1 1 auto;
-    gap: 4px;
-    min-width: 0
-  }
-
-  .topbar .child-profile-switcher {
-    gap: 4px
-  }
-
   .topbar #admin {
     flex: 0 0 56px;
     width: 56px;
@@ -4360,20 +4206,6 @@ dialog::backdrop {
 
 @media(max-width:480px) {
 
-  .topbar #clock-toggle,
-  .topbar #calendar-date {
-    display: none
-  }
-
-  .child-mode .topbar #clock-toggle {
-    display: flex
-  }
-
-  .child-mode .topbar #analog-clock {
-    max-width: 48px;
-    max-height: 48px
-  }
-
   .topbar #admin {
     flex: 0 0 48px;
     width: 48px;
@@ -4381,32 +4213,6 @@ dialog::backdrop {
     height: 48px;
     min-height: 48px
   }
-
-  .child-mode .child-profile-switcher {
-    display: none
-  }
-}
-
-@media(max-width:360px) {
-  .topbar .child-profile-switcher {
-    gap: 2px
-  }
-}
-
-/* Give navigation and the clock separate rows where they can overlap. */
-@media(min-width:761px) and (max-width:1500px) {
-  .topbar {
-    flex-wrap: wrap;
-  }
-
-  .topbar .header-navigation {
-    position: static;
-    transform: none;
-    order: 1;
-    flex: 0 0 100%;
-    justify-content: center;
-  }
-
 }
 
 .topbar #clock-toggle {
@@ -4629,6 +4435,7 @@ dialog::backdrop {
 }
 
 .game-profiles,
+.reward-profiles,
 .game-header,
 .game-price-form {
   display: flex;
@@ -4638,13 +4445,15 @@ dialog::backdrop {
   margin-bottom: 16px;
 }
 
-.game-profiles button {
+.game-profiles button,
+.reward-profiles button {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.game-profiles .active {
+.game-profiles .active,
+.reward-profiles .active {
   outline: 3px solid var(--accent, #d66b4f);
 }
 
@@ -5069,17 +4878,6 @@ dialog::backdrop {
   text-underline-offset: 3px;
 }
 
-@media(max-width:760px) {
-  .topbar:has(#weather-toggle:not([hidden])) {
-    flex-wrap: wrap;
-  }
-
-  .topbar:has(#weather-toggle:not([hidden])) .header-navigation {
-    flex: 0 0 100%;
-    order: 1;
-  }
-}
-
 #weather-results-label[hidden] {
   display: none;
 }
@@ -5095,64 +4893,164 @@ dialog::backdrop {
   min-height: 48px;
 }
 
-/* Bovenpaneel en vaste navigatie van het dashboard. */
-html {
-  scroll-padding: var(--dashboard-header-height, 76px) 0 76px;
+/* Dashboard with independently sized and scrollable panels. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-bottom: 0;
+  overflow: hidden;
 }
 
-body {
-  --dashboard-media-height: clamp(240px, 30dvh, 570px);
-  padding-bottom: calc(70px + env(safe-area-inset-bottom));
+.topbar,
+#connection,
+.dashboard-nav {
+  flex: none;
 }
 
 #app {
+  --divider-height: 28px;
+  --min-pane-height: min(112px, 30%);
+  --media-share: .4;
+  display: grid;
+  grid-template-rows: clamp(var(--min-pane-height), calc((100% - var(--divider-height)) * var(--media-share)), calc(100% - var(--divider-height) - var(--min-pane-height))) var(--divider-height) minmax(0, 1fr);
+  flex: 1;
   width: 100%;
   min-width: 0;
-  padding-top: 20px;
+  min-height: 0;
+  padding-inline: clamp(8px, 1.4vw, 16px);
+}
+
+#dashboard-pane {
+  grid-area: 3 / 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 #dashboard-content {
   min-width: 0;
 }
 
-.wall-media:not([hidden])+#dashboard-pane {
-  margin-top: 22px;
+#dashboard-splitter {
+  grid-area: 2 / 1;
+  display: grid;
+  place-items: center;
+  cursor: row-resize;
+  touch-action: none;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
 }
 
-.topbar .header-navigation {
-  position: static;
-  flex: 0 1 auto;
-  order: 0;
-  transform: none;
-  overflow: hidden;
+#dashboard-splitter::after {
+  content: "";
+  width: 44px;
+  height: 5px;
+  border-radius: 6px;
+  background: var(--muted);
 }
 
-.header-navigation:has(.child-profile-switcher:empty) {
-  display: none;
+#dashboard-splitter[aria-disabled="true"] {
+  cursor: default;
+}
+
+#dashboard-splitter[aria-disabled="true"]::after {
+  visibility: hidden;
+}
+
+.split-dragging .ha-dashboard {
+  pointer-events: none;
 }
 
 .child-profile-switcher {
+  grid-column: 1;
+  grid-row: 1;
   overflow-x: auto;
-  padding: 2px;
+  overscroll-behavior-x: contain;
+  padding: 4px;
+}
+
+.child-profile-switcher:empty,
+.child-mode .child-profile-switcher {
+  display: none;
+}
+
+.dashboard-tab-buttons {
+  display: flex;
+  gap: 4px;
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .dashboard-status {
+  --header-clock-size: 56px;
+  --clock-size: var(--header-clock-size);
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 
+.topbar #clock-toggle {
+  min-width: var(--clock-size);
+  min-height: var(--clock-size);
+  margin: 0;
+}
+
+.topbar #analog-clock {
+  display: block;
+  width: var(--clock-size);
+  height: var(--clock-size);
+}
+
+:root .topbar #calendar-date {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 74px;
+  height: var(--clock-size);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-align: center;
+}
+
+.topbar #calendar-date strong {
+  display: grid;
+  gap: 2px;
+  line-height: 1.1;
+}
+
+#calendar-date-compact {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .dashboard-nav {
-  position: fixed;
-  z-index: 9;
-  inset: auto 0 0;
-  justify-content: center;
+  display: grid;
+  height: calc(73px + env(safe-area-inset-bottom));
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
   background: var(--bg);
+}
+
+@media(max-width:480px) {
+  body:not(.child-mode) .dashboard-nav:has(.child-profile-switcher:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .child-profile-switcher {
+    gap: 4px;
+  }
 }
 
 .dashboard-nav button {
@@ -5173,54 +5071,58 @@ body {
   display: none;
 }
 
-.child-mode .topbar {
-  justify-content: space-between;
+#child-mode-close {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  width: 48px;
+  padding: 0;
 }
 
-.child-mode .topbar :is(.brand, .header-navigation, #calendar-date, #weather-toggle, #admin),
+@media(max-width:480px) {
+  .child-mode .dashboard-nav {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* Reduce backdrop blur around frequently updated routine cards. */
+.child-mode .dashboard-nav,
+.child-mode #child-mode-close,
+.child-mode-page .secondary,
+.child-mode .routine-celebration {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-theme="dark"] .child-mode .dashboard-nav {
+  background: var(--bg);
+}
+
 .child-mode .dashboard-nav :is([data-tab="calendar"], [data-tab="groceries"]),
-.child-mode footer {
+.child-mode #dashboard-pane footer {
   display: none;
 }
 
-.child-mode .topbar #clock-toggle {
-  display: flex;
-}
-
-body.media-expanded {
-  overflow: hidden;
-}
-
-.media-expanded :is(#dashboard-pane, .dashboard-nav) {
+.media-expanded :is(#dashboard-pane, #dashboard-splitter) {
   visibility: hidden;
 }
 
-.media-expanded .wall-media+#dashboard-pane {
-  margin-top: calc(var(--dashboard-media-height) + 22px);
-}
-
-.media-expanded .wall-media {
-  position: fixed;
-  z-index: 8;
-  inset: var(--dashboard-header-height, 0px) 0 auto;
-  height: calc(100vh - var(--dashboard-header-height, 0px));
-  height: calc(100dvh - var(--dashboard-header-height, 0px));
-  border: 0;
-  border-radius: 0;
+.media-expanded #wall-media {
+  grid-row: 1 / -1;
+  z-index: 1;
 }
 
 #wall-expand {
-  position: absolute;
-  z-index: 2;
-  left: 12px;
-  top: 12px;
+  flex: 0 0 48px;
+  width: 48px;
   min-height: 48px;
-  background: var(--surface);
+  padding: 0;
 }
 
 .wall-media {
   position: relative;
-  height: var(--dashboard-media-height);
+  grid-area: 1 / 1;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -5263,8 +5165,8 @@ body.media-expanded {
 .wall-panel .photo-caption {
   position: absolute;
   top: 12px;
-  left: 144px;
-  max-width: calc(100% - 212px);
+  left: 12px;
+  max-width: calc(100% - 24px);
   margin: 0;
   padding: 6px 10px;
   border-radius: 8px;
@@ -5273,11 +5175,11 @@ body.media-expanded {
 }
 
 .wall-panel .empty {
-  padding: 64px 76px 8px 16px;
+  padding: 64px 16px 8px;
 }
 
 .wall-panel .notice {
-  padding: 0 76px 8px 16px;
+  padding: 0 16px 8px;
   text-align: center;
 }
 
@@ -5306,113 +5208,91 @@ body.media-expanded {
   padding-inline: 16px;
 }
 
-.wall-tabs {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  right: 8px;
+.wall-controls {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.wall-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
   padding: 4px;
   border-radius: 16px;
-  background: #273931;
-  transform: translateY(-50%);
+  background: var(--surface-soft);
 }
 
 .wall-tabs button {
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px;
-  min-width: 0;
+  gap: 8px;
+  padding: 6px 12px;
+  min-width: 48px;
   min-height: 48px;
-  width: 48px;
   border-radius: 12px;
-  color: #fffefa;
-  font-size: 12px;
-}
-
-.wall-tabs button[aria-selected="true"] {
-  background: #fffefa;
-  color: #304a3d;
-}
-
-.wall-tabs button[aria-selected="false"]:hover {
-  background: #456350;
-}
-
-.wall-tabs button span {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+  font-size: 13px;
   white-space: nowrap;
 }
 
+.wall-tabs button[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media(max-width:900px) {
+  .wall-tabs button {
+    padding: 0;
+  }
+
+  .wall-tabs button span {
+    display: none;
+  }
+}
+
 @media(max-width:760px) {
-  #app {
-    padding-top: 12px;
-  }
-
-  .topbar:has(#weather-toggle:not([hidden])) .header-navigation {
-    flex: 0 1 auto;
-    order: 0;
-  }
-
-  .topbar .header-navigation {
-    flex-grow: 1;
-  }
-
   .wall-panel .empty .empty-icon {
     display: none;
   }
 }
 
-@media(max-height:500px) {
-  body {
-    --dashboard-media-height: clamp(132px, 34dvh, 220px);
+@media(max-width:480px) {
+  .topbar {
+    display: flex;
+    gap: 4px;
+    padding-inline: 6px;
   }
 
-  .wall-tabs {
-    top: auto;
-    bottom: 8px;
-    transform: none;
+  .topbar .brand {
+    display: none;
   }
 
-  .wall-tabs button {
-    flex-direction: row;
-    justify-content: flex-start;
-    width: auto;
+  .dashboard-status {
+    --clock-size: 40px;
+    gap: 4px;
   }
 
-  .wall-tabs button span {
-    writing-mode: horizontal-tb;
-    transform: none;
+  :root .topbar #calendar-date {
+    width: 64px;
   }
 }
 
-/* Keep both panels in view and scroll long planner content inside the lower panel. */
-@media(min-height:560px) {
-  body {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
+@media(max-width:420px) {
+  .topbar {
+    flex-wrap: wrap;
   }
 
-  .topbar,
-  .wall-media {
-    flex: none;
+  .topbar:has(#weather-toggle:not([hidden])) .dashboard-status {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
   }
+}
 
-  #app {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    padding-bottom: 0;
-  }
-
-  #dashboard-pane {
-    min-height: 0;
-    overflow: auto;
+@media(max-width:340px) {
+  .topbar .dashboard-status {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
   }
 }
 

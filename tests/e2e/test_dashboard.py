@@ -171,8 +171,9 @@ def test_shared_planner_date_and_groceries_top_level(dashboard):
 
     section(p, "Taken")
     expect(p.locator(".planner-datebar")).to_have_count(1)
+    expect(p.get_by_role("region", name="Gezinsfilter")).to_have_count(0)
     assert p.locator(".planner-datebar").evaluate(
-        '(bar) => bar.getBoundingClientRect().bottom < document.querySelector(".family-filter").getBoundingClientRect().top'
+        '(bar) => bar.getBoundingClientRect().bottom < document.querySelector(".subnav").getBoundingClientRect().top'
     )
     initial_date = p.locator(".date-nav h2").inner_text()
     p.get_by_role("button", name="Vorige dag").click()
@@ -194,59 +195,36 @@ def test_shared_planner_date_and_groceries_top_level(dashboard):
 def test_calendar_date_stays_in_topbar_without_page_header(dashboard, size):
     p = dashboard
     p.set_viewport_size(dict(zip(("width", "height"), size)))
-    if size[0] > 480:
-        expect(p.locator("#calendar-date")).to_be_visible()
-    else:
-        expect(p.locator("#calendar-date")).to_be_hidden()
+    expect(p.locator("#calendar-date-full")).to_be_visible()
+    expect(p.locator("#calendar-date-compact")).to_be_visible()
     expect(p.locator(".welcome")).to_have_count(0)
-    if 480 < size[0] <= 1050:
-        expect(p.locator("#calendar-date-compact")).to_be_visible()
-    elif size[0] > 1050:
-        expect(p.locator("#calendar-date-full")).to_be_visible()
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     p.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     expect(p.locator(".topbar")).to_be_in_viewport()
-    if size[0] > 480:
-        expect(p.locator("#calendar-date")).to_be_in_viewport()
+    expect(p.locator("#calendar-date")).to_be_in_viewport()
     assert p.locator(".topbar").bounding_box()["y"] == pytest.approx(0, abs=1)
 
 
 @pytest.mark.parametrize("size", [(320, 740), (390, 844), (750, 342), (768, 1024), (1440, 1000)])
-def test_analog_clock_and_next_agenda_item_IM13(dashboard, size):
+def test_analog_clock_and_agenda_toolbar_IM13(dashboard, size):
     p = dashboard
     now = datetime.now(timezone.utc).replace(microsecond=0)
-    events = [
-        {
-            "title": "Verlopen afspraak",
-            "start": (now - timedelta(hours=1)).isoformat(),
-            "end": (now - timedelta(minutes=30)).isoformat(),
-            "member": "",
-            "calendar": "Gezin",
-            "all_day": False,
-        },
-        {
-            "title": "Eerstvolgende afspraak",
-            "start": (now + timedelta(seconds=45)).isoformat(),
-            "end": (now + timedelta(hours=1)).isoformat(),
-            "member": "",
-            "calendar": "Gezin",
-            "all_day": False,
-        },
-        {
-            "title": "Afspraak later",
-            "start": (now + timedelta(hours=2)).isoformat(),
-            "end": (now + timedelta(hours=3)).isoformat(),
-            "member": "",
-            "calendar": "Gezin",
-            "all_day": False,
-        },
-    ]
 
     def calendar_with_events(route):
         response = route.fetch()
         body = response.json()
-        body["events"] = events
+        day = date.fromisoformat(body["day"])
+        body["events"] = [
+            {
+                "title": "Gezinsafspraak",
+                "start": day.isoformat(),
+                "end": (day + timedelta(days=1)).isoformat(),
+                "member": "",
+                "calendar": "Gezin",
+                "all_day": True,
+            },
+        ]
         route.fulfill(response=response, json=body)
 
     p.clock.install(time=now)
@@ -254,52 +232,32 @@ def test_analog_clock_and_next_agenda_item_IM13(dashboard, size):
     p.set_viewport_size(dict(zip(("width", "height"), size)))
     p.reload()
     clock = p.get_by_role("img", name="Analoge klok")
-    if size[0] <= 480:
-        expect(clock).to_be_hidden()
-        expect(p.locator("#calendar-date")).to_be_hidden()
-        expect(p.locator("#next-agenda-item")).to_contain_text("Eerstvolgende afspraak")
-        expect(p.locator("#next-agenda-item")).not_to_contain_text("Verlopen afspraak")
-        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        return
     expect(clock).to_be_visible()
-    assert p.locator("#calendar-date").locator("#analog-clock").count() == 0
-    p.wait_for_function("""() => {
-      const logo = document.querySelector('.brandmark');
-      const style = getComputedStyle(logo);
-      const logoHeight = logo.getBoundingClientRect().height ||
-        Number.parseFloat(style.height) * new DOMMatrixReadOnly(style.transform).d;
-      return Math.abs(
-        document.querySelector('#analog-clock').getBoundingClientRect().height - logoHeight
-      ) < 1;
-    }""")
     clock_box = clock.bounding_box()
     date_box = p.locator("#calendar-date").bounding_box()
-    before_date = p.locator("#weather-toggle").bounding_box() or clock_box
-    assert 0 <= date_box["x"] - before_date["x"] - before_date["width"] <= 24
-    logo_height = p.locator(".brandmark").evaluate("""element => {
-      const style = getComputedStyle(element);
-      return element.getBoundingClientRect().height ||
-        Number.parseFloat(style.height) * new DOMMatrixReadOnly(style.transform).d;
-    }""")
-    assert clock_box["height"] == pytest.approx(logo_height, abs=1)
+    assert date_box["height"] == pytest.approx(clock_box["height"], abs=1)
+    assert 0 <= date_box["x"] - clock_box["x"] - clock_box["width"] <= 8
+    assert date_box["width"] <= 74
+    date_line = p.locator("#calendar-date-full").bounding_box()
+    weekday_line = p.locator("#calendar-date-compact").bounding_box()
+    assert date_line["y"] + date_line["height"] <= weekday_line["y"]
     expect(p.locator("#clock-numerals text")).to_have_count(12)
     assert set(p.locator("#clock-numerals text").all_text_contents()) == set(
         ["12", *map(str, range(1, 12))]
     )
-    expect(p.locator("#next-agenda-item")).to_contain_text("Eerstvolgende afspraak")
-    expect(p.locator("#next-agenda-item")).not_to_contain_text("Verlopen afspraak")
+    toolbar = p.locator(".planner-datebar")
+    expect(toolbar.get_by_role("button", name="Vandaag")).to_be_visible()
+    expect(toolbar.get_by_role("group", name="Agendaweergave")).to_be_visible()
+    expect(toolbar.locator("#next-agenda-item")).to_have_count(0)
+    expect(toolbar).not_to_contain_text("Gezinsafspraak")
+    expect(
+        p.locator(".timetable-calendar").get_by_text("Gezinsafspraak", exact=True)
+    ).to_be_visible()
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     initial_hand_position = p.locator("#clock-second-hand").get_attribute("transform")
     p.clock.fast_forward(90_000)
     assert p.locator("#clock-second-hand").get_attribute("transform") != initial_hand_position
-    expect(p.locator("#next-agenda-item")).to_contain_text("Afspraak later")
-    expect(p.locator("#next-agenda-item")).not_to_contain_text("Eerstvolgende afspraak")
-
-
-def test_next_agenda_item_empty_state(dashboard):
-    p = dashboard
-    expect(p.locator("#next-agenda-item")).to_have_text("Geen volgende afspraak gepland")
 
 
 @pytest.mark.parametrize("device", ["iPhone 13", "iPhone 13 landscape"])
@@ -309,10 +267,7 @@ def test_iphone13_touch_navigation_and_settings(browser, playwright, server, dev
     with browser.new_context(**options) as context:
         p = context.new_page()
         p.goto(server)
-        if p.viewport_size["width"] <= 480:
-            expect(p.locator("#calendar-date")).to_be_hidden()
-        else:
-            expect(p.locator("#calendar-date")).to_be_visible()
+        expect(p.locator("#calendar-date")).to_be_visible()
         nav = p.get_by_role("navigation", name="Hoofdnavigatie")
         for name in ["Spelletjes", "Boodschappen", "Kalender"]:
             button = nav.get_by_role("button", name=name, exact=True)
@@ -358,7 +313,8 @@ def test_profile_photos_fit_round_avatars(dashboard, size):
                     && Math.abs(box.height - avatar.clientHeight) < 1;
             }""")
 
-    # Family filter and header; settings list and upload preview; child welcome.
+    # Bottom navigation, settings list and upload preview, child welcome.
+    expect(p.locator(".dashboard-nav .child-profile-button .avatar img")).to_be_visible()
     assert_round_photos()
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
     assert_round_photos()
@@ -382,7 +338,7 @@ def test_admin_profile_lifecycle_GEZ01_05(dashboard):
     p.get_by_role("button", name="Ontgrendelen").click()
     add_member(p)
     expect(
-        p.locator("[data-member]").filter(has_text="Alex").locator(".avatar img")
+        p.get_by_role("button", name="Kindmodus voor Alex", exact=True).locator(".avatar img")
     ).to_be_visible()
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
     p.locator("[data-admin-member]").click()
@@ -390,9 +346,9 @@ def test_admin_profile_lifecycle_GEZ01_05(dashboard):
     p.get_by_role("button", name="Opslaan", exact=True).click()
     expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
     p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
-    expect(p.locator("[data-member]").filter(has_text="Robin")).to_be_visible()
+    expect(p.get_by_role("button", name="Kindmodus voor Robin", exact=True)).to_be_visible()
     expect(
-        p.locator("[data-member]").filter(has_text="Robin").locator(".avatar img")
+        p.get_by_role("button", name="Kindmodus voor Robin", exact=True).locator(".avatar img")
     ).to_be_visible()
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
     p.locator("[data-admin-member]").click()
@@ -402,7 +358,7 @@ def test_admin_profile_lifecycle_GEZ01_05(dashboard):
     expect(p.get_by_role("heading", name="Beheer", exact=True)).to_be_visible()
     p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     expect(
-        p.locator("[data-member]").filter(has_text="Robin").locator(".avatar img")
+        p.get_by_role("button", name="Kindmodus voor Robin", exact=True).locator(".avatar img")
     ).to_have_count(0)
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
     p.get_by_role("button", name="Vergrendelen").click()
@@ -412,9 +368,8 @@ def test_admin_profile_lifecycle_GEZ01_05(dashboard):
 
 def test_dark_theme_toggle_persists_per_screen(dashboard):
     p = dashboard
-    assert "blur(" in p.locator("#calendar-date").evaluate(
-        "(element) => getComputedStyle(element).backdropFilter"
-    )
+    expect(p.locator("#calendar-date")).to_have_css("border-top-width", "0px")
+    expect(p.locator("#calendar-date")).to_have_css("backdrop-filter", "none")
     login(p)
     admin_page(p, "Dit scherm")
     toggle = p.get_by_label("Donkere modus", exact=True)
@@ -428,9 +383,8 @@ def test_dark_theme_toggle_persists_per_screen(dashboard):
         p.locator("body").evaluate("(element) => getComputedStyle(element).backgroundColor")
         == "rgb(17, 20, 28)"
     )
-    assert "blur(" in p.locator("#calendar-date").evaluate(
-        "(element) => getComputedStyle(element).backdropFilter"
-    )
+    expect(p.locator("#calendar-date")).to_have_css("border-top-width", "0px")
+    expect(p.locator("#calendar-date")).to_have_css("backdrop-filter", "none")
 
     p.reload()
     expect(p.locator("html")).to_have_attribute("data-theme", "dark")
@@ -672,8 +626,6 @@ def test_task_assignment_repeat_undo_history_TK01_04(dashboard, mode, count):
     p.get_by_role("button", name="Vorige dag").click()
     p.get_by_role("button", name="Heropen Tafel dekken").click()
     expect(p.get_by_role("button", name="Voltooi Tafel dekken")).to_have_count(count)
-    p.locator("[data-member]").filter(has_text="Alex").click()
-    expect(p.locator(".task-row")).to_have_count(1)
     p.get_by_role("button", name="Historie bekijken").click()
     expect(p.locator(".history-item").filter(has_text="Voortgang")).to_have_count(2)
 
@@ -1398,7 +1350,7 @@ def open_device_settings(page):
 
 
 @pytest.mark.parametrize("guard", ["none", "draft", "dialog", "routine"])
-def test_idle_guards_IM09_11(dashboard, guard):
+def test_upper_panel_idle_is_independent_IM09_11(dashboard, guard):
     p = dashboard
     photos(p)
     open_device_settings(p)
@@ -1417,7 +1369,7 @@ def test_idle_guards_IM09_11(dashboard, guard):
     p.clock.install()
     p.clock.fast_forward(61000)
     expect(p.get_by_role("tab", name="Immich", include_hidden=True)).to_have_attribute(
-        "aria-selected", "true" if guard == "none" else "false"
+        "aria-selected", "true"
     )
     active_tab = "groceries" if guard == "draft" else "calendar"
     expect(p.locator(f".dashboard-nav [data-tab={active_tab}]")).to_have_class("active")
@@ -1461,7 +1413,7 @@ def test_keyboard_and_xss_UI07_SYS04(dashboard):
     expect(p.get_by_role("button", name="Heropen Toetsenbord")).to_be_visible()
 
 
-def test_calendar_timezone_filter_AG01_04(dashboard):
+def test_calendar_timezone_and_family_agenda_AG01_04(dashboard):
     p = dashboard
 
     def calendar(route):
@@ -1505,9 +1457,14 @@ def test_calendar_timezone_filter_AG01_04(dashboard):
     p.get_by_role("button", name="Selecteer 25 oktober").click()
     p.get_by_role("button", name="Dag", exact=True).click()
     expect(p.locator(".event time")).to_have_text(["Hele dag", "02:30–02:45", "02:30–02:45"])
-    p.locator("[data-member=alex]").click()
-    expect(p.locator(".event")).to_have_count(2)
-    expect(p.locator(".event").filter(has_text="Na wintertijd")).to_have_count(0)
+    section(p, "Beloningen")
+    p.get_by_role("group", name="Gezinslid voor beloningen").get_by_role(
+        "button", name="Alex"
+    ).click()
+    section(p, "Agenda")
+    expect(p.locator(".event")).to_have_count(3)
+    expect(p.locator(".event").filter(has_text="Na wintertijd")).to_have_count(1)
+    expect(p.get_by_role("region", name="Gezinsfilter")).to_have_count(0)
 
 
 def test_lost_response_retry_no_duplicate_BO08(dashboard):
@@ -1826,14 +1783,23 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
 
     section(p, "Agenda")
-    expect(p.locator(".child-profile-switcher .child-profile-button")).to_have_count(2)
-    expect(p.locator(".child-profile-switcher")).to_be_visible()
-    p.get_by_role("button", name="Kindmodus voor Alex", exact=True).click()
+    nav = p.get_by_role("navigation", name="Hoofdnavigatie")
+    profiles = nav.get_by_role("group", name="Kindmodus")
+    expect(profiles.get_by_role("button")).to_have_count(2)
+    alex_profile = profiles.get_by_role("button", name="Kindmodus voor Alex", exact=True)
+    expect(alex_profile).to_be_in_viewport()
+    assert (
+        profiles.bounding_box()["x"]
+        < nav.get_by_role("button", name="Kalender").bounding_box()["x"]
+    )
+    expect(p.locator(".topbar .child-profile-button")).to_have_count(0)
+    alex_profile.click()
+    expect(profiles).to_be_hidden()
     expect(p.get_by_role("heading", name="Hoi Alex!")).to_be_visible()
     expect(p.locator(".main-tabs")).to_be_visible()
     expect(p.locator("#child-dashboard-tab")).to_be_visible()
     expect(p.locator("#child-dashboard-tab")).to_have_attribute("aria-current", "page")
-    expect(p.locator("#admin")).to_be_hidden()
+    expect(p.locator(".topbar #admin")).to_be_visible()
     expect(p.locator(".topbar")).to_be_visible()
     expect(p.locator("#clock-toggle")).to_be_visible()
     expect(p.locator("#analog-clock")).to_have_attribute(
@@ -1842,7 +1808,7 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
 
     expect(p.get_by_role("heading", name="Hoi Alex!")).to_be_visible()
     expect(p.get_by_role("button", name="Kindmodus sluiten")).to_be_visible()
-    expect(p.locator("#wall-media")).to_be_hidden()
+    expect(p.locator("#wall-media")).to_be_visible()
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     for card in p.locator(".child-welcome, .child-task, .child-routine-card, .child-rewards").all():
         bounds = card.bounding_box()
@@ -1921,5 +1887,6 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
 
     p.get_by_role("button", name="Kindmodus sluiten").click()
     expect(p.locator(".subnav")).to_be_visible()
-    expect(p.locator(".family-filter")).to_be_visible()
+    expect(alex_profile).to_be_focused()
+    section(p, "Beloningen")
     expect(p.locator("[data-member][aria-pressed='true']")).to_contain_text("Alex")

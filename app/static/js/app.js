@@ -1,8 +1,7 @@
-import { isGameOpen } from './games/index.js';
 import { icon } from './icons.js';
 import { applyTheme, navigate, operation, refresh, render } from './shell.js';
 import { $ } from './helpers.js';
-import { bindBackdropClose, closeDialog, hasInput } from './dialogs.js';
+import { bindBackdropClose, closeDialog } from './dialogs.js';
 import { initAdminNavigation, openAdmin } from './admin.js';
 import { isAgendaOpen, preferredAgendaView, state } from './state.js';
 import { selectWallPanel } from './wall.js';
@@ -68,23 +67,10 @@ window.addEventListener('beforeunload', (e) => {
     e.returnValue = '';
   }
 });
-for (const event of ['pointerdown', 'keydown', 'input'])
-  document.addEventListener(
-    event,
-    () => {
-      state.lastActivity = Date.now();
-    },
-    {
-      passive: true
-    }
-  );
 setInterval(() => {
   if (
     state.screen.idle > 0 &&
     Date.now() - state.lastActivity > state.screen.idle * 60000 &&
-    !hasInput() &&
-    !isGameOpen() &&
-    !(state.tab === 'calendar' && state.sub === 'routines') &&
     state.data?.photos.length &&
     document.activeElement?.id !== 'ha-dashboard'
   ) {

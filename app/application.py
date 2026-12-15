@@ -62,6 +62,7 @@ def create_app(config: AppConfig | None = None):
     index_html = (
         (STATIC / "index.html")
         .read_text(encoding="utf-8")
+        .replace("<head>", '<head><meta name="admin-routes" content="enabled">', 1)
         .replace("<!--APP_VERSION-->", VERSION)
         .replace('"/static/app.js"', f'"{frontend_path}/app.js"')
         .replace('"/static/style.css"', f'"{frontend_path}/style.css"')

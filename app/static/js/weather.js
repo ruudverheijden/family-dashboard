@@ -117,11 +117,10 @@ export async function refreshWeather(afterSettingsSave = false) {
       const [symbol, description] = current
         ? condition(current.weather_code, current.is_day)
         : ['🌡️', 'Weer niet beschikbaar'];
-      $('#weather-summary').textContent = `${symbol} ${temperature(current?.temperature_2m)}`;
-      button.setAttribute(
-        'aria-label',
-        `Weer: ${description}, ${temperature(current?.temperature_2m)}`
-      );
+      const degrees = temperature(current?.temperature_2m);
+      $('#weather-symbol').textContent = symbol;
+      $('#weather-temperature').textContent = degrees;
+      button.setAttribute('aria-label', `Weer: ${description}, ${degrees}`);
       if ($('#weather-dialog').open) renderDetails();
     })
     .catch(() => {

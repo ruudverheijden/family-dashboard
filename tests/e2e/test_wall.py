@@ -1,5 +1,7 @@
 """Vaste dashboardindeling, uitvergroten en terugkeren uit kindmodus."""
 
+import re
+
 import pytest
 from conftest import add_member, login
 from playwright.sync_api import expect
@@ -38,9 +40,28 @@ def test_media_and_planner_switch_independently(dashboard, size):
     page.reload()
     page.get_by_role("button", name="3 dagen", exact=True).click()
     expect(page.get_by_role("button", name="Wandscherm")).to_have_count(0)
-    tabs = page.get_by_role("tablist", name="Bovenpaneel")
+    tabs = page.locator(".topbar").get_by_role("tablist", name="Bovenpaneel")
     photos = tabs.get_by_role("tab", name="Immich")
     home = tabs.get_by_role("tab", name="Home Assistant")
+    expect(tabs).to_have_attribute("aria-orientation", "horizontal")
+    expect(photos).to_be_in_viewport()
+    expect(home).to_be_in_viewport()
+    photo_tab = photos.bounding_box()
+    home_tab = home.bounding_box()
+    assert photo_tab["y"] == pytest.approx(home_tab["y"], abs=1)
+    assert photo_tab["x"] + photo_tab["width"] <= home_tab["x"]
+    expand = page.locator(".wall-controls #wall-expand").bounding_box()
+    tablist = tabs.bounding_box()
+    assert 0 <= expand["x"] - tablist["x"] - tablist["width"] <= 8
+    assert expand["y"] + expand["height"] / 2 == pytest.approx(
+        tablist["y"] + tablist["height"] / 2, abs=1
+    )
+    if size[0] <= 900:
+        expect(home.get_by_text("Home Assistant")).to_be_hidden()
+        expect(photos.get_by_text("Immich")).to_be_hidden()
+    else:
+        expect(home.get_by_text("Home Assistant")).to_be_visible()
+        expect(photos.get_by_text("Immich")).to_be_visible()
     expect(photos).to_have_attribute("aria-selected", "true")
     expect(page.locator("#photo")).to_have_attribute("data-asset-id", "first")
     expect(page.locator("#ha-dashboard")).to_have_count(0)
@@ -49,15 +70,13 @@ def test_media_and_planner_switch_independently(dashboard, size):
     expect(agenda.locator("[data-timeline-day]")).to_have_count(3)
     original_period = agenda.locator(".calendar-time-scroll").get_attribute("data-days")
     agenda.get_by_role("button", name="Volgende 3 dagen").click()
-    member_filter = agenda.locator('[data-member="alex"]')
-    member_filter.click()
     scroll = agenda.locator(".calendar-time-scroll")
     expect(scroll).not_to_have_attribute("data-days", original_period)
     selected_period = scroll.get_attribute("data-days")
     scroll.evaluate("element => element.scrollTop = 426")
 
     photos.focus()
-    photos.press("ArrowDown")
+    photos.press("ArrowRight")
     expect(home).to_be_focused()
     expect(home).to_have_attribute("aria-selected", "true")
     expect(photos).to_have_attribute("aria-selected", "false")
@@ -74,6 +93,11 @@ def test_media_and_planner_switch_independently(dashboard, size):
     assert frame_box["width"] == pytest.approx(media_box["width"], abs=2)
     assert frame_box["height"] == pytest.approx(media_box["height"], abs=2)
     assert agenda_box["y"] >= media_box["y"] + media_box["height"]
+    pane_box = page.locator("#dashboard-pane").bounding_box()
+    assert media_box["x"] == pytest.approx(pane_box["x"], abs=1)
+    assert media_box["width"] == pytest.approx(pane_box["width"], abs=1)
+    assert media_box["x"] >= 8
+    assert size[0] - media_box["x"] - media_box["width"] >= 8
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     photos.click()
@@ -82,7 +106,6 @@ def test_media_and_planner_switch_independently(dashboard, size):
     home.click()
     expect(frame.get_by_role("textbox", name="Bediening")).to_have_value("Bewaarde invoer in HA")
     expect(scroll).to_have_attribute("data-days", selected_period)
-    expect(member_filter).to_have_attribute("aria-pressed", "true")
     assert scroll.evaluate("element => element.scrollTop") == 426
 
     pane = page.locator("#dashboard-pane")
@@ -90,10 +113,16 @@ def test_media_and_planner_switch_independently(dashboard, size):
     pane_scroll = pane.evaluate("pane => pane.scrollTop")
     page.get_by_role("button", name="Vergroten").click()
     expect(agenda).to_be_hidden()
+    expect(tabs).to_be_visible()
+    photos.click()
+    expect(page.locator("#photo")).to_be_visible()
+    expect(agenda).to_be_hidden()
+    home.click()
     expect(page.locator(".topbar")).to_be_in_viewport()
     expect(frame.get_by_role("textbox", name="Bediening")).to_have_value("Bewaarde invoer in HA")
     page.get_by_role("button", name="Sluiten", exact=True).click()
     expect(agenda).to_be_visible()
+    expect(tabs).to_be_visible()
     expect(scroll).to_have_attribute("data-days", selected_period)
     assert scroll.evaluate("element => element.scrollTop") == 426
     assert pane.evaluate("pane => pane.scrollTop") == pane_scroll
@@ -123,28 +152,102 @@ def test_media_and_planner_switch_independently(dashboard, size):
     expect(page.locator("#wall-media")).to_be_in_viewport()
 
 
-def test_child_mode_fills_dashboard_and_returns_to_the_parent_view(dashboard):
+def test_child_mode_uses_lower_pane_and_returns_to_the_parent_view(dashboard):
     page = dashboard
     login(page)
     add_member(page)
     page.get_by_role("tab", name="Home Assistant").click()
     page.get_by_role("button", name="Spelletjes", exact=True).click()
     child = page.get_by_role("button", name="Kindmodus voor Alex")
+    header = page.locator(".topbar").bounding_box()
+    previous_media = page.locator("#wall-media").bounding_box()
     child.click()
+    assert page.locator(".topbar").bounding_box() == header
+    assert page.locator("#wall-media").bounding_box() == previous_media
 
     expect(page.get_by_role("heading", name="Hoi Alex!")).to_be_visible()
-    expect(page.locator("#wall-media")).to_be_hidden()
-    expect(page.get_by_role("button", name="Beheerinstellingen")).to_be_hidden()
+    expect(page.locator("#wall-media")).to_be_in_viewport()
+    expect(page.get_by_role("tablist", name="Bovenpaneel")).to_be_visible()
+    media = page.locator("#wall-media").bounding_box()
+    pane = page.locator("#dashboard-pane").bounding_box()
+    assert media["y"] + media["height"] <= pane["y"]
+    expect(page.locator("#wall-panel-home")).to_be_visible()
+    page.get_by_role("tab", name="Immich").click()
+    expect(page.locator("#wall-panel-photos")).to_be_visible()
+    page.get_by_role("tab", name="Home Assistant").click()
+    expect(page.locator(".topbar #admin")).to_be_visible()
     expect(page.get_by_role("button", name="Toon grote klok")).to_be_visible()
     expect(page.get_by_role("button", name="Kalender", exact=True)).to_be_hidden()
     expect(page.get_by_role("button", name="Boodschappen", exact=True)).to_be_hidden()
     page.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
         "button", name="Spelletjes"
     ).click()
-    expect(page.locator("#wall-media")).to_be_hidden()
-    page.get_by_role("button", name="Kindmodus sluiten").click()
+    expect(page.locator("#wall-media")).to_be_in_viewport()
+    close = page.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
+        "button", name="Kindmodus sluiten"
+    )
+    expect(close.locator("svg")).to_be_visible()
+    expect(close).to_have_text("")
+    close.click()
     expect(child).to_be_focused()
     expect(page.get_by_role("tab", name="Home Assistant")).to_have_attribute(
         "aria-selected", "true"
     )
     expect(page.get_by_role("region", name="Spelletjes")).to_be_visible()
+
+
+def test_previous_header_still_mounts_media(dashboard):
+    page = dashboard
+
+    def previous_header(route):
+        response = route.fetch()
+        html = response.text()
+        profiles = re.search(r'<div id="child-profile-switcher"[^>]*></div>', html)[0]
+        close = re.search(r'<button [^>]*id="child-mode-close"[^>]*>.*?</button>', html)[0]
+        html = html.replace(profiles, "").replace(close, "")
+        html = re.sub(r'<div class="wall-tabs"[^>]*></div>', profiles + close, html)
+        html = html.replace('<div class="dashboard-tab-buttons">', "").replace(
+            "</div></nav>", "</nav>"
+        )
+        route.fulfill(response=response, body=html)
+
+    page.route(page.url, previous_header)
+    page.reload()
+    expect(page.locator("#wall-panel-photos")).to_be_visible()
+    page.get_by_role("tab", name="Home Assistant").click()
+    expect(page.locator("#wall-panel-home")).to_be_visible()
+    expect(page.locator(".dashboard-nav #child-profile-switcher")).to_have_count(1)
+    expect(page.locator(".dashboard-nav #child-mode-close")).to_have_count(1)
+
+
+def test_dashboard_split_persists_and_restores_after_expansion(dashboard):
+    page = dashboard
+    page.set_viewport_size({"width": 1920, "height": 1080})
+    divider = page.get_by_role("separator", name="Hoogte bovenpaneel")
+    expect(divider).to_have_attribute("aria-valuenow", "40")
+    media = page.locator("#wall-media")
+    initial_height = media.bounding_box()["height"]
+    handle = divider.bounding_box()
+    page.mouse.move(handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(handle["x"] + handle["width"] / 2, handle["y"] + 120)
+    page.mouse.up()
+    expect(divider).not_to_have_attribute("aria-valuenow", "40")
+    adjusted_height = media.bounding_box()["height"]
+    assert adjusted_height > initial_height
+    top = page.locator(".topbar")
+    nav = page.get_by_role("navigation", name="Hoofdnavigatie")
+    before = [top.bounding_box(), nav.bounding_box()]
+    page.get_by_role("button", name="Vergroten").click()
+    expect(divider).to_be_hidden()
+    assert [top.bounding_box(), nav.bounding_box()] == before
+    assert media.bounding_box()["height"] > adjusted_height
+    page.get_by_role("button", name="Sluiten", exact=True).click()
+    assert media.bounding_box()["height"] == pytest.approx(adjusted_height, abs=1)
+    page.get_by_role("button", name="Vergroten").click()
+    nav.get_by_role("button", name="Spelletjes").click()
+    expect(page.get_by_role("region", name="Spelletjes")).to_be_visible()
+    assert media.bounding_box()["height"] == pytest.approx(adjusted_height, abs=1)
+    page.reload()
+    expect(divider).to_be_visible()
+    assert media.bounding_box()["height"] == pytest.approx(adjusted_height, abs=1)

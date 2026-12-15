@@ -9,6 +9,9 @@ def test_admin_deep_link_authenticates_and_stays_open_on_reload(dashboard, serve
     url = f"{server}/beheer/koppelingen/home-assistant"
     page.goto(url)
     expect(page.get_by_label("Beheerwachtwoord")).to_be_visible()
+    popup = page.get_by_role("dialog", name="Beheer openen")
+    expect(popup.locator("#dialog-content")).to_have_css("padding-left", "26px")
+    expect(popup.locator("#dialog-content")).not_to_have_css("font-size", "20px")
     expect(page.get_by_label("Dashboardpad")).to_have_count(0)
     assert page.request.get(server + "/api/admin/settings").status == 401
     page.get_by_label("Beheerwachtwoord").fill(PASSWORD)
@@ -22,6 +25,32 @@ def test_admin_deep_link_authenticates_and_stays_open_on_reload(dashboard, serve
     page.get_by_role("button", name="Terug naar dashboard").click()
     expect(page).to_have_url(server + "/")
     expect(page.locator("#dialog")).not_to_be_visible()
+
+
+def test_admin_reload_with_frontend_from_newer_version(page, server):
+    def serve_older_dashboard(route):
+        response = route.fetch()
+        body = response.text().replace('<meta name="admin-routes" content="enabled">', "")
+        route.fulfill(response=response, body=body)
+
+    page.route(server + "/", serve_older_dashboard)
+    page.route(
+        server + "/beheer**",
+        lambda route: route.fulfill(status=404, json={"detail": "Not Found"}),
+    )
+    page.goto(server + "/")
+    login(page)
+    admin_page(page, "Back-up en herstel")
+    url = f"{server}/#/beheer/back-up-en-herstel"
+    expect(page).to_have_url(url)
+
+    response = page.reload()
+    assert response.status == 200
+    assert response.headers["content-type"].startswith("text/html")
+    expect(page.locator("#admin-page-title")).to_have_text("Back-up en herstel")
+    expect(page).to_have_url(url)
+    page.get_by_role("button", name="Terug naar dashboard").click()
+    expect(page).to_have_url(server + "/")
 
 
 def test_browser_back_protects_admin_draft_and_restores_dashboard(dashboard, server):

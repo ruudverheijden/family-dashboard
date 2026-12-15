@@ -3,6 +3,8 @@
 import asyncio
 from contextlib import asynccontextmanager
 
+from .security import is_backup_upload
+
 
 class Maintenance:
     def __init__(self):
@@ -41,12 +43,11 @@ class MaintenanceMiddleware:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http":
+        if scope["type"] != "http" or is_backup_upload(scope):
             await self.app(scope, receive, send)
             return
         runtime = scope["app"].state.runtime
-        exclusive = scope["method"] == "POST" and scope["path"] == "/api/admin/backups/import"
-        async with runtime.maintenance.operation(exclusive):
+        async with runtime.maintenance.operation():
             await self.app(scope, receive, send)
 
 
