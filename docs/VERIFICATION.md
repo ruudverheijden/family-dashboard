@@ -1981,3 +1981,17 @@ publiceerde Git-tag `v0.5.0` vanaf commit
 - De lokale Chromium- en Google Chrome-processen stopten binnen de
   macOS-uitvoeromgeving vóór de browserstappen. Acceptatie in Fully
   Kiosk op het fysieke iiyama-scherm staat open.
+
+## Docker Hub-release 0.5.2 — 15 december 2026
+
+[Release Docker Hub](https://github.com/ruudverheijden/family-dashboard/actions/runs/49640300007)
+startte automatisch bij de versieverhoging op `main` en plaatste
+`v0.5.2` op commit `ceb694a92923ce5a52913433f590aa3a623dfba0`.
+
+- De versiecontrole, backend-, frontend- en containerchecks slaagden.
+- Chromium en Firefox hadden elk 163 geslaagde en 1 overgeslagen browsertest.
+  WebKit had 162 geslaagde en 2 overgeslagen browsertests.
+- De registrystap bevestigde dat `ruudv/family-dashboard:0.5.2` en
+  `ruudv/family-dashboard:latest` dezelfde digest hebben en Linux amd64
+  en arm64 aanbieden.
+  `sha256:bc068253f960f579443f841d99f233ef7e52ee41bd272f8cf69e356fb80907d4`
