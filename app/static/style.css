@@ -4916,6 +4916,7 @@ body {
   grid-template-rows: clamp(var(--min-pane-height), calc((100% - var(--divider-height)) * var(--media-share)), calc(100% - var(--divider-height) - var(--min-pane-height))) var(--divider-height) minmax(0, 1fr);
   flex: 1;
   width: 100%;
+  max-width: none;
   min-width: 0;
   min-height: 0;
   padding-inline: clamp(8px, 1.4vw, 16px);
@@ -5108,6 +5109,10 @@ body {
   visibility: hidden;
 }
 
+.media-expanded #app {
+  padding-block: 0;
+}
+
 .media-expanded #wall-media {
   grid-row: 1 / -1;
   z-index: 1;
@@ -5196,7 +5201,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 64px 16px 16px;
+  padding: clamp(8px, 3dvh, 32px) 16px;
   border: 0;
   border-radius: 0;
 }

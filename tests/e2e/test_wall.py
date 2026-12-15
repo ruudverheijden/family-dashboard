@@ -264,6 +264,9 @@ def test_wall_controls_support_touch_in_chromium(dashboard):
     nav_bounds = nav.bounding_box()
     page.get_by_role("tab", name="Home Assistant", exact=True).tap()
     expect(page.get_by_role("tabpanel", name="Home Assistant")).to_be_visible()
+    media = page.locator("#wall-media").bounding_box()
+    assert 8 <= media["x"] <= 16
+    assert 8 <= 1920 - media["x"] - media["width"] <= 16
     page.get_by_role("button", name="Vergroten").tap()
     expect(page.locator("#dashboard-pane")).to_be_hidden()
     assert nav.bounding_box() == nav_bounds
