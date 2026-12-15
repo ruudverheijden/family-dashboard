@@ -1959,3 +1959,25 @@ publiceerde Git-tag `v0.5.0` vanaf commit
   verkeerde tag werden geweigerd.
 - De Git-proef bevestigde dat de tag op de geteste commit komt, bij een
   herstart kan worden hergebruikt en bij een andere doelcommit wordt geweigerd.
+
+## Wanddashboard en Chromium als lokale standaard — 15 december 2026
+
+- De gerichte Chromium-run controleerde navigatie, de vergrote
+  integratieweergave, kindmodus, kerstmodus en bediening met touch-invoer
+  op een viewport van 1920 × 1080. Alle 16 uitgevoerde tests slaagden.
+  [GitHub Actions-run](https://github.com/ruudverheijden/family-dashboard/actions/runs/49634782242)
+- Na de laatste klokcorrectie slaagden 21 gerichte tests in Chromium en
+  20 in Firefox en WebKit. De touchscreenproef draait in Chromium.
+  [Gerichte browsermatrix](https://github.com/ruudverheijden/family-dashboard/actions/runs/49636831189)
+- De volledige browsermatrix voor commit `3f93821d353868e3e7200f93b6797f8db3b1fd01`
+  slaagde. Chromium en Firefox hadden elk 163 geslaagde en 1 overgeslagen
+  test. WebKit had 162 geslaagde en 2 overgeslagen tests.
+  [Volledige browsermatrix](https://github.com/ruudverheijden/family-dashboard/actions/runs/49636831144)
+- Lokaal slaagden 163 backendtests en 16 frontendtests. Vier Docker-tests
+  zijn overgeslagen. Ruff, de opmaakcontroles, JavaScript-syntax,
+  modulegrenzen en `git diff --check` slaagden. De
+  [backend- en containerchecks op GitHub](https://github.com/ruudverheijden/family-dashboard/actions/runs/49636831147)
+  slaagden eveneens.
+- De lokale Chromium- en Google Chrome-processen stopten binnen de
+  macOS-uitvoeromgeving vóór de browserstappen. Acceptatie in Fully
+  Kiosk op het fysieke iiyama-scherm staat open.
