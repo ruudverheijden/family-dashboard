@@ -2094,3 +2094,9 @@ aftelklok met gesimuleerde tijd. Geen fysieke luistertest uitgevoerd.
   Vier Docker-tests overgeslagen. 21 frontendtests geslaagd.
 - Acht gerichte Chromium-tests voor herinneringen en weer geslaagd.
 - Ruff, Python-, CSS- en JS-opmaak, JS-syntax, modulegrenzen en `git diff --check` geslaagd.
+- De eerste twee releasepogingen brachten een CSP-probleem in de browsertests,
+  een te laat geïnstalleerde audiomock en navigatie-overflow op 320 CSS-pixels
+  aan het licht. Na correctie slaagden de betrokken kerst-, herinnerings-,
+  kindmodus- en prestatieregressies in Chromium en 39 navigatie-, klok- en
+  kindmodusgevallen in Chromium, Firefox en WebKit (één Firefox-geval na
+  correctie van de subpixelafronding opnieuw uitgevoerd).

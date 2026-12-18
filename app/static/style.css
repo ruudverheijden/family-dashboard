@@ -5110,9 +5110,20 @@ body {
   font-size: 15px;
 }
 
+.dashboard-nav .dashboard-tab-buttons button {
+  flex: 1 0 auto;
+}
+
 .dashboard-nav button svg {
   width: 26px;
   height: 26px;
+}
+
+@media(max-width:360px) {
+  .dashboard-nav .dashboard-tab-buttons button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
 }
 
 .dashboard-nav .child-profile-button {

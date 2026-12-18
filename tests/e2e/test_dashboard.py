@@ -113,8 +113,8 @@ def test_navigation_responsive_UI01_09(dashboard, size):
     assert bounds["height"] >= 96
     for button in nav.locator(".dashboard-tab-buttons button:visible").all():
         target = button.bounding_box()
-        assert target["width"] >= 72
-        assert target["height"] >= 72
+        assert target["width"] >= 72 - 0.001
+        assert target["height"] >= 72 - 0.001
     if size[0] >= 761:
         logo = p.locator(".brandmark").bounding_box()
         clock = p.locator("#analog-clock").bounding_box()
@@ -261,6 +261,9 @@ def test_analog_clock_and_agenda_toolbar_IM13(dashboard, size):
         p.locator(".timetable-calendar").get_by_text("Gezinsafspraak", exact=True)
     ).to_be_visible()
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for button in p.locator(".dashboard-tab-buttons button:visible").all():
+        expect(button).to_be_in_viewport(ratio=1)
+        assert button.evaluate("el => el.scrollWidth <= el.clientWidth")
 
     initial_hand_position = p.locator("#clock-second-hand").get_attribute("transform")
     p.clock.fast_forward(90_000)
