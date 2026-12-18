@@ -169,6 +169,6 @@ def test_selecting_active_photo_tab_keeps_slideshow_running(dashboard):
     button = page.get_by_role("tab", name="Immich", exact=True)
     button.click()
     expect(page.locator("#photo")).to_have_attribute("data-asset-id", "0")
-    page.wait_for_function("document.querySelector('#photo').naturalWidth > 0")
+    page.wait_for_function("() => document.querySelector('#photo').naturalWidth > 0")
     button.click()
     expect(page.locator("#photo")).to_have_attribute("data-asset-id", "1", timeout=3000)

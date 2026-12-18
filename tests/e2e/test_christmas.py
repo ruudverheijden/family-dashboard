@@ -137,9 +137,6 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     expect(tree.locator("[data-ornament]")).to_have_count(1)
     expect(tree.locator(".christmas-ornament-new")).to_have_count(1)
     page.reload()
-    page.get_by_role("button", name="Kindmodus voor Alex").click()
-    expect(tree.locator("[data-ornament]")).to_have_count(1)
-    expect(tree.locator(".christmas-ornament-new")).to_have_count(0)
     page.evaluate("""() => {
       window.routineSoundStarts = 0;
       window.defaultChimeStarts = 0;
@@ -173,10 +170,14 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
         }
       };
     }""")
+    page.get_by_role("button", name="Kindmodus voor Alex").click()
+    expect(tree.locator("[data-ornament]")).to_have_count(1)
+    expect(tree.locator(".christmas-ornament-new")).to_have_count(0)
+
     with page.expect_response("**/audio/santa-ho-ho-ho.mp3") as santa_response:
         page.get_by_role("button", name="Voltooi Aankleden voor Alex").click()
     assert santa_response.value.ok
-    page.wait_for_function("window.routineSoundStarts === 1")
+    page.wait_for_function("() => window.routineSoundStarts === 1")
     assert page.evaluate("window.defaultChimeStarts") == 0
     celebration = page.locator('.routine-celebration[data-variant="christmas"]')
     expect(celebration).to_be_visible()

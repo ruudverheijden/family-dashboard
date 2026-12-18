@@ -36,7 +36,7 @@ def test_reminder_countdown(dashboard, kind):
       OscillatorNode.prototype.start=function(...args){window.notes++;return start.apply(this,args)};
     }""")
     page.get_by_text("Geluid testen").click()
-    page.wait_for_function("window.notes===3")
+    page.wait_for_function("() => window.notes===3")
     save(page)
     page.set_viewport_size({"width": 390, "height": 664})
     timer = page.locator("#reminder-clock strong")

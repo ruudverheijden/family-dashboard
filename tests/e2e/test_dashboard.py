@@ -1930,7 +1930,7 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     p.get_by_role("button", name="Voltooi Pyjama aan voor Alex").click()
     expect(p.locator(".routine-celebration")).to_be_visible()
     expect(p.locator(".routine-celebration h2")).to_contain_text("Alex")
-    p.wait_for_function("window.supersonicSoundStarts === 1")
+    p.wait_for_function("() => window.supersonicSoundStarts === 1")
     assert p.evaluate("window.supersonicDecodedBytes") > 0
     p.get_by_role("button", name="Viering sluiten").click()
 
