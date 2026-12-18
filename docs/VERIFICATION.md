@@ -2104,3 +2104,7 @@ aftelklok met gesimuleerde tijd. Geen fysieke luistertest uitgevoerd.
   WebKit-regressies geslaagd voor de agenda-inactiviteit en lege mediapanelen
   op lage liggende schermen. De agendatest wacht op het scroll-event en
   installeert de gesimuleerde klok vóór het laden van de app.
+- In de aanvullende lokale Firefox- en WebKit-matrix voor spellen,
+  herinneringen en mediapanelen slaagden 52 gevallen en zijn twee overgeslagen.
+  De twee doolhofgevallen die faalden zijn na correctie van focusherstel bij de
+  stopbevestiging en subpixelafronding opnieuw geslaagd, ook in Chromium.

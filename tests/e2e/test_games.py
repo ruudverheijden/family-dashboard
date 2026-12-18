@@ -79,7 +79,9 @@ def test_maze_purchase_resume_complete_and_layout(dashboard):
         up, left, right, down = (buttons[key] for key in ("up", "left", "right", "down"))
         assert left["x"] < up["x"] == down["x"] < right["x"]
         assert up["y"] < left["y"] == right["y"] < down["y"]
-        assert all(box["width"] >= 48 and box["height"] >= 48 for box in buttons.values())
+        assert all(
+            box["width"] >= 48 - 0.001 and box["height"] >= 48 - 0.001 for box in buttons.values()
+        )
     p.set_viewport_size({"width": 390, "height": 664})
     stop = p.get_by_role("button", name="Stoppen", exact=True)
     confirmation = p.get_by_role("dialog", name="Spel stoppen?")

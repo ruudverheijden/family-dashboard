@@ -38,7 +38,15 @@ function ensureDialog() {
   stopConfirmation.setAttribute('aria-labelledby', 'game-stop-title');
   stopConfirmation.setAttribute('aria-describedby', 'game-stop-message');
   stopConfirmation.innerHTML = `<h2 id="game-stop-title">Spel stoppen?</h2><p id="game-stop-message">Je spel eindigt en je krijgt je punten niet terug.</p><div class="form-actions"><button type="button" class="secondary" autofocus>Verder spelen</button><button type="button" class="danger">Ja, stoppen</button></div>`;
-  stopConfirmation.querySelector('.secondary').onclick = () => stopConfirmation.close();
+  function continueGame() {
+    stopConfirmation.close();
+    $('#game-stop').focus({ preventScroll: true });
+  }
+  stopConfirmation.querySelector('.secondary').onclick = continueGame;
+  stopConfirmation.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    continueGame();
+  });
   stopConfirmation.querySelector('.danger').onclick = () => {
     stopConfirmation.close();
     send('stop');
