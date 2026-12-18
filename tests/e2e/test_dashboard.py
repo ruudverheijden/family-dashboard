@@ -1955,9 +1955,15 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
 
 def test_agenda_returns_to_current_time_after_one_minute_idle(dashboard):
     p = dashboard
-    now = datetime.now(timezone.utc)
+    state_data = p.request.get(urljoin(p.url, "/api/state")).json()
+    now = datetime.combine(
+        date.fromisoformat(state_data["day"]),
+        time(12),
+        ZoneInfo(state_data["config"]["timezone"]),
+    )
     p.clock.install(time=now)
     p.clock.pause_at(now + timedelta(seconds=1))
+    p.reload()
     timeline = p.locator(".calendar-time-scroll")
     marker = p.locator(".current-time-indicator")
     expect(marker).to_have_count(1)
@@ -1969,11 +1975,12 @@ def test_agenda_returns_to_current_time_after_one_minute_idle(dashboard):
             el.scrollTop - el.clientHeight / 2);
         }""")
 
-    assert distance_from_center() <= 181  # Midnight boundaries can limit centering.
+    assert distance_from_center() <= 1
     timeline.dispatch_event("wheel", {"deltaY": 400})
-    timeline.evaluate(
-        "el => el.scrollTop = el.scrollTop > 400 ? el.scrollTop - 400 : el.scrollTop + 400"
-    )
+    timeline.evaluate("""el => new Promise(resolve => {
+        el.addEventListener('scroll', resolve, {once: true});
+        el.scrollTop = el.scrollTop > 400 ? el.scrollTop - 400 : el.scrollTop + 400;
+    })""")
     p.clock.run_for(1000)
     browsed = timeline.evaluate("el => el.scrollTop")
     p.clock.run_for(58000)
@@ -1981,5 +1988,5 @@ def test_agenda_returns_to_current_time_after_one_minute_idle(dashboard):
     p.clock.run_for(59000)
     assert timeline.evaluate("el => el.scrollTop") == browsed
     p.clock.run_for(2000)
-    assert distance_from_center() <= 181
+    assert distance_from_center() <= 1
     assert timeline.evaluate("el => el.scrollTop") != browsed

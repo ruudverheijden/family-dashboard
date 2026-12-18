@@ -2100,3 +2100,7 @@ aftelklok met gesimuleerde tijd. Geen fysieke luistertest uitgevoerd.
   kindmodus- en prestatieregressies in Chromium en 39 navigatie-, klok- en
   kindmodusgevallen in Chromium, Firefox en WebKit (één Firefox-geval na
   correctie van de subpixelafronding opnieuw uitgevoerd).
+- Na de derde releasepoging zijn negen aanvullende Chromium-, Firefox- en
+  WebKit-regressies geslaagd voor de agenda-inactiviteit en lege mediapanelen
+  op lage liggende schermen. De agendatest wacht op het scroll-event en
+  installeert de gesimuleerde klok vóór het laden van de app.
