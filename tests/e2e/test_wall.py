@@ -109,7 +109,8 @@ def test_media_and_planner_switch_independently(dashboard, size):
     assert scroll.evaluate("element => element.scrollTop") == 426
 
     pane = page.locator("#dashboard-pane")
-    pane.evaluate("pane => pane.scrollTop = 64")
+    # Expanding the media panel can temporarily reduce the planner's scroll range.
+    pane.evaluate("pane => pane.scrollTop = pane.scrollHeight")
     pane_scroll = pane.evaluate("pane => pane.scrollTop")
     page.get_by_role("button", name="Vergroten").click()
     expect(agenda).to_be_hidden()
@@ -220,6 +221,7 @@ def test_previous_header_still_mounts_media(dashboard):
     expect(page.locator(".dashboard-nav #child-mode-close")).to_have_count(1)
 
 
+@pytest.mark.smoke
 def test_dashboard_split_persists_and_restores_after_expansion(dashboard):
     page = dashboard
     page.set_viewport_size({"width": 1920, "height": 1080})
@@ -257,6 +259,7 @@ def test_dashboard_split_persists_and_restores_after_expansion(dashboard):
 @pytest.mark.browser_context_args(
     has_touch=True, is_mobile=True, viewport={"width": 1920, "height": 1080}
 )
+@pytest.mark.smoke
 def test_wall_controls_support_touch_in_chromium(dashboard):
     page = dashboard
     assert page.evaluate("matchMedia('(pointer: coarse)').matches")
@@ -276,3 +279,95 @@ def test_wall_controls_support_touch_in_chromium(dashboard):
     page.get_by_role("tab", name="Immich", exact=True).tap()
     expect(page.get_by_role("tabpanel", name="Immich")).to_be_visible()
     assert nav.bounding_box() == nav_bounds
+
+
+def test_paused_slideshow_resumes_after_idle(dashboard):
+    page = dashboard
+    page.route(
+        "**/api/photos/*",
+        lambda route: route.fulfill(
+            content_type="image/svg+xml",
+            body='<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',
+        ),
+    )
+
+    def photos_state(route):
+        response = route.fetch()
+        body = response.json()
+        body["photos"] = [
+            {"id": "first", "album": "Test"},
+            {"id": "second", "album": "Test"},
+        ]
+        body["config"]["slide_seconds"] = 5
+        route.fulfill(response=response, json=body)
+
+    page.route("**/api/state*", photos_state)
+    page.clock.install()
+    page.reload()
+    pause = page.get_by_role("button", name="Diavoorstelling pauzeren")
+    expect(pause).to_be_visible()
+    expect(page.locator("#photo")).to_have_js_property("complete", True)
+    pause.click()
+    resume = page.get_by_role("button", name="Diavoorstelling hervatten")
+    expect(resume).to_be_visible()
+    original = page.locator("#photo").get_attribute("data-asset-id")
+    page.clock.fast_forward(59000)
+    page.locator(".topbar").dispatch_event("pointerdown")
+    page.clock.fast_forward(59000)
+    expect(resume).to_be_visible()
+    page.clock.fast_forward(2000)
+    expect(pause).to_be_visible()
+    page.clock.fast_forward(6000)
+    expect(page.locator("#photo")).not_to_have_attribute("data-asset-id", original)
+
+
+@pytest.mark.smoke
+def test_expanded_photo_wall_rotates_and_returns_to_single_photo(dashboard):
+    page = dashboard
+    page.set_viewport_size({"width": 1920, "height": 1080})
+    page.emulate_media(reduced_motion="reduce")
+
+    def photos_state(route):
+        response = route.fetch()
+        body = response.json()
+        body["photos"] = [{"id": str(i), "album": "Test"} for i in range(8)]
+        route.fulfill(response=response, json=body)
+
+    def photo(route):
+        width, height = (160, 90) if int(route.request.url.split("/")[-1]) % 2 else (90, 160)
+        route.fulfill(
+            content_type="image/svg+xml",
+            body=f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"/>',
+        )
+
+    page.route("**/api/state*", photos_state)
+    page.route("**/api/photos/*", photo)
+    page.reload()
+    expect(page.locator("#photo")).to_have_attribute("data-asset-id", "0")
+    page.get_by_role("button", name="Vergroten").click()
+    tiles = page.locator(".photo-wall img:not(.photo-leaving)")
+    expect(tiles).to_have_count(3)
+    assert set(tiles.evaluate_all("(imgs) => imgs.map(img => img.dataset.assetId)")) == {
+        "0",
+        "1",
+        "2",
+    }
+    assert tiles.evaluate_all(
+        "(imgs) => imgs.every(img => img.naturalWidth && getComputedStyle(img).objectFit === 'contain')"
+    )
+    page.get_by_role("button", name="Diavoorstelling pauzeren").click()
+    for _ in range(4):
+        page.get_by_role("button", name="Volgende foto").click()
+        # Wait for the newly selected photo before sending another navigation.
+        page.wait_for_function(
+            "(id) => document.querySelector('.photo-wall img[data-asset-id=\"' + id + '\"]')",
+            arg=str(_ + 3),
+        )
+    expect(tiles).to_have_count(4)
+    assert len(set(tiles.evaluate_all("(imgs) => imgs.map(img => img.dataset.assetId)"))) == 4
+    page.get_by_role("button", name="Vorige foto").click()
+    expect(tiles).to_have_count(3)
+    page.keyboard.press("Escape")
+    expect(page.locator("#photo")).to_be_visible()
+    expect(page.locator(".photo-wall")).to_have_count(0)
+    expect(page.get_by_role("button", name="Diavoorstelling hervatten")).to_be_visible()

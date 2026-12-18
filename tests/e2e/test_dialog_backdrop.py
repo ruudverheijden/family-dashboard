@@ -1,7 +1,9 @@
+import pytest
 from conftest import add_member, login, section
 from playwright.sync_api import expect
 
 
+@pytest.mark.smoke
 def test_task_dialog_closes_on_backdrop_and_preserves_unsaved_changes(dashboard):
     page = dashboard
     login(page)

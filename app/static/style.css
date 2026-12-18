@@ -2582,22 +2582,26 @@ dialog::backdrop {
   padding: 24px
 }
 
-#discard-confirmation {
+#discard-confirmation,
+#game-stop-confirmation {
   width: min(440px, calc(100% - 32px));
   padding: 24px
 }
 
-#discard-confirmation h2 {
+#discard-confirmation h2,
+#game-stop-confirmation h2 {
   margin: 0 0 12px
 }
 
-#discard-confirmation-message {
+#discard-confirmation-message,
+#game-stop-message {
   margin: 0;
   color: var(--muted);
   line-height: 1.55
 }
 
-#discard-confirmation .form-actions {
+#discard-confirmation .form-actions,
+#game-stop-confirmation .form-actions {
   margin-top: 24px
 }
 
@@ -2641,20 +2645,27 @@ dialog::backdrop {
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px
+  gap: 12px
 }
 
 .child-welcome {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 18px 22px;
+  gap: 12px;
+  padding: 6px 12px;
+  flex-wrap: wrap;
   border-radius: var(--radius);
   background: var(--glass-surface);
   box-shadow: var(--glass-shadow)
 }
 
-.child-welcome .avatar,
+.child-welcome .avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: 24px
+}
+
 .child-welcome-icon {
   width: 64px;
   height: 64px;
@@ -2668,7 +2679,15 @@ dialog::backdrop {
   background: var(--green-soft)
 }
 
-.child-welcome h1,
+.child-welcome h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  min-width: 0
+}
+
 .child-profile-picker h1 {
   font-family: inherit;
   font-size: clamp(26px, 4vw, 36px);
@@ -2676,7 +2695,12 @@ dialog::backdrop {
   letter-spacing: -.5px
 }
 
-.child-welcome p,
+.child-welcome time {
+  color: var(--muted);
+  font-size: 15px;
+  margin-left: auto
+}
+
 .child-profile-picker header p {
   margin-top: 4px;
   color: var(--muted);
@@ -3056,27 +3080,27 @@ dialog::backdrop {
 
 @media(max-width:760px) {
   .child-mode-page {
-    gap: 16px
+    gap: 12px
   }
 
   .child-welcome {
     flex-wrap: wrap;
-    gap: 10px;
-    padding: 14px
+    gap: 6px 10px;
+    padding: 6px 10px
   }
 
-  .child-welcome .avatar,
+
   .child-welcome-icon {
     width: 52px;
     height: 52px;
     font-size: 24px
   }
 
-  .child-welcome h1 {
-    font-size: 25px
+  .child-welcome time {
+    font-size: 14px
   }
 
-  .child-welcome p,
+
   .child-profile-picker header p {
     font-size: 16px
   }
@@ -4558,9 +4582,35 @@ dialog::backdrop {
 }
 
 .maze-controls {
-  display: flex;
+  display: grid;
+  grid-template-areas:
+    ". up ."
+    "left . right"
+    ". down .";
+  grid-template-columns: repeat(3, 56px);
   justify-content: center;
-  gap: 12px;
+  gap: 6px;
+}
+
+.maze-controls button {
+  font-size: 24px;
+  padding: 0;
+}
+
+.maze-controls [data-direction="up"] {
+  grid-area: up;
+}
+
+.maze-controls [data-direction="left"] {
+  grid-area: left;
+}
+
+.maze-controls [data-direction="right"] {
+  grid-area: right;
+}
+
+.maze-controls [data-direction="down"] {
+  grid-area: down;
 }
 
 .game-finish {
@@ -5033,7 +5083,7 @@ body {
 
 .dashboard-nav {
   display: grid;
-  height: calc(73px + env(safe-area-inset-bottom));
+  height: calc(96px + env(safe-area-inset-bottom));
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
@@ -5055,8 +5105,26 @@ body {
 }
 
 .dashboard-nav button {
-  min-width: 48px;
-  min-height: 48px;
+  min-width: 72px;
+  min-height: 72px;
+  font-size: 15px;
+}
+
+.dashboard-nav button svg {
+  width: 26px;
+  height: 26px;
+}
+
+.dashboard-nav .child-profile-button {
+  flex-basis: 60px;
+  width: 60px;
+  height: 60px;
+  min-width: 60px;
+  min-height: 60px;
+}
+
+.child-profile-button>.avatar {
+  pointer-events: none;
 }
 
 .dashboard-nav button.active {
@@ -5076,13 +5144,25 @@ body {
   grid-column: 1;
   grid-row: 1;
   justify-self: start;
-  width: 48px;
+  width: 72px;
   padding: 0;
 }
 
 @media(max-width:480px) {
   .child-mode .dashboard-nav {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-inline: 8px;
+    gap: 4px;
+  }
+
+  .child-mode .dashboard-nav button {
+    min-width: 48px;
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+
+  .child-mode #child-mode-close {
+    width: 48px;
   }
 }
 
@@ -5839,4 +5919,36 @@ body {
   .admin-links button>small {
     max-width: 13ch
   }
+}
+
+.wall-panel .photo-wall {
+  background: #141816;
+}
+
+.wall-panel .photo-wall img {
+  position: absolute;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #202522;
+  transition: left 850ms ease, top 850ms ease, width 850ms ease, height 850ms ease;
+}
+
+.wall-panel .photo-wall[data-static] img {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-panel .photo-wall img {
+    transition: none;
+  }
+}
+
+.wall-panel .photo-wall .photo-leaving {
+  z-index: 1;
+  pointer-events: none;
+  transition: none;
+}
+
+.wall-panel:has(.photo-wall) :is(.photo-controls, .photo-caption) {
+  z-index: 2;
 }

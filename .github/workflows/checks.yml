@@ -1,5 +1,9 @@
 name: Controle
-on: [push, pull_request, workflow_call]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -11,7 +15,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest -q
+      - run: python -m pytest -q --tb=line
       - run: ruff check .
       - run: ruff format --check .
       - run: python tools/format_css.py --check
@@ -20,7 +24,7 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - run: npm run format:check
-      - run: node --test tests/frontend/*.test.mjs
+      - run: node --test --test-reporter=dot tests/frontend/*.test.mjs
       - run: node --check app/static/app.js
       - run: node --experimental-vm-modules tools/check_frontend.mjs
   container:

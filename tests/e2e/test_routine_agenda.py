@@ -392,6 +392,7 @@ def test_daily_routine_starting_today_appears_on_future_days_not_before_start(da
     )
 
 
+@pytest.mark.smoke
 def test_late_daily_routine_response_cannot_replace_week_after_navigation(routines):
     p, day, timed, untimed, alex, sam = routines
     p.clock.install()

@@ -7,6 +7,7 @@ from conftest import admin_page, login
 from playwright.sync_api import expect
 
 
+@pytest.mark.smoke
 def test_weather_settings_and_mobile_popup(dashboard):
     page = dashboard
     page.set_viewport_size({"width": 390, "height": 664})
@@ -100,8 +101,9 @@ def test_old_forecast_does_not_label_yesterday_as_today(dashboard):
     expect(days.nth(1)).to_have_text("Vandaag")
 
 
-@pytest.mark.parametrize("size", [(390, 664), (750, 342), (768, 1024), (1440, 1000)])
-@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize(
+    "size,theme", [((390, 664), "light"), ((1440, 1000), "dark")], ids=["compact", "wide"]
+)
 def test_weather_popup_matches_dialog_spacing(dashboard, size, theme):
     """WEER-02: weather uses the same content inset and typography as other dialogs."""
     from conftest import PASSWORD

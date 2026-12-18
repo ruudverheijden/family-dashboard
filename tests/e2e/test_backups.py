@@ -12,6 +12,7 @@ from app import db
 
 
 @pytest.mark.parametrize("kind", ["test", "full"])
+@pytest.mark.smoke
 def test_admin_export_and_import(dashboard, tmp_path, kind):
     page = dashboard
     login(page)

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 globalThis.matchMedia = () => ({ matches: false });
-const { childModeView } = await import('../../app/static/js/child-mode.js');
+const { childModeView, childRewardsView } = await import('../../app/static/js/child-mode.js');
 const { taskRow, routineDetailCard } = await import('../../app/static/js/calendar.js');
 const { state } = await import('../../app/static/js/state.js');
 
@@ -87,8 +87,10 @@ test('run click handlers ignore completed child steps and repeated pending click
   const completed = { dataset: { run: 'task', step: '0' }, disabled: false };
   const pending = { dataset: { run: 'routine', step: '1' }, disabled: true };
   const closeButton = {};
+  const profileSwitcher = {};
   globalThis.document = {
-    querySelector: (selector) => (selector === '#child-mode-close' ? closeButton : null),
+    querySelector: (selector) =>
+      ({ '#child-mode-close': closeButton, '#child-profile-switcher': profileSwitcher })[selector] || null,
     querySelectorAll: (selector) => (selector === '[data-run]' ? [completed, pending] : [])
   };
   bindContent();
@@ -97,4 +99,25 @@ test('run click handlers ignore completed child steps and repeated pending click
   assert.equal(pending.onclick(), undefined);
   assert.deepEqual(state.data.runs[0].done, [0]);
   assert.deepEqual(state.data.runs[1].done, [0]);
+});
+
+
+test('child day and reward tabs show their own content and the selected child', () => {
+  setup();
+  state.data.rewards = [{ id: 'film', title: 'Film kiezen', price: 5, icon: '🍰' }];
+  state.data.balances = { alex: { available: 5 } };
+  state.data.savings_goal = { title: 'Samen uit', target: 10, total: 0, by_member: {} };
+  const day = childModeView();
+  assert.match(day, /Hoi Alex!/);
+  assert.match(day, /<time datetime="2026-12-06">/);
+  assert.match(day, /Mijn taken/);
+  assert.match(day, /Mijn routines/);
+  assert.doesNotMatch(day, /Mijn beloningen|Samen sparen|Spelletjes/);
+  const rewards = childRewardsView();
+  assert.match(rewards, /Hoi Alex!/);
+  assert.match(rewards, /Mijn beloningen/);
+  assert.match(rewards, /Film kiezen/);
+  assert.match(rewards, /Vraag aan/);
+  assert.match(rewards, /Samen sparen/);
+  assert.doesNotMatch(rewards, /Mijn taken|Mijn routines|Spelletjes/);
 });

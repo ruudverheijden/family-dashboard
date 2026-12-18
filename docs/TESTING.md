@@ -4,22 +4,37 @@ Uitgangspunt: [requirements v0.4 met status per requirement en resterende TODO�
 
 ## Uitvoeren
 
-Voor dagelijkse veranderingen aan het dashboard is Chromium de eerste controle.
-Installeer eenmalig de ontwikkeldependencies en de Playwright-browser en draai
-de regressies met een tijdelijke database en fictieve integraties:
+Installeer de ontwikkeldependencies, Node-packages en Chromium bij het
+inrichten van de checkout of wanneer de bijbehorende versie verandert.
 
 ```sh
+.venv/bin/pip install -r requirements-dev.txt
+npm ci --ignore-scripts
 .venv/bin/python -m playwright install chromium
-./tools/test-local --browser-only
-./tools/test-local --browser-only --chrome
 ```
 
-`--chrome` gebruikt Google Chrome als die op de machine is geïnstalleerd.
-Zonder die optie gebruikt Playwright de Chromium-versie bij de vastgepinde
-Playwright-versie. De browser-only run heeft geen Docker of live diensten nodig.
-Bij een mislukte test staan het screenshot, de trace en het JUnit-resultaat
-onder `test-results/local/`. Voor één bestand kun je ook direct
-`.venv/bin/python -m pytest tests/e2e/test_wall.py -q` draaien.
+| Doel | Opdracht |
+|---|---|
+| Dagelijks Python, JavaScript, opmaak en 20 Chromium-gevallen | `./tools/test-local` |
+| Alleen de korte browsercontrole | `./tools/test-local --browser-only` |
+| Korte browsercontrole in lokaal geïnstalleerde Chrome | `./tools/test-local --browser-only --chrome` |
+| Alle regressies in Chromium | `./tools/test-local --browser-only --full-browser` |
+| Alle regressies in Chromium, Firefox en WebKit | `./tools/test-local --browser-only --all-browsers` |
+| Regressies voor het gewijzigde onderdeel, hier het wanddashboard | `.venv/bin/python -m pytest tests/e2e/test_wall.py -q --tb=line` |
+
+De korte suite gebruikt de Pytest-markering `smoke`. Ze dekt onder meer
+touchbediening, kindmodus bij dagwisseling en hervatten, beheer na herladen,
+grote en opgeschoonde back-ups, punten, boodschappen, agenda en mediapanelen.
+Vul haar bij een wijziging aan met de regressies voor het betrokken onderdeel.
+Installeer voor een lokale matrix eenmalig de browsers met
+`.venv/bin/python -m playwright install chromium firefox webkit`.
+
+Deze runs gebruiken tijdelijke gegevens en fictieve integraties. De runner
+stopt een browserjob bij de eerste fout en meldt die kort. Bij een testfout
+staan het screenshot, de trace en het JUnit-resultaat onder
+`test-results/local/`. De duur per stap staat in `summary.json`.
+Draai pytest rechtstreeks voor meerdere fouten in één run of voeg
+`--durations=15` toe om de langzaamste tests te meten.
 
 Fully Kiosk gebruikt de Android WebView-provider van het apparaat. Chromium
 met een breed touchscreenviewport en touch-invoer geeft een snelle regressiecheck.
@@ -29,27 +44,21 @@ in Fully en controleer tikbediening, wisselen tussen de panelen, vergroten en
 terugkeren, kindmodus met foto en geluid en herstel na het wekken van het scherm.
 Zie de [Fully-documentatie](https://www.fully-kiosk.com/docs/en/faq/badweb).
 
-Voor de volledige ontwikkelcontrole en de browsermatrix:
+Op Linux installeert `python -m playwright install --with-deps` ook de
+systeempackages. De gewone `pytest`-opdracht draait uitsluitend Python-tests.
+`requirements-dev.txt` bevat de testdependencies, Ruff en de CSS-formatter.
+Prettier staat vast in `package-lock.json`.
 
-```sh
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/ruff check .
-.venv/bin/ruff format --check .
-.venv/bin/python tools/format_css.py --check
-.venv/bin/python -m pytest -q
-npm ci --ignore-scripts
-npm run format:check
-node --check app/static/app.js
-node --experimental-vm-modules tools/check_frontend.mjs
-.venv/bin/python -m playwright install chromium firefox webkit
-.venv/bin/python -m pytest tests/e2e --browser chromium --browser firefox --browser webkit --tracing retain-on-failure --screenshot only-on-failure --junitxml=test-results/results.xml
-```
+GitHub Actions draait de reguliere controles inclusief containerchecks en
+de korte Chromium-suite bij pull requests en pushes naar `main`. De
+releaseworkflow vereist de volledige browsermatrix op de releasecommit.
+Start **Browseracceptatie** handmatig in Actions om dezelfde matrix zonder
+publicatie te draaien.
 
-Op Linux is voor installatie van browserafhankelijkheden `python -m playwright install --with-deps` beschikbaar. Alleen backendtests draaien met de gewone `pytest`-opdracht; de browsermap wordt expliciet gekozen. Browserdependencies staan apart van productiedependencies.
-
-`requirements-dev.txt` bevat de testdependencies plus Ruff en de CSS-formatter. JavaScript gebruikt Prettier, vastgepind in `package-lock.json`; Node/npm zijn alleen nodig voor ontwikkelchecks, niet voor installatie of productie. De modulecontrole gebruikt alleen Node, controleert ook imports/exports en weigert cyclische imports. De CI-workflow voert de backendtests, Ruff-controle, JavaScript-syntaxcontrole en containerchecks uit. De browsermatrix draait apart; zie `.github/workflows/browser-tests.yml`.
-
-Iedere browsertest start een echte Uvicorn-server op een vrije lokale poort met een nieuwe tijdelijke SQLite-database, een afzonderlijke fotocache en een fictief beheerwachtwoord. De tests lezen geen `.env`, gebruiken geen echte integratieaccounts en raken `data/family.db` niet aan. Twee-apparatentests gebruiken afzonderlijke browsercontexts met eigen cookies en localStorage. Playwright bewaart bij fouten screenshots en traces in `test-results/`. De GitHub-workflow voert dezelfde suite per browser uit en bewaart die bestanden 14 dagen.
+Iedere browsertest gebruikt een Uvicorn-server op een vrije lokale poort,
+een nieuwe tijdelijke SQLite-database, een afzonderlijke fotocache en een
+fictief beheerwachtwoord. Twee-apparatentests gebruiken gescheiden sessies en
+localStorage. GitHub bewaart screenshots, traces en testresultaten 14 dagen.
 
 De beheerregressies gebruiken de navigatie **Beheeronderdelen**. Ze controleren
 onder andere directe toegang vanuit Home Assistant na het ontgrendelen, omgaan
@@ -80,14 +89,19 @@ De softwarematrix omvat Chromium, Firefox en WebKit. De fysieke criteria voor aa
 
 ## Uitgevoerde implementatie van de lokale testomgeving
 
-`./tools/test-local` maakt de echte testdiensten en hun privéaccounts automatisch gereed. Met het volgende bootstrapcommando kun je ze ook afzonderlijk voorbereiden. Docker, Node.js 22 of nieuwer, de ontwikkeldependencies en de Playwright-browsers moeten beschikbaar zijn. De opdracht gebruikt de Compose-configuratie van de gekozen Immich-release, Radicale en Home Assistant. Ze bewaart haar eigen opslag en geheimen onder `.local-test/` en in afzonderlijke Docker-volumes. Een volgende uitvoering hergebruikt de accounts en het album.
+`./tools/test-local --live-only` maakt de echte testdiensten en hun privéaccounts automatisch gereed. Met het volgende bootstrapcommando kun je ze ook afzonderlijk voorbereiden. Docker, de ontwikkeldependencies en de gekozen Playwright-browser moeten beschikbaar zijn. De opdracht gebruikt de Compose-configuratie van de gekozen Immich-release, Radicale en Home Assistant. Ze bewaart haar eigen opslag en geheimen onder `.local-test/` en in afzonderlijke Docker-volumes. Een volgende uitvoering hergebruikt de accounts en het album.
 
 ```sh
 .venv/bin/python tools/prepare_live.py --start
-./tools/test-local
 ```
 
-`tools/test-local` maakt bij gebruik van de standaarddiensten eerst automatisch de privétestomgeving gereed en voert daarna de backendtests, opmaak-/modulechecks, browserregressies en live suite achter elkaar uit. Lokaal is Chromium de standaard. Voeg `--all-browsers` toe voor de matrix met Chromium, Firefox en WebKit zoals in GitHub Actions. De live suite leest automatisch `.local-test/settings.json`. Met `--settings /absoluut/pad/settings.json` kun je eigen **testdiensten** kiezen. Gebruik een agenda waarin de proef tijdelijk een afspraak mag aanmaken, wijzigen en verwijderen. De proef ruimt die afspraak ook bij een fout op.
+Met `--with-live` draai je de dagelijkse controles én de live suite.
+Chromium is de standaard. Voeg `--all-browsers` toe voor Chromium, Firefox
+en WebKit. De live suite leest automatisch `.local-test/settings.json`.
+Met `--settings /absoluut/pad/settings.json` kun je eigen **testdiensten**
+kiezen. Gebruik een agenda waarin de proef tijdelijk een afspraak mag
+aanmaken, wijzigen en verwijderen. De proef ruimt die afspraak ook bij een
+fout op.
 
 ```sh
 # Alleen de echte integratieproeven en lokale gebruikersacties
@@ -104,13 +118,18 @@ De live proeven vervangen geen HTTP-antwoorden. De weerproef onderbreekt alleen 
 
 De bootstrap gebruikt zes openbare fotografische afbeeldingen van Lorem Picsum in een eigen Immich-album. Deze foto's dienen als echte invoer voor Immich. De nieuw aangemaakte HA-installatie heeft een eigen eigenaar en een lokale schakelaar, zonder koppeling aan apparaten in huis. De privésleutel voor Immich heeft toegang tot deze afzonderlijke testinstallatie. Wachtwoorden, tokens, browseraanmelding en gegenereerde servicebestanden staan onder de via Git en Docker uitgesloten map `.local-test/`. De map is 0700, JSON-geheimen zijn 0600. De Radicale-configuratie is binnen die map leesbaar voor de containergebruiker.
 
-De blijvende testdiensten kun je stoppen met de volgende opdracht. Een volgende standaardtestopdracht start ze opnieuw.
+De blijvende testdiensten kun je stoppen met de volgende opdracht. Een volgende live run met de standaarddiensten start ze opnieuw.
 
 ```sh
 docker compose --env-file .local-test/.env -f .local-test/compose.yaml -f .local-test/services.yaml stop
 ```
 
-JUnit-resultaten en `summary.json` komen standaard in `test-results/local/`. Een fout in een vereiste koppeling geeft een foutresultaat. Alleen `--scope weather` slaat de overige integratieproeven expliciet over. De handmatig te starten workflow `live-tests.yml` bouwt dezelfde echte testomgeving op Linux en bewaart uitsluitend de rapporten. De workflow moet apart op GitHub worden uitgevoerd om daar verificatiebewijs te leveren.
+JUnit-resultaten en `summary.json` komen standaard in `test-results/local/`.
+Een fout in een vereiste koppeling geeft een foutresultaat. Met
+`--scope weather` beperk je de integratieproeven tot weer. De handmatige
+workflow **Live integratieacceptatie** start dezelfde testomgeving op Linux
+en bewaart de rapporten. Kies daar optioneel ook Firefox en WebKit of de
+dashboardcontainer.
 
 ## Browserregressies
 

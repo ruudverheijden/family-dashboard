@@ -98,6 +98,8 @@ jobs:
     needs: validate
     if: needs.validate.outputs.version != ''
     uses: ./.github/workflows/browser-tests.yml
+    with:
+      full: true
 
   tag:
     needs: [validate, checks, browsers]

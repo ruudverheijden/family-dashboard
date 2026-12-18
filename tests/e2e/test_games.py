@@ -62,19 +62,45 @@ def active(page, url):
     return page.request.get(url + "/api/state").json()["game_sessions"][0]
 
 
-@pytest.mark.parametrize("size", [(390, 664), (750, 342), (768, 1024)])
-def test_maze_purchase_resume_complete_and_layout(dashboard, size):
+def test_maze_purchase_resume_complete_and_layout(dashboard):
     p = dashboard
-    p.set_viewport_size({"width": size[0], "height": size[1]})
+    p.set_viewport_size({"width": 390, "height": 664})
     url, member = prepare(p)
     p.locator('[data-buy-game="maze"]').click()
     expect(p.locator("#game-dialog")).to_be_visible()
     session = active(p, url)
     assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
+    for width, height in [(390, 664), (750, 342), (768, 1024)]:
+        p.set_viewport_size({"width": width, "height": height})
+        buttons = {
+            direction: p.locator(f'[data-direction="{direction}"]').bounding_box()
+            for direction in ("up", "left", "right", "down")
+        }
+        up, left, right, down = (buttons[key] for key in ("up", "left", "right", "down"))
+        assert left["x"] < up["x"] == down["x"] < right["x"]
+        assert up["y"] < left["y"] == right["y"] < down["y"]
+        assert all(box["width"] >= 48 and box["height"] >= 48 for box in buttons.values())
+    p.set_viewport_size({"width": 390, "height": 664})
+    stop = p.get_by_role("button", name="Stoppen", exact=True)
+    confirmation = p.get_by_role("dialog", name="Spel stoppen?")
+    stop.click()
+    expect(confirmation).to_be_visible()
+    expect(confirmation.get_by_role("button", name="Verder spelen")).to_be_focused()
+    p.keyboard.press("ArrowRight")
+    confirmation.get_by_role("button", name="Verder spelen").click()
+    expect(confirmation).to_be_hidden()
+    expect(stop).to_be_focused()
+    stop.click()
+    p.keyboard.press("Escape")
+    expect(confirmation).to_be_hidden()
+    assert active(p, url)["version"] == session["version"]
     # Polling must not rebuild the player or lose focus.
-    p.get_by_role("button", name="Rechts", exact=True).focus()
-    p.wait_for_timeout(1700)
-    expect(p.get_by_role("button", name="Rechts", exact=True)).to_be_focused()
+    right = p.get_by_role("button", name="Rechts", exact=True)
+    with p.expect_request_finished(
+        lambda request: request.url.endswith(f"/game-sessions/{session['id']}")
+    ):
+        right.focus()
+    expect(right).to_be_focused()
     p.reload()
     p.get_by_role("button", name="Spelletjes", exact=True).click()
     p.locator(".game-profiles button").filter(has_text="Alex").click()
@@ -102,25 +128,23 @@ def test_maze_purchase_resume_complete_and_layout(dashboard, size):
         with p.expect_response("**/actions"):
             p.get_by_role("button", name=direction, exact=True).click()
     expect(p.get_by_text("Goed gedaan! Je spel is klaar.")).to_be_visible()
-    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    bounds = p.locator("#game-dialog").bounding_box()
-    assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= size[0] + 1
+    for width, height in [(390, 664), (750, 342), (768, 1024)]:
+        p.set_viewport_size({"width": width, "height": height})
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        bounds = p.locator("#game-dialog").bounding_box()
+        assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width + 1
     p.get_by_role("button", name="Terug naar het dashboard").click()
     expect(p.locator("#game-dialog")).not_to_be_visible()
 
 
 @pytest.mark.parametrize(
-    "size,reduced_motion",
-    [
-        ((390, 664), "no-preference"),
-        ((750, 342), "no-preference"),
-        ((768, 1024), "no-preference"),
-        ((390, 664), "reduce"),
-    ],
+    "reduced_motion,close_manually",
+    [("no-preference", False), ("reduce", False), ("no-preference", True)],
+    ids=["celebration", "reduced-motion", "dismiss-celebration"],
 )
-def test_orchestra_visual_sequence_and_single_session(dashboard, size, reduced_motion):
+def test_orchestra_visual_sequence_and_single_session(dashboard, reduced_motion, close_manually):
     p = dashboard
-    p.set_viewport_size({"width": size[0], "height": size[1]})
+    p.set_viewport_size({"width": 390, "height": 664})
     p.emulate_media(reduced_motion=reduced_motion)
     url, _ = prepare(p)
     p.clock.install()
@@ -132,25 +156,27 @@ def test_orchestra_visual_sequence_and_single_session(dashboard, size, reduced_m
     )
     names = ["Kikker", "Poes", "Hond", "Kuiken"]
     delayed_polls = []
+    check_polling = reduced_motion != "reduce" and not close_manually
     for round_number in range(1, 7):
         session = active(p, url)
         assert session["board"]["round"] == round_number
         expect(p.locator(".routine-celebration")).to_have_count(0)
         p.clock.fast_forward(4600 + round_number * 800)
         for index, value in enumerate(session["board"]["sequence"]):
-            if round_number == 6 and index == 5 and size[0] == 390 and reduced_motion != "reduce":
-                p.route("**/api/game-sessions/*", lambda route: delayed_polls.append(route))
-                p.clock.fast_forward(1000)
-                p.wait_for_timeout(50)
+            if round_number == 6 and index == 5 and check_polling:
+                poll_url = f"**/api/game-sessions/{session['id']}"
+                p.route(poll_url, lambda route: delayed_polls.append(route))
+                with p.expect_request(poll_url):
+                    p.clock.fast_forward(1000)
             button = p.get_by_role("button", name=names[value], exact=True)
             expect(button).to_be_enabled()
             with p.expect_response("**/actions"):
                 button.click()
-    if size[0] == 390 and reduced_motion != "reduce":
+    if check_polling:
         assert delayed_polls
-    for route in delayed_polls:
-        route.fulfill(response=route.fetch())
-    p.unroute("**/api/game-sessions/*")
+        for route in delayed_polls:
+            route.fulfill(response=route.fetch())
+        p.unroute(poll_url)
     celebration = p.locator('#game-dialog .routine-celebration[data-variant="orchestra"]')
     if reduced_motion == "reduce":
         expect(celebration).to_have_count(0)
@@ -162,16 +188,19 @@ def test_orchestra_visual_sequence_and_single_session(dashboard, size, reduced_m
         assert set(icons) == {"🐸", "🐱", "🐶", "🐤"}
         p.clock.resume()
         expect(celebration).to_have_css("opacity", "1")
-        expect(celebration.locator("h2")).to_be_in_viewport(ratio=1)
-        expect(p.get_by_role("button", name="Viering sluiten")).to_be_in_viewport(ratio=1)
-        if size[0] == 390:
-            # Normal polling must neither replay nor remove the celebration.
-            p.wait_for_timeout(1500)
-            expect(celebration).to_have_count(1)
-            expect(celebration).to_have_count(0, timeout=5000)
-        else:
+        for width, height in [(390, 664), (750, 342), (768, 1024)]:
+            p.set_viewport_size({"width": width, "height": height})
+            expect(celebration.locator("h2")).to_be_in_viewport(ratio=1)
+            expect(p.get_by_role("button", name="Viering sluiten")).to_be_in_viewport(ratio=1)
+        if close_manually:
             p.get_by_role("button", name="Viering sluiten").click()
             expect(celebration).to_have_count(0)
+        else:
+            # Check that a subsequent refresh preserves the celebration until it times out.
+            with p.expect_request_finished(lambda request: "/api/state" in request.url):
+                pass
+            expect(celebration).to_have_count(1)
+            expect(celebration).to_have_count(0, timeout=5000)
     expect(p.get_by_text("Goed gedaan! Je spel is klaar.")).to_be_visible()
     assert p.request.get(url + "/api/state").json()["game_sessions"] == []
     p.get_by_role("button", name="Terug naar het dashboard").click()
@@ -223,6 +252,7 @@ def configure_photos(p, url, upstream):
     p.locator(".game-profiles button").filter(has_text="Alex").click()
 
 
+@pytest.mark.smoke
 def test_memory_own_photos_and_preflight_failure(dashboard, immich_server):
     p = dashboard
     url, member = prepare(p)
@@ -281,11 +311,11 @@ def test_game_price_admin_and_child_entry(dashboard):
     p.get_by_role("button", name="Terug naar dashboard", exact=True).click()
     expect(p.locator('[data-buy-game="maze"]')).to_have_text("Speel voor 7 punten")
     p.get_by_role("button", name="Kindmodus voor Alex").click()
-    p.get_by_role("button", name="🎮 Naar de spelletjes").click()
+    p.get_by_role("button", name="Spelletjes", exact=True).click()
     p.locator('[data-buy-game="maze"]').click()
     expect(p.locator("#game-dialog")).to_be_visible()
-    p.on("dialog", lambda dialog: dialog.accept())
     p.get_by_role("button", name="Stoppen", exact=True).click()
+    p.get_by_role("button", name="Ja, stoppen", exact=True).click()
     expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
     p.get_by_role("button", name="Terug naar het dashboard").click()
     p.get_by_role("button", name="Terug naar mijn dag").click()
@@ -442,8 +472,8 @@ def test_orchestra_countdown_pause_and_header_sound_control(dashboard, size):
     expect(p.locator(".animal-cue")).to_have_count(0)
     p.clock.run_for(1)
     expect(p.locator(".animal-cue")).to_have_count(1)
-    p.on("dialog", lambda dialog: dialog.accept())
     p.get_by_role("button", name="Stoppen", exact=True).click()
+    p.get_by_role("button", name="Ja, stoppen", exact=True).click()
     expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
     p.clock.run_for(5000)
     expect(p.locator(".orchestra-countdown")).to_have_count(0)
@@ -494,8 +524,8 @@ def test_orchestra_mistake_overlay_error_sound_and_retry(dashboard, sound_enable
     expect(p.locator(".orchestra-feedback")).to_be_hidden()
     assert active(p, url)["board"]["feedback"] == ""
     assert active(p, url)["board"]["round"] == 2
-    p.on("dialog", lambda dialog: dialog.accept())
     p.get_by_role("button", name="Stoppen", exact=True).click()
+    p.get_by_role("button", name="Ja, stoppen", exact=True).click()
     expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
     p.clock.fast_forward(10000)
     expect(p.locator(".orchestra-feedback")).to_have_count(0)
@@ -521,6 +551,7 @@ def test_orchestra_local_audio_files_decode_in_browser(dashboard):
         assert 0.05 < clip["peak"] < 0.7, clip
 
 
+@pytest.mark.smoke
 def test_orchestra_recording_can_play_by_default(dashboard):
     p = dashboard
     url, _ = prepare(p)

@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import { icon } from './icons.js';
 import { $, empty, esc } from './helpers.js';
+import { wallLayout } from './photo-wall.js';
 
 const photoImage = '<img id="photo" alt="Foto uit geselecteerd Immich-album">';
 
@@ -13,21 +14,52 @@ function pauseContent() {
 }
 
 function scheduleNextPhoto() {
-  if (!state.paused)
-    state.photoTimer = setTimeout(() => showPhoto(1), state.data.config.slide_seconds * 1000);
-}
-
-export function toggleSlideshow(button) {
-  state.paused = !state.paused;
-  button.setAttribute('aria-label', pauseLabel());
-  button.innerHTML = pauseContent();
   clearTimeout(state.photoTimer);
-  if ($('#photo')?.naturalWidth) scheduleNextPhoto();
+  if (!state.paused)
+    state.photoTimer = setTimeout(
+      () => showPhoto(1),
+      ($('.photo-wall')
+        ? Number(state.screen.wallSeconds) || 10
+        : state.data.config.slide_seconds) * 1000
+    );
 }
 
-export function photosView() {
+const RESUME_IDLE_MS = 60_000;
+let resumeTimer;
+
+function scheduleIdleResume() {
+  clearTimeout(resumeTimer);
+  if (!state.paused) return;
+  resumeTimer = setTimeout(() => setSlideshowPaused(false), RESUME_IDLE_MS);
+}
+
+function setSlideshowPaused(paused) {
+  state.paused = paused;
+  clearTimeout(resumeTimer);
+  clearTimeout(state.photoTimer);
+  const button = $('[data-photo="pause"]');
+  if (button) {
+    button.setAttribute('aria-label', pauseLabel());
+    button.innerHTML = pauseContent();
+  }
+  if (paused) scheduleIdleResume();
+  else if ($('.photo-wall') || $('#photo')?.naturalWidth) scheduleNextPhoto();
+}
+
+export function bindSlideshowActivity() {
+  for (const event of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'input']) {
+    document.addEventListener(event, scheduleIdleResume, { passive: true, capture: true });
+  }
+}
+
+export function toggleSlideshow() {
+  setSlideshowPaused(!state.paused);
+}
+
+export function photosView(expanded = false) {
+  const wall = expanded && state.data.photos.length > 1;
   return state.data.photos.length
-    ? `<section class="photo-view"><div class="photo-stage">${photoImage}</div><div class="photo-controls"><button class="secondary" data-photo="prev" aria-label="Vorige foto">${icon('left')}</button><button class="primary" data-photo="pause" aria-label="${pauseLabel()}">${pauseContent()}</button><button class="secondary" data-photo="next" aria-label="Volgende foto">${icon('right')}</button></div><div class="photo-caption" id="photo-caption"></div></section>`
+    ? `<section class="photo-view"><div class="photo-stage${wall ? ' photo-wall' : ''}"${state.screen.wallAnimations === false ? ' data-static' : ''}>${wall ? '' : photoImage}</div><div class="photo-controls"><button class="secondary" data-photo="prev" aria-label="Vorige foto">${icon('left')}</button><button class="primary" data-photo="pause" aria-label="${pauseLabel()}">${pauseContent()}</button><button class="secondary" data-photo="next" aria-label="Volgende foto">${icon('right')}</button></div><div class="photo-caption" id="photo-caption"></div></section>`
     : empty(
         'Jullie herinneringen verdienen een plekje.',
         'Selecteer in Beheer de Immich-albums die hier mogen verschijnen. Alleen foto’s uit die albums worden getoond.',
@@ -99,6 +131,7 @@ export async function showPhoto(direction = 0) {
     }
     state.photoIndex = 0;
   }
+  if ($('.photo-wall')) return showPhotoWall(request, direction);
   state.photoIndex = (state.photoIndex + direction + photoOrder.length) % photoOrder.length;
   const current = photoOrder[state.photoIndex];
   if (!$('#photo')) $('.photo-stage').innerHTML = photoImage;
@@ -116,7 +149,9 @@ export async function showPhoto(direction = 0) {
   try {
     const url = await loadPhoto(current.id);
     if (request !== photoRequest || !img.isConnected) return;
-    img.onload = scheduleNextPhoto;
+    img.onload = () => {
+      if (request === photoRequest && img.isConnected) scheduleNextPhoto();
+    };
     img.onerror = () => {
       clearTimeout(state.photoTimer);
       $('.photo-stage').innerHTML =
@@ -132,7 +167,137 @@ export async function showPhoto(direction = 0) {
   }
 }
 
+let wallObserver;
+let wallStep = 0;
+
+function layoutWall(stage) {
+  const images = [...stage.querySelectorAll('img:not(.photo-leaving)')];
+  const boxes = wallLayout(
+    images.map((img) => img.naturalWidth / img.naturalHeight),
+    stage.clientWidth,
+    stage.clientHeight,
+    state.screen.wallDynamic !== false
+  );
+  images.forEach((img, i) => {
+    Object.assign(img.style, boxes[i]);
+  });
+}
+
+async function showPhotoWall(request, direction) {
+  const stage = $('.photo-wall');
+  wallStep += direction;
+  const count = Math.min(
+    photoOrder.length,
+    Number(state.screen.wallCount) || (Math.floor(Math.abs(wallStep) / 4) % 2 ? 4 : 3)
+  );
+  const index = (offset) =>
+    (((state.photoIndex + offset) % photoOrder.length) + photoOrder.length) % photoOrder.length;
+  state.photoIndex = index(direction);
+  const desired = Array.from({ length: count }, (_, i) => photoOrder[index(i)]);
+  const existing = [...stage.querySelectorAll('img:not(.photo-leaving)')];
+  const keep = new Set(
+    [...desired, photoOrder[index(count)], photoOrder[index(-1)]].map((p) => p.id)
+  );
+  // Retain visible images during an asynchronous transition.
+  existing.forEach((img) => keep.add(img.dataset.assetId));
+  clearPhotoCache(keep);
+  const incoming = await Promise.all(
+    desired
+      .filter((photo) => !existing.some((img) => img.dataset.assetId === photo.id))
+      .map(async (photo) => {
+        try {
+          const img = new Image();
+          img.alt = 'Foto uit geselecteerd Immich-album';
+          img.dataset.assetId = photo.id;
+          img.src = await loadPhoto(photo.id);
+          await img.decode();
+          return img;
+        } catch {
+          return null;
+        }
+      })
+  );
+  if (request !== photoRequest || !stage.isConnected) return;
+  const added = incoming.filter(Boolean);
+  const leaving = existing.filter(
+    (img) => !desired.some((photo) => photo.id === img.dataset.assetId)
+  );
+  // Reuse positions of outgoing photos so most tiles stay in place.
+  for (const old of leaving) {
+    const next = added.shift();
+    if (next) {
+      next.style.cssText = old.style.cssText;
+      old.replaceWith(next);
+      if (
+        state.screen.wallAnimations !== false &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        old.classList.add('photo-leaving');
+        old.setAttribute('aria-hidden', 'true');
+        next.after(old);
+        old
+          .animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 850,
+            easing: 'ease-out'
+          })
+          .finished.then(
+            () => old.remove(),
+            () => old.remove()
+          );
+        next.animate(
+          [
+            { opacity: 0.2, transform: 'scale(0.98)' },
+            { opacity: 1, transform: 'scale(1)' }
+          ],
+          { duration: 850, easing: 'ease-out' }
+        );
+      }
+    } else old.remove();
+  }
+  stage.append(...added);
+  layoutWall(stage);
+  if (
+    state.screen.wallAnimations !== false &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    for (const img of added) {
+      img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 850, easing: 'ease-out' });
+    }
+  }
+  if (!wallObserver) {
+    wallObserver = new ResizeObserver(() => layoutWall(stage));
+    wallObserver.observe(stage);
+  }
+  $('#photo-caption').textContent =
+    `${stage.querySelectorAll('img:not(.photo-leaving)').length} foto’s · ${photoOrder.length} in albumselectie`;
+  if (!stage.querySelector('img:not(.photo-leaving)')) {
+    stage.innerHTML =
+      '<p role="alert" style="color:white">De foto’s zijn momenteel niet beschikbaar.</p>';
+  } else stage.querySelector('[role="alert"]')?.remove();
+  // Drop failed entries so subsequent rotations can retry.
+  for (const [id, entry] of photoCache) {
+    if (
+      desired.some((photo) => photo.id === id) &&
+      ![...stage.querySelectorAll('img:not(.photo-leaving)')].some(
+        (img) => img.dataset.assetId === id
+      )
+    ) {
+      if (entry.url) URL.revokeObjectURL(entry.url);
+      entry.controller.abort();
+      photoCache.delete(id);
+    }
+  }
+  clearPhotoCache(
+    new Set([...desired, photoOrder[index(count)], photoOrder[index(-1)]].map((p) => p.id))
+  );
+  loadPhoto(photoOrder[index(count)].id);
+  scheduleNextPhoto();
+}
+
 export function stopPhotos() {
+  wallObserver?.disconnect();
+  wallObserver = undefined;
+  wallStep = 0;
   clearTimeout(state.photoTimer);
   state.photoTimer = undefined;
   ++photoRequest;

@@ -12,6 +12,7 @@ const panels = [
 ];
 let selectedPanel = 'photos';
 let expanded = false;
+let paneScrollBeforeExpansion = 0;
 let homeMarkup = '';
 let photoKey = '';
 let syncSplit;
@@ -28,8 +29,11 @@ function switchWallPanel(panel) {
 }
 
 function setExpanded(next) {
+  const pane = $('#dashboard-pane');
+  if (next) paneScrollBeforeExpansion = pane.scrollTop;
   expanded = next;
   renderWall();
+  if (!next) pane.scrollTop = paneScrollBeforeExpansion;
   $('#wall-expand').focus({ preventScroll: true });
 }
 
@@ -175,10 +179,16 @@ export function renderWall() {
       status?.ok === false ? status.message : null,
       state.data.config.slide_seconds,
       state.screen.shuffle,
-      state.screen.crop
+      state.screen.crop,
+      expanded && state.data.photos.length > 1,
+      state.screen.wallCount,
+      state.screen.wallSeconds,
+      state.screen.wallDynamic,
+      state.screen.wallAnimations
     ]);
     if (key !== photoKey) {
-      photos.innerHTML = photosView();
+      stopPhotos();
+      photos.innerHTML = photosView(expanded);
       photoKey = key;
       showPhoto();
     }

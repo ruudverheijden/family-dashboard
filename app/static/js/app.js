@@ -1,3 +1,5 @@
+import { bindSlideshowActivity } from './photos.js';
+import { followAgendaTime } from './agenda-scroll.js';
 import { icon } from './icons.js';
 import { applyTheme, navigate, operation, refresh, render } from './shell.js';
 import { $ } from './helpers.js';
@@ -38,6 +40,7 @@ document.querySelectorAll('dialog').forEach((dialog) => {
   bindBackdropClose(dialog, dialog === $('#dialog') ? closeDialog : () => dialog.close());
 });
 bindWeather();
+bindSlideshowActivity();
 $('#admin').onclick = () => openAdmin();
 $('#connection-retry').onclick = () => refresh(true);
 const clock = $('#analog-clock');
@@ -80,6 +83,7 @@ setInterval(() => {
   updateChristmas();
   if (state.data) {
     updateCurrentTimeIndicator();
+    followAgendaTime();
     if (updateChildRoutineSelection()) render();
   }
 }, 1000);

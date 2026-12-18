@@ -184,7 +184,11 @@ function rewardsView() {
   }</div></section>`;
 }
 
-export function childModeView() {
+export function childRewardsView() {
+  return childModeView(true);
+}
+
+export function childModeView(showRewards = false) {
   const date = `<time datetime="${esc(state.day)}">${esc(fmt(parseDay(state.day), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</time>`;
   const member = person(state.member);
   if (!member || (member.role || 'child') !== 'child') {
@@ -199,8 +203,12 @@ export function childModeView() {
     }</div></section>`;
   }
 
+  const welcome = `<header class="child-welcome">${avatar(member)}<h1>Hoi ${esc(member.name)}!</h1>${date}</header>`;
+  if (showRewards)
+    return `<section class="child-mode-page">${welcome}${rewardsView()}${savingsCard()}</section>`;
+
   const tasks = runsForMember('tasks');
   const routines = routinesForMember();
 
-  return `<section class="child-mode-page"><header class="child-welcome">${avatar(member)}<div><h1>Hoi ${esc(member.name)}!</h1><p>${date}</p><p>Dit kun jij vandaag doen.</p></div></header><section class="child-activities" aria-labelledby="child-tasks-title"><h2 id="child-tasks-title">Mijn taken</h2><div class="child-task-list">${tasks.map(taskCard).join('') || '<p class="child-empty">Geen taken voor vandaag. Fijn!</p>'}</div></section><section class="child-activities" aria-labelledby="child-routines-title"><h2 id="child-routines-title">Mijn routines</h2><div class="child-routine-list">${routineCarousel(routines)}</div></section>${rewardsView()}${savingsCard()}<section class="child-activities"><h2>Spelletjes</h2><p>Koop een spelsessie met je sterren.</p><button class="primary" data-tab="games">🎮 Naar de spelletjes</button></section></section>`;
+  return `<section class="child-mode-page">${welcome}<section class="child-activities" aria-labelledby="child-tasks-title"><h2 id="child-tasks-title">Mijn taken</h2><div class="child-task-list">${tasks.map(taskCard).join('') || '<p class="child-empty">Geen taken voor vandaag. Fijn!</p>'}</div></section><section class="child-activities" aria-labelledby="child-routines-title"><h2 id="child-routines-title">Mijn routines</h2><div class="child-routine-list">${routineCarousel(routines)}</div></section></section>`;
 }

@@ -177,7 +177,8 @@ GitHub Actions-run en de digest waarmee je de image kunt vastzetten.
 2. Verhoog het versielabel in `Dockerfile` en `VERSION` in `app/version.py` en
    zet de releasewijzigingen op `main`.
 3. **Release Docker Hub** start automatisch bij de versieverhoging. Na de
-   backend-, container- en browsertests maakt de workflow de Git-tag `vX.Y.Z`
+   backend- en containerchecks en de volledige browsertests in Chromium,
+   Firefox en WebKit maakt de workflow de Git-tag `vX.Y.Z`
    op de releasecommit. Daarvoor gebruikt die stap het ingebouwde GitHub-token
    met schrijftoegang tot repository-inhoud.
 4. Controleer de samenvatting. De workflow publiceert de versietag en

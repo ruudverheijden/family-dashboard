@@ -1,3 +1,4 @@
+import { bindAgendaScroll } from './agenda-scroll.js';
 import { christmasCelebration, christmasStatus, updateChristmas } from './christmas.js';
 import { bindSavingsCard } from './savings.js';
 import { gamesView, bindGames } from './games/index.js';
@@ -6,7 +7,6 @@ import { $, avatar, esc, fmt, parseDay, personName, plusDay, today, uuid } from 
 import { api, mutate } from './api.js';
 import {
   calendarShell,
-  eventLocalParts,
   renderCalendarStatus,
   routineDetailCard,
   syncAgendaColumnWidths,
@@ -15,7 +15,12 @@ import {
 import { groceriesView } from './groceries.js';
 import { renderWall } from './wall.js';
 import { icon } from './icons.js';
-import { childModeView, navigateChildRoutine, resetChildRoutineSelection } from './child-mode.js';
+import {
+  childModeView,
+  childRewardsView,
+  navigateChildRoutine,
+  resetChildRoutineSelection
+} from './child-mode.js';
 import { requestReward } from './rewards.js';
 import { toast } from './dialogs.js';
 import { actions } from './actions.js';
@@ -33,7 +38,8 @@ const dashboardViews = {
   calendar: ['Kalender', calendarShell],
   games: ['Spelletjes', gamesView],
   groceries: ['Boodschappen', groceriesView],
-  'child-dashboard': ['Mijn dag', childModeView]
+  'child-dashboard': ['Mijn dag', childModeView],
+  'child-rewards': ['Mijn beloningen', childRewardsView]
 };
 let lastToday = '';
 let openedRoutine = null;
@@ -142,11 +148,6 @@ export async function refresh(force = false) {
 }
 export function render() {
   if (!state.data) return;
-  const previousAgendaScroll = $('.calendar-time-scroll');
-  if (previousAgendaScroll) {
-    state.agendaScrollKey = previousAgendaScroll.dataset.days;
-    state.agendaScrollTop = previousAgendaScroll.scrollTop;
-  }
   document.querySelectorAll('[data-tab]').forEach((b) => {
     const active = b.dataset.tab === state.tab;
     b.classList.toggle('active', active);
@@ -155,16 +156,36 @@ export function render() {
   });
   document.body.classList.toggle('child-mode', state.childMode);
   $('#child-dashboard-tab').hidden = !state.childMode;
+  $('#child-rewards-tab').hidden = !state.childMode;
   $('#child-mode-close').hidden = !state.childMode;
-  const profiles = state.data.members
-    .filter((member) => (member.role || 'child') === 'child')
-    .map(
-      (member) =>
-        `<button type="button" class="child-profile-button" data-child-mode="enter" data-child-profile="${esc(member.id)}" aria-label="Kindmodus voor ${esc(member.name)}" title="${esc(member.name)}">${avatar(member)}</button>`
-    )
-    .join('');
+  const children = state.data.members.filter((member) => (member.role || 'child') === 'child');
+  const profiles = JSON.stringify(
+    children.map((member) => [member.id, member.name, avatar(member)])
+  );
   if (profiles !== profileMarkup) {
-    $('#child-profile-switcher').innerHTML = profiles;
+    const switcher = $('#child-profile-switcher');
+    const existing = new Map(
+      [...switcher.children].map((button) => [button.dataset.childProfile, button])
+    );
+    for (const [id, button] of existing) {
+      if (!children.some((child) => child.id === id)) button.remove();
+    }
+    children.forEach((member, index) => {
+      const button = existing.get(member.id) || document.createElement('button');
+      button.type = 'button';
+      button.className = 'child-profile-button';
+      button.dataset.childMode = 'enter';
+      button.dataset.childProfile = member.id;
+      button.setAttribute('aria-label', `Kindmodus voor ${member.name}`);
+      button.title = member.name;
+      const image = avatar(member);
+      if (button.dataset.avatarMarkup !== image) {
+        button.innerHTML = image;
+        button.dataset.avatarMarkup = image;
+      }
+      if (switcher.children[index] !== button)
+        switcher.insertBefore(button, switcher.children[index] || null);
+    });
     profileMarkup = profiles;
   }
   updateBrand();
@@ -180,22 +201,7 @@ export function render() {
   renderWall();
   renderCalendarStatus();
   bindContent();
-  const agendaScroll = $('.calendar-time-scroll');
-  if (agendaScroll) {
-    const scrollKey = agendaScroll.dataset.days;
-    if (scrollKey === state.agendaScrollKey && state.agendaScrollTop !== null) {
-      agendaScroll.scrollTop = state.agendaScrollTop;
-    } else {
-      const currentDay = today();
-      const currentIndex = scrollKey.split(',').indexOf(currentDay);
-      if (currentIndex >= 0) {
-        const now = eventLocalParts(new Date().toISOString());
-        agendaScroll.scrollTop = Math.max(0, Math.min(18 * 60, now.minutes - 2 * 60));
-      }
-      state.agendaScrollKey = scrollKey;
-      state.agendaScrollTop = agendaScroll.scrollTop;
-    }
-  }
+  bindAgendaScroll($('.calendar-time-scroll'));
 
   function updateBrand() {
     const { brand_title: title, brand_subtitle: subtitle, brand_image: image } = state.data.config;
@@ -341,36 +347,34 @@ export function bindContent() {
   document.querySelectorAll('[data-open-routine]').forEach((button) => {
     button.onclick = () => openRoutinePanel(button);
   });
-  document.querySelectorAll('[data-child-mode="enter"]').forEach(
-    (button) =>
-      (button.onclick = () => {
-        const selectedChild = state.data.members.find(
-          (member) =>
-            member.id === button.dataset.childProfile && (member.role || 'child') === 'child'
-        );
-        if (!selectedChild || !canLeaveDraft()) return;
-        parentScroll = { page: window.scrollY, pane: $('#dashboard-pane').scrollTop };
-        state.childModeReturn = {
-          tab: state.tab,
-          sub: state.sub,
-          member: state.member,
-          day: state.day,
-          view: state.view
-        };
-        state.quickDraft = '';
-        state.childMode = true;
-        state.tab = 'child-dashboard';
-        state.member = selectedChild.id;
-        state.day = today();
-        state.view = 'day';
-        resetChildRoutineSelection();
-        render();
-        $('#dashboard-pane').scrollTop = 0;
-        window.scrollTo(0, 0);
-        $('#child-dashboard-tab').focus({ preventScroll: true });
-        refresh(true);
-      })
-  );
+  $('#child-profile-switcher').onclick = (event) => {
+    const button = event.target.closest('[data-child-mode="enter"]');
+    if (!button) return;
+    const selectedChild = state.data.members.find(
+      (member) => member.id === button.dataset.childProfile && (member.role || 'child') === 'child'
+    );
+    if (!selectedChild || !canLeaveDraft()) return;
+    parentScroll = { page: window.scrollY, pane: $('#dashboard-pane').scrollTop };
+    state.childModeReturn = {
+      tab: state.tab,
+      sub: state.sub,
+      member: state.member,
+      day: state.day,
+      view: state.view
+    };
+    state.quickDraft = '';
+    state.childMode = true;
+    state.tab = 'child-dashboard';
+    state.member = selectedChild.id;
+    state.day = today();
+    state.view = 'day';
+    resetChildRoutineSelection();
+    render();
+    $('#dashboard-pane').scrollTop = 0;
+    window.scrollTo(0, 0);
+    $('#child-dashboard-tab').focus({ preventScroll: true });
+    refresh();
+  };
   document.querySelectorAll('[data-child-member]').forEach(
     (button) =>
       (button.onclick = () => {

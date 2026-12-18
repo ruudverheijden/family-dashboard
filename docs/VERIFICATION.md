@@ -1995,3 +1995,74 @@ startte automatisch bij de versieverhoging op `main` en plaatste
   `ruudv/family-dashboard:latest` dezelfde digest hebben en Linux amd64
   en arm64 aanbieden.
   `sha256:bc068253f960f579443f841d99f233ef7e52ee41bd272f8cf69e356fb80907d4`
+
+## Gecentreerde agendatijdlijn
+
+- Geautomatiseerd geslaagd: `node --test tests/frontend/agenda-scroll.test.mjs`
+  controleert centreren, daggrenzen, vrij scrollen, behoud bij verversen en
+  terugkeer na 60 seconden zonder interactie.
+- De frontendmodulecontrole en Ruff-controle van de gewijzigde browsertest
+  zijn geslaagd.
+- De Chromium-regressies zijn geprobeerd, maar Chromium kon niet starten door
+  een macOS MachPort-toegangsbeperking. De nieuwe browserregressie is daardoor
+  nog niet geverifieerd.
+
+## Automatisch hervatten van de Immich-slideshow
+
+`node --test tests/frontend/slideshow-idle.test.mjs` slaagt en controleert
+handmatig pauzeren, het opnieuw starten van de wachttijd en hervatten na
+60 seconden. De frontendmodulecontrole, Prettier en Ruff voor de gewijzigde
+browsertest slagen. De browserregressie is geprobeerd, maar Chromium kon
+door een macOS MachPort-toegangsbeperking niet starten.
+
+## Compacte kindmodus en beloningentabblad
+
+- 19 frontendtests geslaagd, inclusief gescheiden inhoud van Mijn dag en
+  Beloningen, het geselecteerde kind en de bestaande voltooiingsvergrendeling.
+- 163 backendtests geslaagd; 4 Docker-tests overgeslagen.
+- Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntax en modulegrenzen
+  geslaagd.
+- Vijf gerichte Chromium-scenario's voor kindmodus, spelletjes en samen sparen
+  zijn geprobeerd. Chromium stopte vóór de teststappen door de macOS
+  MachPort-toegangsbeperking. Visuele acceptatie en touchbediening op het
+  fysieke wandscherm staan open.
+
+## Doolhofbediening en stopbevestiging — 18 december 2026
+
+- 163 backendtests en 21 frontendtests geslaagd; 4 Docker-tests overgeslagen.
+- Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntax, modulegrenzen
+  en `git diff --check` geslaagd.
+- De browserregressie controleert de pijlen in kruisvorm op drie
+  schermformaten, de aanraakmaten, doorgaan en Escape, behoud van de
+  spelversie tijdens bevestiging en daadwerkelijk stoppen via de popup.
+  De Chromium-run stopte bij het starten door de macOS
+  MachPort-toegangsbeperking. Visuele acceptatie en touchbediening staan open.
+
+## Fotowand in vergrootstand — 18 december 2026
+
+- Backend: 163 tests geslaagd, 4 overgeslagen.
+- Frontendmodules: 21 Node-tests geslaagd, waaronder de layout van gemengde
+  foto's in liggende en staande schermformaten, vaste indeling en automatisch
+  hervatten na inactiviteit. Syntax, modulegrenzen en opmaakcontroles geslaagd.
+- Ruff: lint en Python-opmaak geslaagd.
+- Browseracceptatie: de negen gevallen in `tests/e2e/test_wall.py` konden
+  niet starten door een macOS-permissiefout bij Chromium MachPortRendezvous.
+  Een aanvullende poging met Chrome kon eveneens niet starten. De nieuwe
+  browserregressie en visuele acceptatie op het fysieke Fully Kiosk-scherm
+  staan open.
+
+## Lokale controle van het wanddashboard — 18 december 2026
+
+Chromium kon buiten de macOS-sandbox starten. De tests gebruikten tijdelijke
+opslag en fictieve gegevens.
+
+- Met `./tools/test-local` slaagden 163 backendtests, 21 frontendtests en
+  20 Chromium-smoketests. Vier lokale Docker-tests zijn overgeslagen.
+  Ruff, de opmaakcontroles, JavaScript-syntax en modulegrenzen slaagden.
+- Daarnaast slaagden 37 andere Chromium-gevallen voor onder meer navigatie,
+  de agendatijdlijn (AG-01), kindmodus (UI-12), samen sparen, spelbediening,
+  de diavoorstelling (IM-14) en de weerpopup. Samen met de smoketests
+  omvat dit alle negen gevallen van `test_wall.py`, inclusief de fotowand
+  (IM-15) en behoud van de scrollpositie na vergroten en sluiten (UI-16).
+- De volledige browsermatrix, live integraties en bediening op het fysieke
+  Fully Kiosk-scherm zijn in deze ronde niet gecontroleerd.

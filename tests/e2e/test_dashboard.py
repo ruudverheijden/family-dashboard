@@ -110,6 +110,11 @@ def test_navigation_responsive_UI01_09(dashboard, size):
     expect(nav).to_be_in_viewport()
     bounds = nav.bounding_box()
     assert bounds["y"] + bounds["height"] == pytest.approx(size[1], abs=1)
+    assert bounds["height"] >= 96
+    for button in nav.locator(".dashboard-tab-buttons button:visible").all():
+        target = button.bounding_box()
+        assert target["width"] >= 72
+        assert target["height"] >= 72
     if size[0] >= 761:
         logo = p.locator(".brandmark").bounding_box()
         clock = p.locator("#analog-clock").bounding_box()
@@ -291,6 +296,7 @@ def test_iphone13_touch_navigation_and_settings(browser, playwright, server, dev
 
 
 @pytest.mark.parametrize("size", [(390, 664), (1440, 1000)])
+@pytest.mark.smoke
 def test_profile_photos_fit_round_avatars(dashboard, size):
     p = dashboard
     p.set_viewport_size({"width": size[0], "height": size[1]})
@@ -327,6 +333,31 @@ def test_profile_photos_fit_round_avatars(dashboard, size):
     p.locator("[data-child-profile]").click()
     expect(p.locator(".child-welcome .avatar img")).to_be_visible()
     assert_round_photos()
+
+
+def test_child_profile_button_survives_refresh_during_tap(dashboard):
+    p = dashboard
+    login(p)
+    add_member(p)
+    button = p.locator("[data-child-profile]").first
+    expect(button).to_be_visible()
+    bounds = button.bounding_box()
+    p.mouse.move(bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2)
+    p.mouse.down()
+    try:
+        assert p.evaluate("""async () => {
+          const base = document.querySelector('script[type="module"]').src.replace(/[^/]+$/, 'js/');
+          const { state } = await import(base + 'state.js');
+          const { render } = await import(base + 'shell.js');
+          const button = document.querySelector('[data-child-profile]');
+          const child = state.data.members.find(m => m.id === button.dataset.childProfile);
+          child.name += ' gewijzigd';
+          render();
+          return button === document.querySelector('[data-child-profile]');
+        }""")
+    finally:
+        p.mouse.up()
+    expect(p.locator(".child-welcome")).to_be_visible()
 
 
 def test_admin_profile_lifecycle_GEZ01_05(dashboard):
@@ -496,6 +527,7 @@ def test_immich_album_selection_uses_popup_and_shows_only_chosen(dashboard):
     ]
 
 
+@pytest.mark.smoke
 def test_grocery_crud_BO01_06(dashboard):
     p = dashboard
     section(p, "Boodschappen")
@@ -777,12 +809,16 @@ def test_completed_calendar_task_hides_after_five_seconds(dashboard):
 
     card = p.locator(".agenda-task")
     expect(card).to_have_count(1)
+    now = datetime.now(timezone.utc)
+    p.clock.install(time=now)
+    p.clock.pause_at(now + timedelta(seconds=1))
     card.get_by_role("button", name="Voltooi Vaatwasser uitruimen").click()
     expect(p.locator(".agenda-task.done")).to_have_count(1)
 
-    p.wait_for_timeout(4000)
+    p.clock.fast_forward(4999)
     expect(p.locator(".agenda-task.done")).to_have_count(1)
-    expect(p.locator(".agenda-task")).to_have_count(0, timeout=2000)
+    p.clock.run_for(1)
+    expect(card).to_have_count(0)
 
 
 def test_calendar_positions_events_on_duration_based_timeline(dashboard):
@@ -839,7 +875,9 @@ def test_calendar_positions_events_on_duration_based_timeline(dashboard):
         '(timezone) => {const parts = new Intl.DateTimeFormat("en-CA", {timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).formatToParts(new Date()); const value = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, part.value])); return Number(value.hour) * 60 + Number(value.minute)}',
         p.request.get(urljoin(p.url, "/api/state")).json()["config"]["timezone"],
     )
-    assert dimensions["scrollTop"] == max(0, min(1080, now_minute - 120)), dimensions
+    assert dimensions["scrollTop"] == max(0, min(1080, now_minute - dimensions["height"] / 2)), (
+        dimensions
+    )
     current_time = p.locator(".current-time-indicator")
     expect(current_time).to_have_count(1)
     marker_minute = current_time.evaluate(
@@ -1493,6 +1531,7 @@ def test_lost_response_retry_no_duplicate_BO08(dashboard):
     assert len(p.request.get(urljoin(p.url, "/api/state")).json()["groceries"]) == 1
 
 
+@pytest.mark.smoke
 def test_simultaneous_completion_SYS03(dashboard, browser, server):
     p = dashboard
     login(p)
@@ -1545,6 +1584,7 @@ def test_backend_disconnect_recovers_SYS02(dashboard):
     expect(p.locator("#connection")).not_to_be_visible()
 
 
+@pytest.mark.smoke
 def test_points_reward_request_and_parent_approval_BEL01_05(dashboard):
     p = dashboard
     login(p)
@@ -1850,9 +1890,18 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     expect(p.locator(".child-routine-card")).to_contain_text("Korte routine")
 
     expect(p.get_by_role("button", name="Voltooi Speelgoed opruimen")).to_be_visible()
+    rewards_tab = nav.get_by_role("button", name="Beloningen", exact=True)
+    expect(rewards_tab).to_be_in_viewport()
+    expect(p.get_by_role("heading", name="Mijn beloningen")).to_have_count(0)
+    expect(p.get_by_role("heading", name="Spelletjes")).to_have_count(0)
+    assert p.locator(".child-welcome").bounding_box()["height"] <= 80
+    rewards_tab.click()
+    expect(rewards_tab).to_have_attribute("aria-current", "page")
+    expect(p.get_by_role("heading", name="Mijn taken")).to_have_count(0)
     expect(p.get_by_role("button", name="Nog 5 nodig")).to_be_disabled()
     expect(p.get_by_text("Nog 5 sterren voor Film kiezen")).to_be_visible()
     expect(p.locator(".child-reward-icon")).to_have_text("🍰")
+    nav.get_by_role("button", name="Mijn dag").click()
 
     p.get_by_role("button", name="Voltooi Speelgoed opruimen").click()
     expect(p.locator(".confetti-burst .confetti-piece")).to_have_count(28)
@@ -1867,8 +1916,6 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     completed_task.evaluate("button => button.onclick()")
     expect(completed_task).to_be_disabled()
     assert p.evaluate("window.completionSoundStarts") == completion_sound_starts
-    expect(p.get_by_role("button", name="Vraag aan")).to_be_enabled()
-
     expect(p.locator(".confetti-burst")).to_have_count(0)
     p.get_by_role("button", name="Voltooi Boekje lezen voor Alex").click()
     expect(p.get_by_text("1 van 2 klaar")).to_be_visible()
@@ -1887,6 +1934,8 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     assert p.evaluate("window.supersonicDecodedBytes") > 0
     p.get_by_role("button", name="Viering sluiten").click()
 
+    rewards_tab.click()
+    expect(p.get_by_role("button", name="Vraag aan")).to_be_enabled()
     p.get_by_role("button", name="Vraag aan").click()
     expect(p.get_by_role("button", name="Aangevraagd")).to_be_disabled()
     expect(p.locator(".child-request-status")).to_contain_text(
@@ -1896,5 +1945,38 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     p.get_by_role("button", name="Kindmodus sluiten").click()
     expect(p.locator(".subnav")).to_be_visible()
     expect(alex_profile).to_be_focused()
+    expect(rewards_tab).to_be_hidden()
     section(p, "Beloningen")
     expect(p.locator("[data-member][aria-pressed='true']")).to_contain_text("Alex")
+
+
+def test_agenda_returns_to_current_time_after_one_minute_idle(dashboard):
+    p = dashboard
+    now = datetime.now(timezone.utc)
+    p.clock.install(time=now)
+    p.clock.pause_at(now + timedelta(seconds=1))
+    timeline = p.locator(".calendar-time-scroll")
+    marker = p.locator(".current-time-indicator")
+    expect(marker).to_have_count(1)
+
+    def distance_from_center():
+        return timeline.evaluate("""el => {
+          const marker = el.querySelector('.current-time-indicator');
+          return Math.abs(parseFloat(marker.style.getPropertyValue('--current-time-top')) -
+            el.scrollTop - el.clientHeight / 2);
+        }""")
+
+    assert distance_from_center() <= 181  # Midnight boundaries can limit centering.
+    timeline.dispatch_event("wheel", {"deltaY": 400})
+    timeline.evaluate(
+        "el => el.scrollTop = el.scrollTop > 400 ? el.scrollTop - 400 : el.scrollTop + 400"
+    )
+    p.clock.run_for(1000)
+    browsed = timeline.evaluate("el => el.scrollTop")
+    p.clock.run_for(58000)
+    timeline.dispatch_event("wheel", {"deltaY": 1})
+    p.clock.run_for(59000)
+    assert timeline.evaluate("el => el.scrollTop") == browsed
+    p.clock.run_for(2000)
+    assert distance_from_center() <= 181
+    assert timeline.evaluate("el => el.scrollTop") != browsed

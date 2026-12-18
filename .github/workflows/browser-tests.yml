@@ -1,5 +1,14 @@
 name: Browseracceptatie
-on: [push, pull_request, workflow_call]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -8,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: ${{ fromJSON((inputs.full || github.event_name == 'workflow_dispatch') && '["chromium", "firefox", "webkit"]' || '["chromium"]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -19,7 +28,15 @@ jobs:
       - run: pip install -r requirements-test.txt
       - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
-      - run: python -m pytest tests/e2e --browser ${{ matrix.browser }} --tracing retain-on-failure --screenshot only-on-failure --junitxml=test-results/results.xml
+      - run: |
+          selection=()
+          if [[ "$FULL" != "true" ]]; then selection=(-m smoke); fi
+          python -m pytest tests/e2e -q --tb=line -x "${selection[@]}" \
+            --browser "$BROWSER" --tracing retain-on-failure --screenshot only-on-failure \
+            --junitxml=test-results/results.xml
+        env:
+          FULL: ${{ inputs.full || github.event_name == 'workflow_dispatch' }}
+          BROWSER: ${{ matrix.browser }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:

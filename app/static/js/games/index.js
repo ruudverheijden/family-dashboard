@@ -8,6 +8,7 @@ import { games } from './registry.js';
 
 const purchaseRetries = new Map();
 let dialog,
+  stopConfirmation,
   session,
   cleanup = () => {},
   timer,
@@ -32,18 +33,27 @@ function ensureDialog() {
   dialog = document.createElement('dialog');
   dialog.id = 'game-dialog';
   dialog.setAttribute('aria-labelledby', 'game-title');
-  document.body.append(dialog);
+  stopConfirmation = document.createElement('dialog');
+  stopConfirmation.id = 'game-stop-confirmation';
+  stopConfirmation.setAttribute('aria-labelledby', 'game-stop-title');
+  stopConfirmation.setAttribute('aria-describedby', 'game-stop-message');
+  stopConfirmation.innerHTML = `<h2 id="game-stop-title">Spel stoppen?</h2><p id="game-stop-message">Je spel eindigt en je krijgt je punten niet terug.</p><div class="form-actions"><button type="button" class="secondary" autofocus>Verder spelen</button><button type="button" class="danger">Ja, stoppen</button></div>`;
+  stopConfirmation.querySelector('.secondary').onclick = () => stopConfirmation.close();
+  stopConfirmation.querySelector('.danger').onclick = () => {
+    stopConfirmation.close();
+    send('stop');
+  };
+  document.body.append(dialog, stopConfirmation);
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
     stop();
   });
 }
 
-async function stop() {
+function stop() {
   if (pending) return;
   if (session.status === 'active') {
-    if (!confirm('Spel stoppen? Hiermee eindigt deze sessie.')) return;
-    await send('stop');
+    if (!stopConfirmation.open) stopConfirmation.showModal();
     return;
   }
   close();
@@ -53,6 +63,7 @@ function close() {
   games[session?.game_id]?.stopAudio?.();
   cleanup();
   clearInterval(timer);
+  stopConfirmation.close();
   dialog.close();
   session = null;
   moveRetry = null;
@@ -73,7 +84,10 @@ function draw(next) {
   const focused = dialog.contains(document.activeElement) ? document.activeElement : null;
   const focusKey = focused?.dataset.gameControl;
   const focusId = focused?.id;
-  if (session.status !== 'active') games[session.game_id].stopAudio?.();
+  if (session.status !== 'active') {
+    stopConfirmation.close();
+    games[session.game_id].stopAudio?.();
+  }
   cleanup();
   dialog.dataset.game = session.game_id;
   const titleIcon = games[session.game_id].titleIcon;

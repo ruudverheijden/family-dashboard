@@ -16,7 +16,7 @@ Een rustige, Nederlandstalige plek voor agenda, taken, routines, boodschappen en
 - CalDAV-accountbeheer, agenda-ontdekking, selectie en gezinskoppeling. Alleen-lezen privéafspraken met herhalingen, uitzonderingen en tijdzones.
 - Taken met beschrijving, datum, icoon, punten per uitvoering, dag/weekherhaling en individuele of gezamenlijke uitvoering.
 - Routines met geordende stappen, personen, weekdagen en een optioneel tijdvenster. Punten worden één keer toegekend als alle stappen af zijn; elke ingeplande kalenderdag heeft per persoon een eigen uitvoering die onafgevinkt begint. Op niet-ingeplande weekdagen is er geen uitvoering. Voortgang en afvinktijdstippen blijven server-side bewaard; blader met de datumknoppen terug om de voortgang van eerdere dagen te zien. Gemiste stappen blijven op hun eigen dag open.
-- Kindmodus voor een gedeeld scherm: persoonlijke taken, routinevoortgang en beloningen van vandaag met grote bediening. De volledige datum staat bij de begroeting. Bij een nieuwe dag (ook na sluimerstand) verschijnen automatisch de taken en routines van vandaag in de ingestelde tijdzone; eerdere voortgang blijft op de oorspronkelijke datum bewaard. De ouderweergave schuift mee als die op vandaag stond; een bewust gekozen andere datum blijft geselecteerd. De kindmodus verbergt ouderbeheer, maar is geen beveiligingsgrens.
+- Kindmodus voor een gedeeld scherm: persoonlijke taken, routinevoortgang en beloningen van vandaag met grote bediening. Mijn dag toont taken en routines met een compacte begroeting en de volledige datum. Beloningen en het gezamenlijke spaardoel staan in het tabblad Beloningen; spelletjes in het tabblad Spelletjes. Bij een nieuwe dag (ook na sluimerstand) verschijnen automatisch de taken en routines van vandaag in de ingestelde tijdzone; eerdere voortgang blijft op de oorspronkelijke datum bewaard. De ouderweergave schuift mee als die op vandaag stond; een bewust gekozen andere datum blijft geselecteerd. De kindmodus verbergt ouderbeheer, maar is geen beveiligingsgrens.
 - Gedeelde boodschappen met hoeveelheid, notitie, bewerken, afvinken, herstellen en opruimen.
 - Automatische verversing elke 1,5 seconde; versienummers voorkomen stil overschrijven. Dubbele verzoeken worden herkend.
 - Beveiligd beheer, server-side integratiegeheimen, historie, SQLite-back-up en healthcheck.
@@ -285,7 +285,7 @@ Afspraken worden niet lokaal aangemaakt of gewijzigd; CalDAV blijft de bron. Raa
 
 ### Samen sparen
 
-Open **Beheer → Punten en beloningen → Spaardoel beheren** en kies een titel, pictogram en het aantal sterren dat jullie nodig hebben. Er kan één doel tegelijk openstaan. Kinderen zien de gezamenlijke voortgang onder **Mijn beloningen** en kiezen zelf hoeveel beschikbare sterren ze bijdragen. Gereserveerde sterren blijven beschikbaar voor de bijbehorende beloningsaanvraag.
+Open **Beheer → Punten en beloningen → Spaardoel beheren** en kies een titel, pictogram en het aantal sterren dat jullie nodig hebben. Er kan één doel tegelijk openstaan. Kinderen zien de gezamenlijke voortgang op het tabblad **Beloningen** en kiezen zelf hoeveel beschikbare sterren ze bijdragen. Gereserveerde sterren blijven beschikbaar voor de bijbehorende beloningsaanvraag.
 
 Bij een vergissing kan de beheerder een bijdrage terugboeken. Annuleren geeft alle nog ingelegde sterren terug. Als het doel is bereikt kan een ouder het afronden. Daarmee zijn de bijgedragen sterren besteed en komt er ruimte voor een nieuw doel. Eerdere doelen staan onder **Spaardoel beheren**. Bijdragen volgen, net als het besteden van sterren aan spelletjes, het gekozen kinderprofiel op het gedeelde scherm.
 
@@ -379,7 +379,7 @@ Herstart Home Assistant daarna. Gebruik dit alleen op een vertrouwd netwerk: uit
 
 Open **Beheer → Koppelingen → Immich** en vul het basisadres **zonder `/api`** en een beperkte lees-API-sleutel met **`album.read`, `asset.read` en `asset.view`** in. Voer bij wijziging van het Immich-serveradres de API-sleutel opnieuw in. Kies **Albums ophalen**, selecteer expliciet de gewenste albums en sla op. Zonder selectie worden geen foto’s getoond. Oudere Immich-versies leveren foto's bij de albuminformatie; bij nieuwere versies haalt het dashboard alle pagina's op via `/api/search/metadata`, gefilterd op het geselecteerde album. Voor previews gebruikt het dashboard [asset previews](https://api.immich.app/endpoints/assets/viewAsset).
 
-De backend vraagt previewafbeeldingen op (geen originele bestanden), bewaart maximaal de ingestelde cacheomvang en verwijdert cachebestanden zodra foto’s uit de toegestane selectie verdwijnen. De albums worden elke drie minuten vernieuwd. Als albumrechten niet gecontroleerd kunnen worden, stopt de fotolijst en wordt de cache geleegd. Afbeeldingen worden niet blijvend in de browsercache opgeslagen. De bronalbums en foto’s worden nooit gewijzigd. De diavoorstellingsbediening ligt over de foto. Met **Vergroten** gebruikt Immich de ruimte onder de header.
+De backend vraagt previewafbeeldingen op (geen originele bestanden), bewaart maximaal de ingestelde cacheomvang en verwijdert cachebestanden zodra foto’s uit de toegestane selectie verdwijnen. De albums worden elke drie minuten vernieuwd. Als albumrechten niet gecontroleerd kunnen worden, stopt de fotolijst en wordt de cache geleegd. Afbeeldingen worden niet blijvend in de browsercache opgeslagen. De bronalbums en foto’s worden nooit gewijzigd. De diavoorstellingsbediening ligt over de foto. Met **Vergroten** toont Immich een fotowand tussen beide menubalken. Standaard wisselen drie of vier foto’s elkaar om de tien seconden af met een indeling op basis van de beeldverhoudingen. In **Beheer → Dit scherm → Fotowand in vergrootstand** stel je het aantal foto’s, de wisseltijd, de dynamische indeling en animaties in. In de normale bovenpaneelweergave wordt één foto getoond.
 
 Onder **Beheer → Dit scherm** kun je een inactiviteitstimer aanzetten. Standaard is deze uit. Open formulieren, niet-opgeslagen boodschappen en het routinescherm verhinderen automatisch wisselen. Aanrakingen in de geïntegreerde HA-weergave tellen mee als activiteit.
 
@@ -532,15 +532,17 @@ Het standaardwachtwoord is `admin`.
 Gebruik indien nodig `DATA_DIR`, `CACHE_DIR`, `ADMIN_PASSWORD` of `LOCAL_PORT`
 om deze opstelling aan te passen. Stel de koppelingen in via **Beheer**.
 De server moet Open-Meteo via HTTPS kunnen bereiken om live weer te tonen.
-Voor dagelijkse UI-controle draait `./tools/test-local --browser-only` de
-Playwright-regressies met Chromium en fictieve gegevens. Voeg `--chrome` toe voor
-de lokaal geïnstalleerde Google Chrome.
+Voor dagelijkse controle draait `./tools/test-local` de Python- en JavaScript-tests,
+opmaakchecks en 20 Chromium-gevallen met fictieve gegevens. Gebruik
+`--browser-only` voor alleen die browsercontrole, `--chrome` voor lokaal
+geïnstalleerde Chrome of `--full-browser` voor alle regressies in de gekozen browser.
 
 De lokale live acceptatie gebruikt echte integraties en aparte opslag. Voer
-`./tools/test-local` uit om ook de privétestdiensten en accounts te maken.
+`./tools/test-local --live-only` uit om de privétestdiensten en accounts te maken
+en de live proeven te draaien.
 Je kunt die afzonderlijk voorbereiden met `.venv/bin/python tools/prepare_live.py --start`.
 Wachtwoorden en tokens blijven in `.local-test/`, uitgesloten van Git en
-Docker-builds. `./tools/test-local --live-only` draait alleen de live proeven.
+Docker-builds.
 Met `--container` wordt ook het dashboard uit de huidige broncode gebouwd en
 via de productie-Compose-opstelling getest. Zie [de testinstructies](docs/TESTING.md#uitgevoerde-implementatie-van-de-lokale-testomgeving).
 
@@ -645,10 +647,11 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   of via **Verder**. Bij de apparaatvoorkeur voor minder beweging blijft het
   rustige eindscherm staan.
 - **Doolhofavontuur:** breng de muis naar de kaas in één willekeurig doolhof,
-  met de grote schermpijlen of de pijltjestoetsen.
+  met de grote schermpijlen in kruisvorm of de pijltjestoetsen.
 
 Elke sessie eindigt bij het speldoel, bij bevestigd stoppen of na maximaal
-3 minuten. De laatste 30 seconden verschijnt een aftelling. Stoppen geeft geen
+3 minuten. Bij **Stoppen** kies je in een popup voor **Verder spelen** of
+**Ja, stoppen**. De laatste 30 seconden verschijnt een aftelling. Stoppen geeft geen
 punten terug. Per gezinslid is één lopende sessie toegestaan; een ander gezinslid
 kan op een ander scherm zijn eigen spel spelen. Herladen of een ander scherm
 opent via **Verder spelen** dezelfde voortgang en eindtijd. De tijd loopt door

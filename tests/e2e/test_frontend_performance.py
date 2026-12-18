@@ -46,6 +46,7 @@ def test_week_reuses_formatters_and_preserves_timezone_boundaries(dashboard):
 
 
 @pytest.mark.parametrize("tab,selector", [("home", "#ha-dashboard"), ("photos", "#photo")])
+@pytest.mark.smoke
 def test_refresh_preserves_integration_element(dashboard, tab, selector):
     page = dashboard
     page.route("**/fake-ha", lambda route: route.fulfill(body="<p>Fictief HA</p>"))

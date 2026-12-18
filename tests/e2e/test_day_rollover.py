@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 
 @pytest.mark.parametrize("resume", [False, True], ids=["midnight", "resume"])
+@pytest.mark.smoke
 def test_child_day_rollover_resets_daily_runs_and_shows_date(dashboard, resume):
     p = dashboard
     p.set_viewport_size({"width": 390, "height": 664})

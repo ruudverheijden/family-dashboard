@@ -3,8 +3,8 @@ export function mount(root, board, move) {
   root.innerHTML = `<p>Help de muis naar de kaas. Gebruik de pijlen.</p><div class="maze-board" role="img" aria-label="Doolhof, muis op rij ${y}, kolom ${x}">${board.grid.flatMap((row, cy) => row.map((wall, cx) => `<span class="maze-cell ${wall ? 'wall' : ''}">${x === cx && y === cy ? '🐭' : cx === 7 && cy === 7 ? '🧀' : ''}</span>`)).join('')}</div><div class="maze-controls">${[
     ['up', '↑', 'Omhoog'],
     ['left', '←', 'Links'],
-    ['down', '↓', 'Omlaag'],
-    ['right', '→', 'Rechts']
+    ['right', '→', 'Rechts'],
+    ['down', '↓', 'Omlaag']
   ]
     .map(
       ([value, arrow, name]) =>
@@ -16,7 +16,7 @@ export function mount(root, board, move) {
     .forEach((b) => (b.onclick = () => move(b.dataset.direction)));
   const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const keydown = (e) => {
-    if (keys[e.key]) {
+    if (keys[e.key] && root.closest('dialog').contains(document.activeElement)) {
       e.preventDefault();
       move(keys[e.key]);
     }

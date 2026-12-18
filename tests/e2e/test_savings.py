@@ -40,6 +40,9 @@ def test_family_savings_on_two_profiles(dashboard):
 
     def contribute(name, amount):
         page.get_by_role("button", name=f"Kindmodus voor {name}", exact=True).click()
+        page.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
+            "button", name="Beloningen", exact=True
+        ).click()
         card = page.get_by_role("region", name="Samen sparen")
         expect(card.get_by_role("heading", name="Naar de bioscoop")).to_be_visible()
         page.get_by_role("button", name="Bijdragen", exact=True).click()

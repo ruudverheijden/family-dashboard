@@ -1,9 +1,11 @@
 """Deep links, history, draft protection and preview from a real browser."""
 
+import pytest
 from conftest import PASSWORD, admin_page, login, section
 from playwright.sync_api import expect
 
 
+@pytest.mark.smoke
 def test_admin_deep_link_authenticates_and_stays_open_on_reload(dashboard, server):
     page = dashboard
     url = f"{server}/beheer/koppelingen/home-assistant"

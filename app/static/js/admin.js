@@ -328,6 +328,21 @@ function deviceMarkup() {
       ${field('Na inactiviteit naar Immich (minuten, 0 = uit)', 'idle', state.screen.idle || 0, 'number', 'min="0" max="180" required')}
       <label class="check-label"><input type="checkbox" name="shuffle" ${state.screen.shuffle ? 'checked' : ''}>Willekeurige fotovolgorde</label>
       <label class="check-label"><input type="checkbox" name="crop" ${state.screen.crop ? 'checked' : ''}>Foto’s beeldvullend uitsnijden</label>
+      <h3>Fotowand in vergrootstand</h3>
+      <label>Aantal foto’s<select name="wallCount">${[
+        ['0', 'Automatisch (3–4)'],
+        ['2', '2'],
+        ['3', '3'],
+        ['4', '4']
+      ]
+        .map(
+          ([value, label]) =>
+            `<option value="${value}" ${String(state.screen.wallCount || 0) === value ? 'selected' : ''}>${label}</option>`
+        )
+        .join('')}</select></label>
+      ${field('Wisseltijd fotowand (seconden)', 'wallSeconds', state.screen.wallSeconds ?? 10, 'number', 'min="5" max="300" required')}
+      <label class="check-label"><input type="checkbox" name="wallDynamic" ${state.screen.wallDynamic !== false ? 'checked' : ''}>Indeling aanpassen aan de foto’s</label>
+      <label class="check-label"><input type="checkbox" name="wallAnimations" ${state.screen.wallAnimations !== false ? 'checked' : ''}>Vloeiende animaties</label>
       <p>Bij inactiviteit kan het bovenpaneel naar Immich wisselen. De timer volgt de bediening in het bovenpaneel.</p>
       <div class="form-actions"><button class="primary" type="submit">Opslaan</button></div>
     </form>`;
@@ -350,6 +365,10 @@ function bindDevice() {
       idle: Number(form.get('idle')),
       shuffle: form.has('shuffle'),
       crop: form.has('crop'),
+      wallCount: Number(form.get('wallCount')),
+      wallSeconds: Number(form.get('wallSeconds')),
+      wallDynamic: form.has('wallDynamic'),
+      wallAnimations: form.has('wallAnimations'),
       christmas: form.get('christmas'),
       dark: form.has('dark')
     };

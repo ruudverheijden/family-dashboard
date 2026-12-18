@@ -16,8 +16,6 @@ export const state = {
   photoTimer: undefined,
   lastActivity: Date.now(),
   quickDraft: '',
-  agendaScrollKey: '',
-  agendaScrollTop: null,
   agendaTasksAwaitingHide: new Set(),
   childMode: false,
   childModeReturn: null,
