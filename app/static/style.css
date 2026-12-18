@@ -5952,3 +5952,74 @@ body {
 .wall-panel:has(.photo-wall) :is(.photo-controls, .photo-caption) {
   z-index: 2;
 }
+
+.reminder-row {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #8886;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+
+.reminder-fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+#reminder-options[hidden] {
+  display: none
+}
+
+.reminder-fields>label {
+  flex: 1;
+  min-width: 120px
+}
+
+#reminder-clock {
+  width: min(92vw, 840px);
+  max-width: 92vw;
+  text-align: center;
+  padding: clamp(16px, 4vw, 48px);
+  border-radius: 28px
+}
+
+#reminder-clock::backdrop {
+  background: rgba(10, 22, 32, .78)
+}
+
+#reminder-clock section {
+  color: #116655;
+  background: #e6f7ee;
+  border-radius: 20px;
+  padding: 1.2em;
+  margin-bottom: 16px;
+  font-size: clamp(16px, 2.4vw, 26px)
+}
+
+#reminder-clock .urgent {
+  background: #fff0dc;
+  color: #973712
+}
+
+#reminder-clock h2 {
+  font-size: 1.5em;
+  overflow-wrap: anywhere;
+  margin: 0 0 .4em;
+  color: inherit
+}
+
+#reminder-clock strong {
+  display: block;
+  font-size: min(18vw, 140px, 25vh);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2
+}
+
+#reminder-clock progress {
+  width: 90%;
+  accent-color: currentColor
+}

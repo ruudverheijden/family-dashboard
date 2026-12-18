@@ -2066,3 +2066,31 @@ opslag en fictieve gegevens.
   (IM-15) en behoud van de scrollpositie na vergroten en sluiten (UI-16).
 - De volledige browsermatrix, live integraties en bediening op het fysieke
   Fully Kiosk-scherm zijn in deze ronde niet gecontroleerd.
+
+## 18 december 2026 — HER-01
+
+Geautomatiseerd met tijdelijke gegevens. Backend 165 geslaagd, 4 overgeslagen.
+Chromium 7 geslaagd in test_reminders.py en test_weather.py. De herinneringstest
+controleert eenmalig instellen, aftellen op 390 × 664, Web Audio-toonstarts,
+stoppen en herladen. API- en plannertests controleren onder meer validatie,
+behoud bij andere wijzigingen, middernacht en de overgang naar zomertijd.
+Ruff, CSS- en JS-opmaak, JS-syntaxis en modulecontrole geslaagd.
+Geen handmatige luistertest, fysieke wandtablet of andere browsers getest.
+
+Na toevoeging van de instelbare laatste waarschuwing opnieuw 165 backendtests geslaagd,
+4 overgeslagen en 7 Chromium-tests geslaagd. Met drie minuten voorlooptijd en twee
+minuten waarschuwing controleert de browsertest de kleur en tonen bij 02:00 en het
+uitblijven van extra tonen bij 01:00 en 00:10. Geen fysieke luistertest uitgevoerd.
+
+Na verplaatsing van HER-01 naar taken en routines zijn 166 backendtests geslaagd
+en 4 overgeslagen. Beide soorten zijn getest op opslaan, validatie, voltooiing
+en verwijderen van de herinnering. In Chromium zijn 8 tests geslaagd uit
+test_reminders.py en test_weather.py, inclusief beide invoerformulieren en de
+aftelklok met gesimuleerde tijd. Geen fysieke luistertest uitgevoerd.
+
+## Lokale controle voor versie 0.6.0 — 18 december 2026
+
+- 166 backendtests geslaagd, inclusief de versiecontrole van `/api/health`.
+  Vier Docker-tests overgeslagen. 21 frontendtests geslaagd.
+- Acht gerichte Chromium-tests voor herinneringen en weer geslaagd.
+- Ruff, Python-, CSS- en JS-opmaak, JS-syntax, modulegrenzen en `git diff --check` geslaagd.

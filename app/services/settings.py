@@ -45,6 +45,8 @@ def save_settings(body: dict, database, photos):
                     "slide_seconds",
                 )
             }
+            if "reminders" in old:  # Preserve legacy standalone settings without scheduling them.
+                cfg["reminders"] = old["reminders"]
             enabled = body.get("weather_enabled", old["weather_enabled"])
             place = body.get("weather_location", old["weather_location"])
             if type(enabled) is not bool or (enabled and place is None):

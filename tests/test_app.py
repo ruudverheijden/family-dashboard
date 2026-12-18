@@ -1661,3 +1661,58 @@ def test_empty_caldav_does_not_delay_first_configured_sync(tmp_path, monkeypatch
     monkeypatch.setattr(synchronizer, "fetch_and_publish", lambda: calls.append(True))
     synchronizer.sync()
     assert calls == [True]
+
+
+@pytest.mark.parametrize("kind", ["tasks", "routines"])
+def test_reminder_plan(client, kind):
+    today = client.get("/api/state").json()["day"]
+    member, response = create(client, "members", {"name": "Alex", "color": "#aa7755"})
+    assert response.status_code == 200
+    reminder = dict(time="08:15", lead=10, warning=3, sound=True)
+    item = dict(
+        title="School",
+        date=today,
+        members=[member],
+        weekdays=[date.fromisoformat(today).weekday()],
+        mode="individual",
+        repeat="once",
+        steps=[{"text": "Tas"}],
+    )
+    for change in ({"lead": 0}, {"warning": 10}, {"warning": -1}, {"time": "24:00"}):
+        assert create(client, kind, item | {"reminder": reminder | change})[1].status_code == 422
+    key, response = create(client, kind, item | {"reminder": reminder})
+    assert response.status_code == 200
+    state = client.get("/api/state").json()
+    assert len(state["reminders"]) == 1
+    assert state["reminders"][0]["title"] == "School"
+    assert state[kind][0]["reminder"] == reminder
+    run = next(r for r in state["runs"] if r["template_id"] == key)
+    assert (
+        create(client, "runs", {"done": [0]}, id=run["id"], version=run["version"])[1].status_code
+        == 200
+    )
+    assert not client.get("/api/state").json()["reminders"]
+    assert create(client, kind, item, id=key, version=1)[1].status_code == 200
+    assert "reminder" not in client.get("/api/state").json()[kind][0]
+
+
+def test_reminder_midnight_and_dst(client):
+    from app.services.dashboard import reminder_schedule
+
+    zone = ZoneInfo("Europe/Amsterdam")
+    now = datetime(2026, 3, 28, 23, 59, tzinfo=zone)
+    item = dict(
+        id="school",
+        title="School",
+        date="2026-03-29",
+        weekdays=[6],
+        members=["alex"],
+        reminder={"time": "00:04"},
+    )
+    with client.app.state.runtime.database.connect() as conn:
+        assert (
+            reminder_schedule(conn, {"routines": [item]}, now)[0]["target"]
+            == int(now.timestamp() + 300) * 1000
+        )
+        item["reminder"]["time"] = "02:30"
+        assert not reminder_schedule(conn, {"routines": [item]}, now)

@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from ..db import entities, settings
 from ..errors import DomainError
 from .games import active_sessions, catalog
-from .planner import catch_up, materialize, read_runs
+from .planner import catch_up, materialize, read_runs, scheduled_members
 from .points import point_balances
 from .savings import snapshot as savings_snapshot
 
@@ -61,11 +61,12 @@ def state(database, photos, day: str | None = None, period: str = "day"):
             if image.startswith("data:image/jpeg;base64,"):
                 member["avatar_url"] = f"/member-avatar/{member['id']}/{member['version']}"
                 member["avatar"] = ""
+        plans = {kind: entities(db, kind) for kind in ("tasks", "routines")}
         result = {
+            "reminders": reminder_schedule(db, plans, datetime.now(ZoneInfo(cfg["timezone"]))),
             "day": day,
             "members": members,
-            "tasks": entities(db, "tasks"),
-            "routines": entities(db, "routines"),
+            **plans,
             "groceries": entities(db, "groceries"),
             "runs": read_runs(db, start_day.isoformat(), end_day.isoformat()),
             "events": [
@@ -121,3 +122,43 @@ def history(database):
                 "SELECT id,at,kind,entity_id,body FROM history ORDER BY id DESC LIMIT 100"
             )
         ]
+
+
+def reminder_schedule(db, plans, now):
+    """Use current plans and completed snapshots independently of the visible agenda."""
+    items = [
+        (kind, item)
+        for kind, templates in plans.items()
+        for item in templates
+        if item.get("reminder") and not item.get("archived")
+    ]
+    if not items:
+        return []
+    days = [(now.date() + timedelta(days=n)).isoformat() for n in (-1, 0, 1)]
+    completed = {
+        (run["kind"], run["template_id"], run["day"], run["member"])
+        for run in read_runs(db, days[0], days[-1])
+        if len(run["done"]) == (len(run["body"]["steps"]) if run["kind"] == "routines" else 1)
+    }
+    schedule = []
+    for kind, item in items:
+        reminder = item["reminder"]
+        for day in days:
+            if not any(
+                (kind, item["id"], day, member) not in completed
+                for member in scheduled_members(kind, item, day)
+            ):
+                continue
+            target = datetime.fromisoformat(f"{day}T{reminder['time']}").replace(tzinfo=now.tzinfo)
+            # Skip nonexistent spring times and use the first occurrence in autumn.
+            if datetime.fromtimestamp(target.timestamp(), now.tzinfo) != target:
+                continue
+            schedule.append(
+                {
+                    **reminder,
+                    "id": kind + "/" + item["id"],
+                    "title": item["title"],
+                    "target": int(target.timestamp()) * 1000,
+                }
+            )
+    return sorted(schedule, key=lambda item: item["target"])

@@ -25,14 +25,16 @@ export function prepareCompletionSound() {
 }
 
 export function playCompletionSound() {
+  playNotes([659.25, 830.61, 987.77]);
+}
+export function playNotes(notes, spacing = 0.09) {
   if (!completionAudio || completionAudio.state !== 'running') return;
   try {
-    const notes = [659.25, 830.61, 987.77];
     const start = completionAudio.currentTime;
     for (const [index, frequency] of notes.entries()) {
       const oscillator = completionAudio.createOscillator();
       const gain = completionAudio.createGain();
-      const noteStart = start + index * 0.09;
+      const noteStart = start + index * spacing;
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(frequency, noteStart);
       gain.gain.setValueAtTime(0.0001, noteStart);

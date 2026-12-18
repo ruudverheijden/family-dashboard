@@ -113,6 +113,10 @@ cameracompatibiliteit en extra CPU-belasting bij hogere detectieframerates.
 
 Geen afzonderlijke ICS-import of leveranciersspecifieke agenda- en schoolkoppelingen.
 
+## Slimme herinneringen
+
+**HER-01 (P1)** Elk taak- en routineformulier biedt één optionele slimme herinnering met een eigen tijdstip in de dashboardtijdzone, 1–180 minuten voorlooptijd en optioneel geluid. De klok volgt de titel en actuele planning en verschijnt alleen voor niet-gearchiveerde items zolang minstens één geplande uitvoering openstaat. Het geopende dashboard toont een aftelklok met voortgang, een kleurwisseling bij de laatste waarschuwing en optionele signalen bij start, laatste waarschuwing en afloop. De waarschuwing wordt ingesteld in hele minuten vóór het eindtijdstip, korter dan de voorlooptijd. Nul schakelt de waarschuwing uit. Standaard geldt één minuut, of nul bij één minuut voorlooptijd. Stoppen geldt per tabblad voor de zichtbare uitvoeringen. Bij de zomertijdwisseling vervalt een niet-bestaand tijdstip en geldt bij een dubbel tijdstip de eerste uitvoering.
+
 ## 6. Taken en routines
 
 | ID | Prioriteit | Requirement | Status |

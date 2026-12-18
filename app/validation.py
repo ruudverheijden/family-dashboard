@@ -106,6 +106,8 @@ def validate(kind, data, db):
     if type(points) is not int or not 0 <= points <= 10000:
         raise DomainError(422, "Punten moeten tussen 0 en 10000 liggen.")
     result["points"] = points
+    if data.get("reminder") is not None:
+        result["reminder"] = normalize_reminder(data["reminder"])
     if kind == "tasks":
         if data.get("repeat") not in ("once", "daily", "weekly") or data.get("mode") not in (
             "individual",
@@ -142,3 +144,25 @@ def _uuid(value):
         return True
     except (ValueError, TypeError, AttributeError):
         return False
+
+
+def normalize_reminder(item):
+    invalid = DomainError(
+        422, "Controleer het tijdstip, de voorlooptijd en de laatste waarschuwing."
+    )
+    if not isinstance(item, dict):
+        raise invalid
+    lead = item.get("lead")
+    warning = item.get("warning")
+    clock = item.get("time")
+    if (
+        not isinstance(clock, str)
+        or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", clock)
+        or type(lead) is not int
+        or not 1 <= lead <= 180
+        or type(warning) is not int
+        or not 0 <= warning < lead
+        or type(item.get("sound")) is not bool
+    ):
+        raise invalid
+    return dict(time=clock, lead=lead, warning=warning, sound=item["sound"])

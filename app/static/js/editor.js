@@ -1,3 +1,4 @@
+import { reminderFields, bindReminderFields, readReminder } from './reminders.js';
 import {
   icon,
   normalizeIconSearch,
@@ -96,6 +97,7 @@ export function editEntity(kind, item) {
       html += `<div class="form-grid"><label>Uitvoering<select name="mode"><option value="individual"${selected(x.mode, 'individual')}>Iedereen een eigen taak</option><option value="shared"${selected(x.mode, 'shared')}>Samen één taak</option></select></label>${field('Punten bij voltooien', 'points', x.points || 0, 'number', 'min="0" max="10000"')}</div>`;
     else
       html += `<label class="check-label"><input type="checkbox" id="routine-use-time" ${x.start_time === '' ? '' : 'checked'}>Tijdvenster gebruiken</label><div class="form-grid">${field('Punten bij volledige routine', 'points', x.points || 0, 'number', 'min="0" max="10000"')}${field('Vanaf', 'start_time', x.start_time ?? '07:00', 'time')}${field('Tot', 'end_time', x.end_time ?? '09:00', 'time')}</div><p class="notice">Schakel het tijdvenster uit voor een routine zonder vaste tijd. Die staat boven het tijdrooster in de agenda.</p><section class="routine-steps"><div class="routine-steps-head"><strong>Stappen</strong><button type="button" id="add-routine-step" class="secondary">Stap toevoegen</button></div><div id="routine-step-list">${routineSteps.map(routineStep).join('')}</div></section>`;
+    html += reminderFields(x.reminder, x.start_time);
     if (item && (isTask || isRoutine))
       html += isRoutine
         ? '<p class="notice">Toekomstige routines die nog nooit zijn afgevinkt volgen je wijzigingen. De voortgang van vandaag en eerdere dagen blijft bewaard.</p>'
@@ -114,6 +116,7 @@ export function editEntity(kind, item) {
     `<form id="edit-form"${isTask ? ' class="task-editor"' : ''}>${html}<div class="form-actions">${item ? `<button type="button" id="delete-entity" class="danger">${isTask || isRoutine ? 'Archiveren' : 'Verwijderen'}</button>` : ''}<button type="submit" class="primary">Opslaan ${icon('check')}</button></div></form>`,
     { onClose: returnToAdmin }
   );
+  if (isTask || isRoutine) bindReminderFields();
   if (isRoutine) {
     const useTime = $('#routine-use-time');
     const start = $('#edit-form [name="start_time"]');
@@ -337,7 +340,9 @@ export function editEntity(kind, item) {
         f.set('avatar', $('#edit-form [name="avatar"]').value);
         f.set('avatar_changed', $('#edit-form [name="avatar_changed"]').value);
       }
+      const reminder = (isTask || isRoutine) && readReminder(f);
       let body = Object.fromEntries(f);
+      if (reminder) body.reminder = reminder;
       if (isTask || isRoutine) {
         body.members = f.getAll('members');
         body.weekdays = f.getAll('weekdays').map(Number);

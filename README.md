@@ -2,7 +2,7 @@
 
 Een rustige, Nederlandstalige plek voor agenda, taken, routines, boodschappen en herinneringen. Zelf te hosten, zonder abonnement, NAS-afhankelijkheid of externe frontenddiensten.
 
-**Versie 0.5.2 bevat verbeteringen aan back-upherstel, Beheer en het wandscherm.** De lokale gezinsplanner is bruikbaar. De eigenaar heeft de agenda-integratie, Home Assistant en Immich handmatig gevalideerd; specifieke randgevallen en technische P0-acceptatie staan nog open. Zie [verificatie en beperkingen](docs/VERIFICATION.md) en het [requirements- en TODO-overzicht](docs/REQUIREMENTS.md).
+**Versie 0.6.0 voegt slimme herinneringen voor taken en routines toe en verbetert de fotowand, agenda, kindmodus en spelbediening.** De lokale gezinsplanner is bruikbaar. De eigenaar heeft de agenda-integratie, Home Assistant en Immich handmatig gevalideerd; specifieke randgevallen en technische P0-acceptatie staan nog open. Zie [verificatie en beperkingen](docs/VERIFICATION.md) en het [requirements- en TODO-overzicht](docs/REQUIREMENTS.md).
 
 ![Samen gezinsdashboard](docs/screenshot.png)
 
@@ -26,6 +26,26 @@ Een rustige, Nederlandstalige plek voor agenda, taken, routines, boodschappen en
 
 Beloningsaanvragen zijn zichtbaar voor het gezin; de persoonskeuze bepaalt voor wie de aanvraag wordt gedaan. De kindmodus vereenvoudigt de bediening maar biedt geen toegangsbeveiliging. Alleen een beheerder kan de beloningscatalogus beheren en aanvragen goedkeuren. Recepten en maaltijdplanning zijn niet opgenomen.
 
+## Slimme herinneringen
+
+Open **Taken** of **Routines** en maak een taak of routine aan of bewerk een bestaande.
+Vink **Slimme herinnering** aan. Kies bijvoorbeeld voor ‘Naar school vertrekken’
+08:15, 10 minuten vooraf en een laatste waarschuwing van 3 minuten.
+Kies de schooldagen bij de taak of routine en druk op **Opslaan**. Om 08:05 verschijnt
+één aftelklok op elk geopend dashboard zolang er nog iemand moet afronden.
+De herinnering volgt de actuele planning en heeft een eigen tijdstip, ook bij routines
+zonder tijdvenster. Vink de optie uit en sla op om de herinnering te verwijderen.
+Losse herinneringen uit de eerdere ontwikkelversie zijn inactief. Stel ze opnieuw in bij de gewenste taak of routine.
+
+Laat het dashboard open en het apparaat wakker. Tik na het laden op het scherm
+om browsergeluid mogelijk te maken. Controleer het volume met **Geluid testen**.
+Bij de start om 08:05, de laatste waarschuwing om 08:12 en op nul om 08:15 klinken tonen.
+De klok wordt oranje bij de waarschuwing. Kies hiervoor minder minuten dan de voorlooptijd
+of vul 0 in om de waarschuwing over te slaan. De klok blijft
+na afloop nog 30 seconden zichtbaar. **Stop voor nu** stopt alle zichtbare
+aftelklokken in dit tabblad voor deze keer. Een gesloten of slapende browser
+ontvangt geen pushmeldingen.
+
 ## Installeren via Docker Hub
 
 De kant-en-klare image staat op [Docker Hub: ruudv/family-dashboard](https://hub.docker.com/r/ruudv/family-dashboard).
@@ -33,7 +53,7 @@ Je hoeft de broncode niet te downloaden of zelf te bouwen.
 
 Compose gebruikt standaard `ruudv/family-dashboard:latest`. De image ondersteunt
 **Linux amd64 (Intel/AMD 64-bit)**, waaronder de Synology DS918+, en **Linux arm64**.
-Zet `DASHBOARD_IMAGE=ruudv/family-dashboard:0.5.2` om een versie vast te zetten.
+Zet `DASHBOARD_IMAGE=ruudv/family-dashboard:0.6.0` om een versie vast te zetten.
 
 ### Docker Compose
 
