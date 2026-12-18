@@ -2116,3 +2116,17 @@ aftelklok met gesimuleerde tijd. Geen fysieke luistertest uitgevoerd.
   alle twaalf gerichte back-up- en herinneringsgevallen in de drie browsers.
   De Node-regressie voor de back-updownload, Ruff, JavaScript-opmaak en
   modulecontrole slaagden eveneens. Een fysieke luistertest blijft open.
+
+## Docker Hub-release 0.6.0 — 18 december 2026
+
+[Release Docker Hub](https://github.com/ruudverheijden/family-dashboard/actions/runs/50389711510)
+publiceerde `v0.6.0` vanaf commit `ffffc16ceaa0bb3e7475fb534b217d7821583d33`.
+
+- Versiecontrole, backend-, frontend- en containerchecks zijn geslaagd.
+- Chromium en Firefox hadden elk 160 geslaagde en één overgeslagen browsertest.
+  WebKit had 159 geslaagde en twee overgeslagen tests.
+- De registrystap en een afzonderlijke Docker Hub-controle bevestigden dat
+  `ruudv/family-dashboard:0.6.0` en `ruudv/family-dashboard:latest` dezelfde digest
+  hebben en Linux amd64 en arm64 aanbieden.
+  `sha256:282a3cabce326b47f91045ffb5e4f96ad6082afbda9525909f2bf8cfe82377fd`
+- Fysieke bediening en luisteracceptatie op het wanddashboard staan open.
