@@ -112,6 +112,7 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     save(page)
     page.get_by_role("button", name="Kindmodus voor Alex").click()
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(page.locator("[data-child-routine-nav]").first).to_be_visible()
     for selector in (
         ".topbar::before",
         ".dashboard-nav",

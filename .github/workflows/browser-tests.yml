@@ -30,8 +30,8 @@ jobs:
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - run: |
           selection=()
-          if [[ "$FULL" != "true" ]]; then selection=(-m smoke); fi
-          python -m pytest tests/e2e -q --tb=line -x "${selection[@]}" \
+          if [[ "$FULL" != "true" ]]; then selection=(-x -m smoke); fi
+          python -m pytest tests/e2e -q --tb=line "${selection[@]}" \
             --browser "$BROWSER" --tracing retain-on-failure --screenshot only-on-failure \
             --junitxml=test-results/results.xml
         env:
