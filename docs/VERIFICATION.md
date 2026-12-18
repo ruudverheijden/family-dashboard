@@ -2108,3 +2108,11 @@ aftelklok met gesimuleerde tijd. Geen fysieke luistertest uitgevoerd.
   herinneringen en mediapanelen slaagden 52 gevallen en zijn twee overgeslagen.
   De twee doolhofgevallen die faalden zijn na correctie van focusherstel bij de
   stopbevestiging en subpixelafronding opnieuw geslaagd, ook in Chromium.
+- De volledige GitHub-matrix op commit `4fc4790` slaagde in Chromium.
+  Firefox telde 158 geslaagde, één overgeslagen en twee mislukte tests voor
+  herinneringsaudio op de Linux-runner. WebKit telde 159 geslaagde en twee
+  overgeslagen tests, met één teardownfout tijdens een back-updownload.
+- Na de downloadcorrectie en de fictieve Firefox-audiocontext slaagden
+  alle twaalf gerichte back-up- en herinneringsgevallen in de drie browsers.
+  De Node-regressie voor de back-updownload, Ruff, JavaScript-opmaak en
+  modulecontrole slaagden eveneens. Een fysieke luistertest blijft open.

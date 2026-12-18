@@ -8,7 +8,19 @@ test('test exports opt in to profile photos and restore requires confirmation', 
   mock
 }) => {
   const elements = new Map();
+  let download;
   globalThis.document = {
+    body: { append() {} },
+    createElement(tag) {
+      assert.equal(tag, 'a');
+      return {
+        click() {
+          assert.equal(this.download, '');
+          download = this.href;
+        },
+        remove() {}
+      };
+    },
     querySelector(selector) {
       if (!elements.has(selector)) {
         elements.set(selector, {
@@ -41,7 +53,7 @@ test('test exports opt in to profile photos and restore requires confirmation', 
   bindBackups();
   get('kind').value = 'test';
   get('export').onclick();
-  const exportParams = () => new URL(window.location.href, 'http://localhost').searchParams;
+  const exportParams = () => new URL(download, 'http://localhost').searchParams;
   assert.equal(exportParams().get('profile_photos'), 'false');
   get('profile-photos').checked = true;
   get('export').onclick();

@@ -116,7 +116,7 @@ export function bindBackups() {
       result.files
         .map(
           (name) =>
-            `<div class="admin-backup-file"><a href="/api/admin/backups/download?name=${encodeURIComponent(name)}">${esc(name)}</a><button type="button" class="secondary small" data-restore-backup="${esc(name)}">Herstel voorbereiden</button></div>`
+            `<div class="admin-backup-file"><a download href="/api/admin/backups/download?name=${encodeURIComponent(name)}">${esc(name)}</a><button type="button" class="secondary small" data-restore-backup="${esc(name)}">Herstel voorbereiden</button></div>`
         )
         .join('') || '<p class="muted">Er zijn nog geen kopieën beschikbaar.</p>';
   }
@@ -145,7 +145,12 @@ export function bindBackups() {
       agenda: testCopy && agenda.checked,
       profile_photos: testCopy && profilePhotos.checked
     });
-    window.location.href = `/api/admin/backups/export?${query}`;
+    const link = document.createElement('a');
+    link.href = `/api/admin/backups/export?${query}`;
+    link.download = '';
+    document.body.append(link);
+    link.click();
+    link.remove();
   };
   fileInput.onchange = () => {
     const file = fileInput.files[0];

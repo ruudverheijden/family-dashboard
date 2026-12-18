@@ -7,11 +7,36 @@ from playwright.sync_api import expect
 
 
 @pytest.mark.parametrize("kind", ["taak", "routine"])
-def test_reminder_countdown(dashboard, kind):
+def test_reminder_countdown(dashboard, kind, browser_name):
     page = dashboard
     target = datetime.now(ZoneInfo("Europe/Amsterdam")).replace(
         second=0, microsecond=0
     ) + timedelta(minutes=5)
+    if browser_name == "firefox":
+        # The Linux Firefox runner may have no output audio device.
+        # Count scheduled tone starts without relying on the audio hardware.
+        page.evaluate("""() => {
+          window.notes = 0;
+          window.AudioContext = class {
+            state = 'running';
+            currentTime = 0;
+            destination = {};
+            createOscillator() {
+              return {
+                frequency: {setValueAtTime() {}},
+                connect() {return this;},
+                start() {window.notes++;},
+                stop() {}
+              };
+            }
+            createGain() {
+              return {
+                gain: {setValueAtTime() {}, exponentialRampToValueAtTime() {}},
+                connect() {return this;}
+              };
+            }
+          };
+        }""")
     login(page)
     add_member(page)
     section(page, "Taken" if kind == "taak" else "Routines")
@@ -30,11 +55,12 @@ def test_reminder_countdown(dashboard, kind):
     warning.fill("3")
     assert not warning.evaluate("el => el.checkValidity()")
     warning.fill("2")
-    page.evaluate("""() => {
-      window.notes=0;
-      const start=OscillatorNode.prototype.start;
-      OscillatorNode.prototype.start=function(...args){window.notes++;return start.apply(this,args)};
-    }""")
+    if browser_name != "firefox":
+        page.evaluate("""() => {
+          window.notes=0;
+          const start=OscillatorNode.prototype.start;
+          OscillatorNode.prototype.start=function(...args){window.notes++;return start.apply(this,args)};
+        }""")
     page.get_by_text("Geluid testen").click()
     page.wait_for_function("() => window.notes===3")
     save(page)
