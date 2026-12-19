@@ -2130,3 +2130,39 @@ publiceerde `v0.6.0` vanaf commit `ffffc16ceaa0bb3e7475fb534b217d7821583d33`.
   hebben en Linux amd64 en arm64 aanbieden.
   `sha256:282a3cabce326b47f91045ffb5e4f96ad6082afbda9525909f2bf8cfe82377fd`
 - Fysieke bediening en luisteracceptatie op het wanddashboard staan open.
+
+## Klassieke fotowand in vergrootstand — 19 december 2026
+
+- Backend: `pytest -q` gaf 166 geslaagde en vier overgeslagen tests.
+- Frontend: 22 Node-tests slaagden, waaronder drie layoutregressies voor IM-15.
+  Deze controleren twee tot vier afdrukken, gemengde en extreme beeldverhoudingen,
+  gedraaide buitenranden, vaste celposities en een evenwichtige fotoverdeling.
+- De wanddashboard-suite in Chromium, Firefox en WebKit gaf samen 25 geslaagde
+  en twee overgeslagen tests. Na de laatste aanpassing van de layoutscore is
+  de fotowandregressie opnieuw in alle drie browsers geslaagd.
+- Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis en het parsen
+  en koppelen van alle 35 browsermodules slaagden.
+- Handmatige visuele controle van een Chromium-screenshot op 1920 × 1080
+  met vier fictieve voorbeeldfoto's en ingeschakelde animaties. De controle
+  liet afzonderlijke witte kaders, behoud van beeldverhoudingen en een
+  evenwichtige verdeling zien. Fysieke schermacceptatie met echte
+  Immich-albums staat open.
+
+## Fotowand met handgeschreven onderschriften — 19 december 2026
+
+- Backend: 166 tests geslaagd, vier overgeslagen. De Immich-API-regressies
+  controleren locatie en opnamedatum voor ingesloten en gepagineerde albums,
+  ontbrekende metadata, actuele metadata bij gelijke foto-ID's en het
+  intrekken van albumrechten. Overige EXIF-informatie blijft buiten de API.
+- Frontend: 22 Node-tests geslaagd, inclusief gedraaide fotokaders met en
+  zonder onderschrift. Ruff, Python-, CSS- en JavaScript-opmaak,
+  JavaScript-syntaxis en modulecontrole zijn geslaagd.
+- De wanddashboard-suite gaf 25 geslaagde en twee overgeslagen gevallen
+  in Chromium, Firefox en WebKit. De fotowandregressie controleert grijze
+  onderschriften, lokale Caveat-fontlading, datumnotatie, ontbrekende velden,
+  herschalen en wisselen van foto's.
+- De werkende fotowand is visueel gecontroleerd in Chromium op 1920 × 1080
+  met fictieve foto's, locaties en datums en ingeschakelde animaties.
+  Fysieke schermacceptatie met echte Immich-metadata staat open.
+- De aanvullende Immich-toegangs- en frontendprestatieregressies zijn in
+  Chromium geslaagd (acht gevallen).

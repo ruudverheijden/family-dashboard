@@ -1,12 +1,51 @@
-// Allocate rows or columns based on the actual aspect ratios of decoded previews.
-export function wallLayout(ratios, width, height, dynamic = true) {
+// A print includes a white border and the space occupied by its rotated corners.
+function printGeometry(ratio, angle, hasCaption) {
+  const border = Math.min(ratio, 1) * 0.025;
+  const caption = hasCaption ? Math.min(ratio, 1) * 0.095 : 0;
+  const width = ratio + 2 * border;
+  const height = 1 + 2 * border + caption;
+  const radians = (angle * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  return {
+    width,
+    height,
+    border,
+    caption,
+    angle,
+    boundsWidth: width * cos + height * sin,
+    boundsHeight: width * sin + height * cos
+  };
+}
+
+// Fit the complete rotated print inside a layout area, retaining its original aspect ratio.
+function fitPrint(print, left, top, width, height) {
+  const scale = Math.min(width / print.boundsWidth, height / print.boundsHeight);
+  const w = print.width * scale;
+  const h = print.height * scale;
+  return {
+    left: `${left + (width - w) / 2}px`,
+    top: `${top + (height - h) / 2}px`,
+    width: `${w}px`,
+    height: `${h}px`,
+    borderWidth: `${print.border * scale}px`,
+    captionHeight: `${print.caption * scale}px`,
+    rotate: `${print.angle}deg`
+  };
+}
+
+export function wallLayout(ratios, width, height, dynamic = true, angles = [], captions = []) {
   if (!ratios.length || !width || !height) return [];
-  const gap = 8;
-  const candidates = [];
+  const gap = Math.min(24, Math.min(width, height) * 0.024);
+  const prints = ratios.map((ratio, i) => printGeometry(ratio, angles[i] ?? 0, captions[i]));
+  let best;
   for (const vertical of [false, true]) {
     const primary = vertical ? height : width;
     const secondary = vertical ? width : height;
-    const aspects = ratios.map((ratio) => (dynamic ? (vertical ? 1 / ratio : ratio) : 1));
+    const aspects = prints.map((print) => {
+      const aspect = print.boundsWidth / print.boundsHeight;
+      return dynamic ? (vertical ? 1 / aspect : aspect) : 1;
+    });
     for (let mask = 0; mask < 2 ** (ratios.length - 1); mask++) {
       const groups = [[]];
       aspects.forEach((aspect, i) => {
@@ -17,34 +56,35 @@ export function wallLayout(ratios, width, height, dynamic = true) {
         (group) => (primary - gap * (group.length + 1)) / group.reduce((a, b) => a + b, 0)
       );
       const available = secondary - gap * (groups.length + 1);
-      const scale = available / ideals.reduce((a, b) => a + b, 0);
-      let offset = gap;
+      const naturalScale = available / ideals.reduce((a, b) => a + b, 0);
+      const scale = Math.min(1, naturalScale);
+      let offset = gap + (available - scale * ideals.reduce((a, b) => a + b, 0)) / 2;
       let score = 0;
       const boxes = [];
       groups.forEach((group, i) => {
         const extent = ideals[i] * scale;
-        let position = gap;
+        let position = gap + ((primary - gap * (group.length + 1)) * (1 - scale)) / 2;
         group.forEach((aspect) => {
-          const length = aspect * ideals[i];
+          const length = aspect * extent;
           const w = vertical ? extent : length;
           const h = vertical ? length : extent;
-          const ratio = ratios[boxes.length];
-          const area = Math.min(w, h * ratio) * Math.min(h, w / ratio);
-          score += area * Math.min(1, Math.min(w, h) / (Math.min(width, height) * 0.28));
-          boxes.push({
-            left: `${vertical ? offset : position}px`,
-            top: `${vertical ? position : offset}px`,
-            width: `${w}px`,
-            height: `${h}px`
-          });
+          const print = prints[boxes.length];
+          const fit = Math.min(w / print.boundsWidth, h / print.boundsHeight);
+          const photoWidth = (print.width - 2 * print.border) * fit;
+          const photoHeight = (print.height - 2 * print.border - print.caption) * fit;
+          // Diminishing returns prevent one large print from crowding out the others.
+          score += Math.log(photoWidth * photoHeight);
+          boxes.push(
+            fitPrint(print, vertical ? offset : position, vertical ? position : offset, w, h)
+          );
           position += length + gap;
         });
         offset += extent + gap;
       });
-      // Fixed mode prefers a regular grid independent of photo dimensions.
-      candidates.push({ boxes, score: dynamic ? score : -Math.abs(Math.log(scale)) });
+      // Fixed mode prefers regular cell centers independent of the photos.
+      if (!dynamic) score = -Math.abs(Math.log(naturalScale));
+      if (!best || score > best.score) best = { boxes, score };
     }
   }
-  candidates.sort((a, b) => b.score - a.score);
-  return candidates[0].boxes;
+  return best.boxes;
 }

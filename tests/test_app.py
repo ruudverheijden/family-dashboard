@@ -1190,7 +1190,23 @@ def test_immich_album_revocation_and_bounded_cache(client, monkeypatch):
         cfg = db.settings(c)
         cfg.update(immich_url="http://immich.example.org", immich_key="secret", albums=[aid])
         c.execute("UPDATE settings SET body=?", (json.dumps(cfg),))
-    response = {"albumName": "Testalbum", "assets": [{"id": pid, "type": "IMAGE"}]}
+    response = {
+        "albumName": "Testalbum",
+        "assets": [
+            {
+                "id": pid,
+                "type": "IMAGE",
+                "localDateTime": "2025-07-18T00:30:00Z",
+                "fileCreatedAt": "2025-07-17T22:30:00Z",
+                "exifInfo": {
+                    "city": " Sorrento ",
+                    "country": "Italië",
+                    "latitude": 40.62,
+                    "description": "private metadata",
+                },
+            }
+        ],
+    }
 
     def fake_get(cfg, path):
         return httpx.Response(
@@ -1202,7 +1218,20 @@ def test_immich_album_revocation_and_bounded_cache(client, monkeypatch):
     monkeypatch.setattr(client.app.state.runtime.photos, "cache", db.DATA.parent / "cache")
     monkeypatch.setattr(immich, "immich_get", fake_get)
     real_sync()
-    assert pid in client.app.state.runtime.photos.assets
+    assert client.get("/api/state").json()["photos"] == [
+        {
+            "id": pid,
+            "album": "Testalbum",
+            "taken_date": "2025-07-18",
+            "location": "Sorrento, Italië",
+        }
+    ]
+    # Metadata refreshes without changing photo IDs or requiring a new download.
+    response["assets"][0]["exifInfo"] = None
+    real_sync()
+    assert client.get("/api/state").json()["photos"] == [
+        {"id": pid, "album": "Testalbum", "taken_date": "2025-07-18"}
+    ]
     path = client.app.state.runtime.photos.cache / hashlib.sha256(pid.encode()).hexdigest()
     path.write_bytes(b"test-cache")
     response["assets"] = []
@@ -1241,6 +1270,7 @@ def test_immich_metadata_only_albums_paginate_and_fail_closed(client, monkeypatc
     def search(url, *, headers, json, **kwargs):
         assert url.endswith("/api/search/metadata")
         assert json["albumIds"] == [aid] and json["type"] == "IMAGE"
+        assert json["withExif"] is True
         page = json["page"]
         pages.append(page)
         if page == denied_page:
@@ -1249,7 +1279,20 @@ def test_immich_metadata_only_albums_paginate_and_fail_closed(client, monkeypatc
             200,
             json={
                 "assets": {
-                    "items": [{"id": first if page == 1 else second, "type": "IMAGE"}],
+                    "items": [
+                        {
+                            "id": first if page == 1 else second,
+                            "type": "IMAGE",
+                            "exifInfo": {
+                                "dateTimeOriginal": "2025-10-12T12:00:00+02:00",
+                                "state": "Gelderland",
+                                "country": "Nederland",
+                            }
+                            if page == 1
+                            else None,
+                            "localDateTime": "invalid" if page == 1 else None,
+                        }
+                    ],
                     "nextPage": "2" if page == 1 else None,
                 }
             },
@@ -1266,7 +1309,15 @@ def test_immich_metadata_only_albums_paginate_and_fail_closed(client, monkeypatc
         assert state["status"]["immich"]["ok"] is False
         assert "asset.read" in state["status"]["immich"]["message"]
     else:
-        assert {p["id"] for p in state["photos"]} == {first, second}
+        assert state["photos"] == [
+            {
+                "id": first,
+                "album": "Nieuw album",
+                "taken_date": "2025-10-12",
+                "location": "Gelderland, Nederland",
+            },
+            {"id": second, "album": "Nieuw album"},
+        ]
         assert state["status"]["immich"]["ok"] is True
 
 

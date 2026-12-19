@@ -1,3 +1,11 @@
+@font-face {
+  font-family: Caveat;
+  src: url("./fonts/Caveat.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 :root {
   --bg: #f7f5f0;
   --surface: #fffefa;
@@ -16,7 +24,8 @@
 }
 
 * {
-  box-sizing: border-box
+  box-sizing: border-box;
+  touch-action: pan-x pan-y
 }
 
 body {
@@ -5952,20 +5961,55 @@ body {
   background: #141816;
 }
 
-.wall-panel .photo-wall img {
+.wall-panel .photo-wall .photo-print {
   position: absolute;
-  object-fit: contain;
-  border-radius: 12px;
-  background: #202522;
-  transition: left 850ms ease, top 850ms ease, width 850ms ease, height 850ms ease;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--caption-height, 0px);
+  margin: 0;
+  border: solid #fff;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: 0 5px 16px #0005;
+  transition: left 850ms ease, top 850ms ease, width 850ms ease, height 850ms ease, border-width 850ms ease, grid-template-rows 850ms ease;
 }
 
-.wall-panel .photo-wall[data-static] img {
+.wall-panel .photo-wall .photo-print img {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.photo-print figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  overflow: hidden;
+  color: #707070;
+  font-family: Caveat, cursive;
+  font-weight: 500;
+  font-size: min(24px, calc(var(--caption-height) * 0.75));
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.photo-print .print-location {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-print time {
+  flex: none;
+  margin-left: auto;
+}
+
+.wall-panel .photo-wall[data-static] .photo-print {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wall-panel .photo-wall img {
+  .wall-panel .photo-wall .photo-print {
     transition: none;
   }
 }

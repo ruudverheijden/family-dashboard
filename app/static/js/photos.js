@@ -1,6 +1,6 @@
 import { state } from './state.js';
 import { icon } from './icons.js';
-import { $, empty, esc } from './helpers.js';
+import { $, empty, esc, fmt } from './helpers.js';
 import { wallLayout } from './photo-wall.js';
 
 const photoImage = '<img id="photo" alt="Foto uit geselecteerd Immich-album">';
@@ -130,6 +130,10 @@ export async function showPhoto(direction = 0) {
       }
     }
     state.photoIndex = 0;
+  } else {
+    // Metadata can change without altering the slideshow order.
+    const latest = new Map(state.data.photos.map((photo) => [photo.id, photo]));
+    photoOrder = photoOrder.map((photo) => latest.get(photo.id));
   }
   if ($('.photo-wall')) return showPhotoWall(request, direction);
   state.photoIndex = (state.photoIndex + direction + photoOrder.length) % photoOrder.length;
@@ -170,16 +174,55 @@ export async function showPhoto(direction = 0) {
 let wallObserver;
 let wallStep = 0;
 
+function makePrint(photo, img) {
+  const print = document.createElement('figure');
+  print.className = 'photo-print';
+  print.dataset.assetId = photo.id;
+  print.dataset.rotation = (Math.random() * 6 - 3).toFixed(2);
+  print.append(img);
+  const day = photo.taken_date ? new Date(`${photo.taken_date}T00:00:00Z`) : null;
+  const date =
+    day && Number.isFinite(day.getTime())
+      ? fmt(day, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      : '';
+  if (photo.location || date) {
+    const caption = document.createElement('figcaption');
+    if (photo.location) {
+      const location = document.createElement('span');
+      location.className = 'print-location';
+      location.textContent = photo.location;
+      location.title = photo.location;
+      caption.append(location);
+    }
+    if (date) {
+      const time = document.createElement('time');
+      time.dateTime = photo.taken_date;
+      time.textContent = date;
+      caption.append(time);
+    }
+    print.append(caption);
+  }
+  return print;
+}
+
 function layoutWall(stage) {
-  const images = [...stage.querySelectorAll('img:not(.photo-leaving)')];
+  const prints = [...stage.querySelectorAll('.photo-print:not(.photo-leaving)')];
   const boxes = wallLayout(
-    images.map((img) => img.naturalWidth / img.naturalHeight),
+    prints.map((print) => {
+      const img = print.querySelector('img');
+      return img.naturalWidth / img.naturalHeight;
+    }),
     stage.clientWidth,
     stage.clientHeight,
-    state.screen.wallDynamic !== false
+    state.screen.wallDynamic !== false,
+    prints.map((print) => Number(print.dataset.rotation)),
+    prints.map((print) => Boolean(print.querySelector('figcaption')))
   );
-  images.forEach((img, i) => {
-    Object.assign(img.style, boxes[i]);
+  if (!boxes.length) return;
+  prints.forEach((print, i) => {
+    const { captionHeight, ...style } = boxes[i];
+    Object.assign(print.style, style);
+    print.style.setProperty('--caption-height', captionHeight);
   });
 }
 
@@ -194,7 +237,7 @@ async function showPhotoWall(request, direction) {
     (((state.photoIndex + offset) % photoOrder.length) + photoOrder.length) % photoOrder.length;
   state.photoIndex = index(direction);
   const desired = Array.from({ length: count }, (_, i) => photoOrder[index(i)]);
-  const existing = [...stage.querySelectorAll('img:not(.photo-leaving)')];
+  const existing = [...stage.querySelectorAll('.photo-print:not(.photo-leaving)')];
   const keep = new Set(
     [...desired, photoOrder[index(count)], photoOrder[index(-1)]].map((p) => p.id)
   );
@@ -208,10 +251,9 @@ async function showPhotoWall(request, direction) {
         try {
           const img = new Image();
           img.alt = 'Foto uit geselecteerd Immich-album';
-          img.dataset.assetId = photo.id;
           img.src = await loadPhoto(photo.id);
           await img.decode();
-          return img;
+          return makePrint(photo, img);
         } catch {
           return null;
         }
@@ -222,46 +264,46 @@ async function showPhotoWall(request, direction) {
   const leaving = existing.filter(
     (img) => !desired.some((photo) => photo.id === img.dataset.assetId)
   );
-  // Reuse positions of outgoing photos so most tiles stay in place.
+  const animate =
+    state.screen.wallAnimations !== false &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const replaced = [];
+  const newImages = [...added];
+  // Reuse the DOM order, while giving each incoming print its own dimensions.
   for (const old of leaving) {
     const next = added.shift();
     if (next) {
-      next.style.cssText = old.style.cssText;
       old.replaceWith(next);
-      if (
-        state.screen.wallAnimations !== false &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
+      if (animate) {
         old.classList.add('photo-leaving');
         old.setAttribute('aria-hidden', 'true');
         next.after(old);
-        old
-          .animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: 850,
-            easing: 'ease-out'
-          })
-          .finished.then(
-            () => old.remove(),
-            () => old.remove()
-          );
-        next.animate(
-          [
-            { opacity: 0.2, transform: 'scale(0.98)' },
-            { opacity: 1, transform: 'scale(1)' }
-          ],
-          { duration: 850, easing: 'ease-out' }
-        );
+        replaced.push(old);
       }
     } else old.remove();
   }
   stage.append(...added);
   layoutWall(stage);
-  if (
-    state.screen.wallAnimations !== false &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    for (const img of added) {
-      img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 850, easing: 'ease-out' });
+  if (animate) {
+    for (const old of replaced) {
+      old
+        .animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 850,
+          easing: 'ease-out'
+        })
+        .finished.then(
+          () => old.remove(),
+          () => old.remove()
+        );
+    }
+    for (const print of newImages) {
+      print.animate(
+        [
+          { opacity: 0, transform: 'scale(0.98)' },
+          { opacity: 1, transform: 'scale(1)' }
+        ],
+        { duration: 850, easing: 'ease-out' }
+      );
     }
   }
   if (!wallObserver) {
@@ -269,8 +311,8 @@ async function showPhotoWall(request, direction) {
     wallObserver.observe(stage);
   }
   $('#photo-caption').textContent =
-    `${stage.querySelectorAll('img:not(.photo-leaving)').length} foto’s · ${photoOrder.length} in albumselectie`;
-  if (!stage.querySelector('img:not(.photo-leaving)')) {
+    `${stage.querySelectorAll('.photo-print:not(.photo-leaving)').length} foto’s · ${photoOrder.length} in albumselectie`;
+  if (!stage.querySelector('.photo-print:not(.photo-leaving)')) {
     stage.innerHTML =
       '<p role="alert" style="color:white">De foto’s zijn momenteel niet beschikbaar.</p>';
   } else stage.querySelector('[role="alert"]')?.remove();
@@ -278,7 +320,7 @@ async function showPhotoWall(request, direction) {
   for (const [id, entry] of photoCache) {
     if (
       desired.some((photo) => photo.id === id) &&
-      ![...stage.querySelectorAll('img:not(.photo-leaving)')].some(
+      ![...stage.querySelectorAll('.photo-print:not(.photo-leaving)')].some(
         (img) => img.dataset.assetId === id
       )
     ) {

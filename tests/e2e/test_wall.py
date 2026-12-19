@@ -330,14 +330,33 @@ def test_expanded_photo_wall_rotates_and_returns_to_single_photo(dashboard):
     def photos_state(route):
         response = route.fetch()
         body = response.json()
-        body["photos"] = [{"id": str(i), "album": "Test"} for i in range(8)]
+        body["photos"] = [
+            {
+                "id": str(i),
+                "album": "Test",
+                **(
+                    {"location": "Sorrento, Italië", "taken_date": "2025-07-18"}
+                    if i % 4 == 0
+                    else {"taken_date": "2025-10-12"}
+                    if i % 4 == 1
+                    else {"location": "Veluwe, Nederland"}
+                    if i % 4 == 2
+                    else {}
+                ),
+            }
+            for i in range(8)
+        ]
         route.fulfill(response=response, json=body)
 
     def photo(route):
-        width, height = (160, 90) if int(route.request.url.split("/")[-1]) % 2 else (90, 160)
+        index = int(route.request.url.split("/")[-1])
+        width, height = [(90, 160), (240, 90), (160, 90), (120, 90)][index % 4]
         route.fulfill(
             content_type="image/svg+xml",
-            body=f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"/>',
+            body=(
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
+                '<rect width="100%" height="100%" fill="#537f91"/></svg>'
+            ),
         )
 
     page.route("**/api/state*", photos_state)
@@ -345,25 +364,75 @@ def test_expanded_photo_wall_rotates_and_returns_to_single_photo(dashboard):
     page.reload()
     expect(page.locator("#photo")).to_have_attribute("data-asset-id", "0")
     page.get_by_role("button", name="Vergroten").click()
-    tiles = page.locator(".photo-wall img:not(.photo-leaving)")
+    tiles = page.locator(".photo-wall .photo-print:not(.photo-leaving)")
     expect(tiles).to_have_count(3)
     assert set(tiles.evaluate_all("(imgs) => imgs.map(img => img.dataset.assetId)")) == {
         "0",
         "1",
         "2",
     }
-    assert tiles.evaluate_all(
-        "(imgs) => imgs.every(img => img.naturalWidth && getComputedStyle(img).objectFit === 'contain')"
-    )
+
+    def check_prints():
+        page.wait_for_function("""() => {
+            const prints = [...document.querySelectorAll('.photo-wall .photo-print:not(.photo-leaving)')];
+            return prints.length > 0 && prints.every(print => {
+            const img = print.querySelector('img');
+            const style = getComputedStyle(print);
+            const border = parseFloat(style.borderLeftWidth);
+            const width = parseFloat(getComputedStyle(img).width);
+            const height = parseFloat(getComputedStyle(img).height);
+            const ratio = img.naturalWidth / img.naturalHeight;
+            const bounds = print.getBoundingClientRect();
+            const stage = print.parentElement.getBoundingClientRect();
+            return img.naturalWidth && getComputedStyle(img).objectFit === 'contain' &&
+                style.borderLeftColor === 'rgb(255, 255, 255)' && border > 0 &&
+                style.borderRadius === '0px' && style.boxShadow !== 'none' &&
+                Math.abs(width - height * ratio) <= 2 * (1 + ratio) &&
+                Math.abs(parseFloat(style.rotate)) <= 3 &&
+                bounds.left >= stage.left && bounds.right <= stage.right &&
+                bounds.top >= stage.top && bounds.bottom <= stage.bottom;
+            });
+        }""")
+
+    check_prints()
+    first_caption = page.locator('.photo-print[data-asset-id="0"] figcaption')
+    expect(first_caption.locator(".print-location")).to_have_text("Sorrento, Italië")
+    expect(first_caption.locator("time")).to_have_attribute("datetime", "2025-07-18")
+    expect(first_caption.locator("time")).to_have_text("18 jul 2025")
+    expect(first_caption).to_have_css("color", "rgb(112, 112, 112)")
+    expect(first_caption).to_have_css("font-family", "Caveat, cursive")
+    assert page.evaluate("async () => (await document.fonts.load('500 20px Caveat')).length") == 1
+    expect(
+        page.locator('.photo-print[data-asset-id="1"] figcaption .print-location')
+    ).to_have_count(0)
+    expect(page.locator('.photo-print[data-asset-id="2"] figcaption time')).to_have_count(0)
     page.get_by_role("button", name="Diavoorstelling pauzeren").click()
+    retained = tiles.nth(1)
+    retained_id = retained.get_attribute("data-asset-id")
+    retained_rotation = retained.evaluate("img => getComputedStyle(img).rotate")
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_function("""() => {
+        const stage = document.querySelector('.photo-wall');
+        return [...stage.querySelectorAll('.photo-print')].every(img =>
+            img.getBoundingClientRect().right <= stage.getBoundingClientRect().right);
+    }""")
+    check_prints()
+    assert (
+        page.locator(f'.photo-print[data-asset-id="{retained_id}"]').evaluate(
+            "img => getComputedStyle(img).rotate"
+        )
+        == retained_rotation
+    )
     for _ in range(4):
         page.get_by_role("button", name="Volgende foto").click()
         # Wait for the newly selected photo before sending another navigation.
         page.wait_for_function(
-            "(id) => document.querySelector('.photo-wall img[data-asset-id=\"' + id + '\"]')",
+            "(id) => document.querySelector('.photo-wall .photo-print[data-asset-id=\"' + id + '\"]')",
             arg=str(_ + 3),
         )
     expect(tiles).to_have_count(4)
+    check_prints()
+    expect(page.locator('.photo-print[data-asset-id="7"] figcaption')).to_have_count(0)
     assert len(set(tiles.evaluate_all("(imgs) => imgs.map(img => img.dataset.assetId)"))) == 4
     page.get_by_role("button", name="Vorige foto").click()
     expect(tiles).to_have_count(3)

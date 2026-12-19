@@ -3,6 +3,7 @@
 import hashlib
 import os
 import threading
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -36,7 +37,13 @@ def album_assets(cfg, album_id, album):
         response = httpx.post(
             cfg["immich_url"].rstrip("/") + "/api/search/metadata",
             headers={"x-api-key": cfg["immich_key"]},
-            json={"albumIds": [album_id], "type": "IMAGE", "size": 1000, "page": page},
+            json={
+                "albumIds": [album_id],
+                "type": "IMAGE",
+                "size": 1000,
+                "page": page,
+                "withExif": True,
+            },
             timeout=20,
             follow_redirects=False,
         )
@@ -50,6 +57,33 @@ def album_assets(cfg, album_id, album):
         if next_page <= page:
             raise ValueError("Ongeldige paginering")
         page = next_page
+
+
+def photo_metadata(asset):
+    """Publish only the human-readable capture date and location of allowed photos."""
+    exif = asset.get("exifInfo")
+    if not isinstance(exif, dict):
+        exif = {}
+    metadata = {}
+    # Immich's localDateTime preserves the calendar day at the capture location.
+    for value in (
+        asset.get("localDateTime"),
+        exif.get("dateTimeOriginal"),
+        asset.get("fileCreatedAt"),
+    ):
+        if isinstance(value, str):
+            try:
+                metadata["taken_date"] = datetime.fromisoformat(value).date().isoformat()
+                break
+            except ValueError:
+                continue
+    place = []
+    for value in (exif.get("city") or exif.get("state"), exif.get("country")):
+        if isinstance(value, str) and value.strip() and value.strip() not in place:
+            place.append(value.strip())
+    if place:
+        metadata["location"] = ", ".join(place)
+    return metadata
 
 
 class PhotoLibrary:
@@ -92,6 +126,7 @@ class PhotoLibrary:
                                 fresh[asset["id"]] = {
                                     "id": asset["id"],
                                     "album": info.get("albumName", "Album"),
+                                    **photo_metadata(asset),
                                 }
             except Exception as failure:
                 error = failure

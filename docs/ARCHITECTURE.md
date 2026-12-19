@@ -150,7 +150,10 @@ Immich heeft daarnaast een korte lock voor toegestane foto's en de cache. Bij ge
 albumselectie, endpoint of sleutel wordt de generatie verhoogd en de cache ingetrokken.
 Een download controleert na ontvangst opnieuw de generatie en toelating. Ingetrokken foto's
 worden zo niet alsnog teruggestuurd of opgeslagen. Een onveranderde albumverversing onderbreekt
-een geldige download niet. Als albumrechten niet vastgesteld kunnen worden, wordt de
+een geldige download niet. De fotolijst bevat voor toegestane foto’s ook de
+beschikbare opnamedatum (lokale kalenderdag) en plaats/land uit Immich. De
+zoekpagina’s vragen EXIF-informatie op; overige EXIF-velden worden niet naar
+de browser doorgegeven. Als albumrechten niet vastgesteld kunnen worden, wordt de
 fotolijst leeg gemaakt en de cache opgeruimd.
 
 **Lockvolgorde:** als beide nodig zijn, eerst de fotolock, dan SQLite. Het dashboard sluit
