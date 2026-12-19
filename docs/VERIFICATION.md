@@ -2166,3 +2166,19 @@ publiceerde `v0.6.0` vanaf commit `ffffc16ceaa0bb3e7475fb534b217d7821583d33`.
   Fysieke schermacceptatie met echte Immich-metadata staat open.
 - De aanvullende Immich-toegangs- en frontendprestatieregressies zijn in
   Chromium geslaagd (acht gevallen).
+
+## Docker Hub-release 0.7.0 — 19 december 2026
+
+[Release Docker Hub](https://github.com/ruudverheijden/family-dashboard/actions/runs/50499412189)
+publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
+
+- De versiecontrole, backend-, frontend- en containerchecks zijn geslaagd.
+  Een geïsoleerde lokale `/api/health`-controle bevestigde versie 0.7.0.
+- Chromium en Firefox hadden elk 160 geslaagde en één overgeslagen browsertest.
+  WebKit had 159 geslaagde en twee overgeslagen tests.
+- De Git-tag `v0.7.0` verwijst naar de bedoelde commit op `main`.
+- De registrystap en een afzonderlijke Docker Hub-controle bevestigden dat
+  `ruudv/family-dashboard:0.7.0` en `ruudv/family-dashboard:latest` dezelfde digest
+  hebben en Linux amd64 en arm64 aanbieden.
+  `sha256:da83d15091d53a39dc68bdec8b1164573c515da802a1e3385a67cea9b9075a0f`
+- Fysieke schermacceptatie met echte Immich-metadata staat open.
