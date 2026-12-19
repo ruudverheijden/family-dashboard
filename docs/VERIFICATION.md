@@ -2148,6 +2148,17 @@ publiceerde `v0.6.0` vanaf commit `ffffc16ceaa0bb3e7475fb534b217d7821583d33`.
   evenwichtige verdeling zien. Fysieke schermacceptatie met echte
   Immich-albums staat open.
 
+## Zoomgebaren op het dashboard — 19 december 2026
+
+- De nieuwe Chromium-regressie met twee gesimuleerde aanraakpunten gaf vóór
+  de wijziging een zoomfactor van 5. Na de wijziging bleef die factor 1,
+  bleven beide menubalken volledig op hun oorspronkelijke positie en werkte
+  scrollen door de agenda met één vinger en tikken op de boodschappenknop.
+- Zeven gerichte Chromium-tests voor zoom, responsieve navigatie en
+  touchbediening slaagden. Backend: 166 geslaagd, vier overgeslagen.
+- Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis en
+  modulegrenzen slaagden. Fysieke controle in Fully Kiosk staat open.
+
 ## Fotowand met handgeschreven onderschriften — 19 december 2026
 
 - Backend: 166 tests geslaagd, vier overgeslagen. De Immich-API-regressies

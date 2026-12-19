@@ -323,7 +323,7 @@ tussen **Kalender**, **Spelletjes** en **Boodschappen**. Onder Kalender staan
 **Agenda**, **Taken**, **Routines** en **Beloningen**.
 
 Tik naast de mediatabs op **Vergroten** om Immich of Home Assistant de ruimte tussen de
-menubalken te geven. De bovenste tabs blijven werken. Kies **Sluiten** of gebruik
+menubalken te geven. De bovenste tabs blijven werken. Zoomgebaren met twee vingers zijn geblokkeerd zodat beide menubalken in beeld blijven. Je kunt gewoon met één vinger scrollen. Kies **Sluiten** of gebruik
 een knop in de onderbalk om terug te keren naar de schermverdeling. Esc werkt ook wanneer
 de focus in Samen staat. Hetzelfde Home Assistant-frame en dezelfde
 diavoorstelling blijven actief. De gekozen

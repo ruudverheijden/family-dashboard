@@ -163,6 +163,65 @@ def test_navigation_responsive_UI01_09(dashboard, size):
     assert_touch_targets(p)
 
 
+@pytest.mark.only_browser("chromium")
+@pytest.mark.browser_context_args(
+    has_touch=True, is_mobile=True, viewport={"width": 1920, "height": 1080}
+)
+@pytest.mark.smoke
+def test_pinch_zoom_keeps_navigation_visible(dashboard):
+    page = dashboard
+    bars = [page.locator(".topbar"), page.locator(".dashboard-nav")]
+    before = [bar.bounding_box() for bar in bars]
+    session = page.context.new_cdp_session(page)
+    for distance in (40, 60, 90, 130, 180, 240):
+        session.send(
+            "Input.dispatchTouchEvent",
+            {
+                "type": "touchStart" if distance == 40 else "touchMove",
+                "touchPoints": [
+                    {"x": 960 - distance, "y": 540, "id": 0},
+                    {"x": 960 + distance, "y": 540, "id": 1},
+                ],
+            },
+        )
+    session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.evaluate(
+        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+    )
+    assert page.evaluate("visualViewport.scale") == pytest.approx(1)
+    for bar, bounds in zip(bars, before):
+        expect(bar).to_be_in_viewport(ratio=1)
+        assert bar.bounding_box() == bounds
+    timeline = page.locator(".calendar-time-scroll")
+    timeline.scroll_into_view_if_needed()
+    timeline.evaluate("element => element.scrollTop = 0")
+    timeline_bounds = timeline.bounding_box()
+    pane_bounds = page.locator("#dashboard-pane").bounding_box()
+    x = timeline_bounds["x"] + timeline_bounds["width"] / 2
+    y = (
+        min(
+            timeline_bounds["y"] + timeline_bounds["height"],
+            pane_bounds["y"] + pane_bounds["height"],
+        )
+        - 10
+    )
+    for distance in (0, 20, 40, 60, 80):
+        session.send(
+            "Input.dispatchTouchEvent",
+            {
+                "type": "touchStart" if distance == 0 else "touchMove",
+                "touchPoints": [{"x": x, "y": y - distance, "id": 0}],
+            },
+        )
+    session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_function("document.querySelector('.calendar-time-scroll').scrollTop > 0")
+    session.detach()
+    page.get_by_role("navigation", name="Hoofdnavigatie").get_by_role(
+        "button", name="Boodschappen", exact=True
+    ).tap()
+    expect(page.get_by_role("region", name="Boodschappen")).to_be_visible()
+
+
 def test_shared_planner_date_and_groceries_top_level(dashboard):
     p = dashboard
     nav = p.get_by_role("navigation", name="Hoofdnavigatie")
