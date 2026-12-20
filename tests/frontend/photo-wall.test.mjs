@@ -33,6 +33,10 @@ test('photo wall fits the original image inside its rotated white frame without 
       for (const ratios of [
         [1.8, 0.6],
         [1.8, 0.6, 1.3],
+        [1.8, 0.6, 1.8],
+        [0.6, 1.8, 0.6],
+        [6, 6, 6],
+        [1.8, 1.8, 1.8, 1.8],
         [0.6, 1.8, 0.6, 1.8],
         [3.2, 2.4, 1.8, 1.5],
         [0.3, 0.4, 0.5, 0.6],
@@ -86,4 +90,27 @@ test('a panoramic print remains substantial beside mixed portrait and landscape 
   const areas = boxes.map((box) => box.width * box.height);
   assert.ok(Math.min(...areas) / Math.max(...areas) > 0.15);
   assert.ok(areas.reduce((sum, area) => sum + area, 0) > 1886 * 870 * 0.45);
+});
+
+test('three stacked prints use the available width by alternating horizontal positions', () => {
+  const boxes = wallLayout([6, 6, 6], 1920, 870, true, [0, 0, 0], [true, true, true]).map(
+    numericBox
+  );
+  assert.ok(boxes[0].top + boxes[0].height < boxes[1].top);
+  assert.ok(boxes[1].top + boxes[1].height < boxes[2].top);
+  const centers = boxes.map((box) => box.left + box.width / 2);
+  assert.ok(centers[0] - centers[1] > 100 && centers[2] - centers[1] > 100);
+});
+
+test('a row with spare height and a grid with spare width also stagger their positions', () => {
+  const row = wallLayout([0.6, 1.8, 0.6], 1920, 870, true, [], [true, true, true]).map(numericBox);
+  assert.ok(row[0].left + row[0].width < row[1].left);
+  assert.ok(row[1].left + row[1].width < row[2].left);
+  assert.ok(row[1].top - row[0].top > 40 && row[1].top - row[2].top > 40);
+
+  const grid = wallLayout([1.8, 1.8, 1.8, 1.8], 1920, 870, true, [], [true, true, true, true]).map(
+    numericBox
+  );
+  assert.ok(grid[0].top + grid[0].height < grid[2].top);
+  assert.ok(grid[2].left - grid[0].left > 100);
 });

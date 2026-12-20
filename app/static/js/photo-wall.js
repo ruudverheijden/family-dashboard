@@ -34,6 +34,11 @@ function fitPrint(print, left, top, width, height) {
   };
 }
 
+// Use some of the unused space in alternating directions, within each layout band.
+function stagger(index, slack, span) {
+  return (index % 2 ? 1 : -1) * Math.min(slack * 0.28, span * 0.12);
+}
+
 export function wallLayout(ratios, width, height, dynamic = true, angles = [], captions = []) {
   if (!ratios.length || !width || !height) return [];
   const gap = Math.min(24, Math.min(width, height) * 0.024);
@@ -56,15 +61,24 @@ export function wallLayout(ratios, width, height, dynamic = true, angles = [], c
         (group) => (primary - gap * (group.length + 1)) / group.reduce((a, b) => a + b, 0)
       );
       const available = secondary - gap * (groups.length + 1);
-      const naturalScale = available / ideals.reduce((a, b) => a + b, 0);
+      const totalExtent = ideals.reduce((a, b) => a + b, 0);
+      const naturalScale = available / totalExtent;
       const scale = Math.min(1, naturalScale);
-      let offset = gap + (available - scale * ideals.reduce((a, b) => a + b, 0)) / 2;
+      const secondarySlack = Math.max(0, available - scale * totalExtent);
+      // Give each row or column its own share of the free space, so no prints cross bands.
+      const bandSlack = dynamic ? secondarySlack / groups.length : 0;
+      let offset = gap + (dynamic ? bandSlack : secondarySlack) / 2;
       let score = 0;
       const boxes = [];
       groups.forEach((group, i) => {
         const extent = ideals[i] * scale;
-        let position = gap + ((primary - gap * (group.length + 1)) * (1 - scale)) / 2;
-        group.forEach((aspect) => {
+        const primarySlack = (primary - gap * (group.length + 1)) * (1 - scale);
+        // The last horizontal row moves right of center, away from the bottom-left controls.
+        const groupIndex = vertical ? i : groups.length - i;
+        const groupShift =
+          dynamic && groups.length > 1 ? stagger(groupIndex, primarySlack, primary) : 0;
+        let position = gap + primarySlack / 2 + groupShift;
+        group.forEach((aspect, j) => {
           const length = aspect * extent;
           const w = vertical ? extent : length;
           const h = vertical ? length : extent;
@@ -74,12 +88,22 @@ export function wallLayout(ratios, width, height, dynamic = true, angles = [], c
           const photoHeight = (print.height - 2 * print.border - print.caption) * fit;
           // Diminishing returns prevent one large print from crowding out the others.
           score += Math.log(photoWidth * photoHeight);
+          // A vertical stack ends on the right, leaving room for the controls at bottom left.
+          const printIndex = vertical ? group.length - j : j;
+          const printShift = group.length > 1 ? stagger(i + printIndex, bandSlack, secondary) : 0;
+          const crossPosition = offset + printShift;
           boxes.push(
-            fitPrint(print, vertical ? offset : position, vertical ? position : offset, w, h)
+            fitPrint(
+              print,
+              vertical ? crossPosition : position,
+              vertical ? position : crossPosition,
+              w,
+              h
+            )
           );
           position += length + gap;
         });
-        offset += extent + gap;
+        offset += extent + gap + bandSlack;
       });
       // Fixed mode prefers regular cell centers independent of the photos.
       if (!dynamic) score = -Math.abs(Math.log(naturalScale));

@@ -5218,6 +5218,34 @@ body {
   z-index: 1;
 }
 
+.media-expanded #app:has(#wall-panel-photos:not([hidden])) {
+  padding-inline: 0;
+  background: #000;
+}
+
+.media-expanded #wall-media:has(#wall-panel-photos:not([hidden])) {
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+
+.media-expanded #wall-panel-photos :is(.photo-stage, .empty) {
+  background: #000;
+}
+
+.media-expanded #wall-panel-photos .empty {
+  color: #ccc;
+  box-shadow: none;
+}
+
+.media-expanded #wall-panel-photos .empty h3 {
+  color: #fff;
+}
+
+.media-expanded #wall-panel-photos .notice {
+  color: #ccc;
+}
+
 #wall-expand {
   flex: 0 0 48px;
   width: 48px;
@@ -5955,10 +5983,6 @@ body {
   .admin-links button>small {
     max-width: 13ch
   }
-}
-
-.wall-panel .photo-wall {
-  background: #141816;
 }
 
 .wall-panel .photo-wall .photo-print {

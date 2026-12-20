@@ -2193,3 +2193,32 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   hebben en Linux amd64 en arm64 aanbieden.
   `sha256:da83d15091d53a39dc68bdec8b1164573c515da802a1e3385a67cea9b9075a0f`
 - Fysieke schermacceptatie met echte Immich-metadata staat open.
+
+## Randloze zwarte fotowand — 19 december 2026
+
+- De nieuwe Chromium-regressie faalde vóór de CSS-wijziging op de bestaande
+  achtergrondkleur `rgb(20, 24, 22)`. Na de wijziging slaagden alle 30 gerichte
+  regressies in Chromium, Firefox en WebKit. Ze controleren de fotowand,
+  enkele foto's, lege integraties, schermformaten en paneelwisselingen.
+- Backend: 166 geslaagde en vier overgeslagen tests. Frontend: 22 geslaagde
+  Node-tests. Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis
+  en modulecontrole zijn geslaagd.
+- Een Chromium-screenshot op 1920 × 1080 met vier voorbeeldfoto's toont
+  een doorlopende zwarte achtergrond zonder afgerond buitenkader tussen
+  de menubalken. Fysieke schermacceptatie staat open.
+
+## Verspringende fotowand — 20 december 2026
+
+- Twee nieuwe Node-regressies faalden vóór de wijziging doordat de foto's
+  in een stapel, rij of raster uitgelijnd bleven. Na de wijziging slaagden
+  alle 24 Node-tests. De geometrieproef controleert twee tot vier afdrukken
+  met verschillende beeldverhoudingen, rotaties en onderschriften op
+  liggende en staande schermen, zonder overlap of afgesneden kaders.
+- Twaalf gerichte Playwright-regressies voor de fotowand en paneelwisselingen
+  slaagden in Chromium, Firefox en WebKit. Na de laatste richtingsaanpassing
+  is de fotowandregressie opnieuw in alle drie browsers geslaagd.
+- Backend: 166 geslaagde en vier overgeslagen tests. Ruff, Python-, CSS- en
+  JavaScript-opmaak, JavaScript-syntaxis en modulecontrole zijn geslaagd.
+- De visuele Chromium-controle liet drie verspringende afdrukken op
+  1080 × 1920 en vier gemengde afdrukken op 1920 × 1080 zien.
+  Fysieke schermacceptatie staat open.

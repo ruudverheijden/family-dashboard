@@ -1402,6 +1402,14 @@ def test_integrations_fill_available_space_between_navigation_bars(dashboard, si
     p.get_by_role("tab", name="Immich", exact=True).click()
     p.get_by_role("button", name="Vergroten").click()
     assert [topbar.bounding_box(), nav.bounding_box()] == bars
+    grown_media = media.bounding_box()
+    assert grown_media["x"] == pytest.approx(0, abs=1)
+    assert grown_media["width"] == pytest.approx(p.evaluate("innerWidth"), abs=1)
+    assert grown_media["y"] == pytest.approx(bars[0]["y"] + bars[0]["height"], abs=1)
+    assert grown_media["y"] + grown_media["height"] == pytest.approx(bars[1]["y"], abs=1)
+    expect(media).to_have_css("border-radius", "0px")
+    expect(media).to_have_css("border-width", "0px")
+    expect(p.locator(".photo-stage")).to_have_css("background-color", "rgb(0, 0, 0)")
     assert_fills_media(p.locator(".photo-stage"))
 
 
@@ -1420,6 +1428,9 @@ def test_unconfigured_integrations_expand_the_empty_state(dashboard, tab):
     box = empty.bounding_box()
     assert box["y"] == pytest.approx(media["y"], abs=2)
     assert box["y"] + box["height"] <= nav["y"] + 1
+    if tab == "Immich":
+        expect(empty).to_have_css("background-color", "rgb(0, 0, 0)")
+        expect(empty.locator("h3")).to_have_css("color", "rgb(255, 255, 255)")
     expect(empty.get_by_role("button")).to_be_in_viewport()
     p.get_by_role("button", name="Sluiten", exact=True).click()
     expect(p.get_by_role("button", name="Boodschappen", exact=True)).to_be_in_viewport()

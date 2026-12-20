@@ -364,6 +364,14 @@ def test_expanded_photo_wall_rotates_and_returns_to_single_photo(dashboard):
     page.reload()
     expect(page.locator("#photo")).to_have_attribute("data-asset-id", "0")
     page.get_by_role("button", name="Vergroten").click()
+    stage = page.locator(".photo-wall")
+    media = page.locator("#wall-media")
+    expect(stage).to_have_css("background-color", "rgb(0, 0, 0)")
+    expect(media).to_have_css("border-radius", "0px")
+    expect(media).to_have_css("border-width", "0px")
+    assert stage.bounding_box() == media.bounding_box()
+    assert stage.bounding_box()["x"] == 0
+    assert stage.bounding_box()["width"] == 1920
     tiles = page.locator(".photo-wall .photo-print:not(.photo-leaving)")
     expect(tiles).to_have_count(3)
     assert set(tiles.evaluate_all("(imgs) => imgs.map(img => img.dataset.assetId)")) == {
@@ -439,4 +447,6 @@ def test_expanded_photo_wall_rotates_and_returns_to_single_photo(dashboard):
     page.keyboard.press("Escape")
     expect(page.locator("#photo")).to_be_visible()
     expect(page.locator(".photo-wall")).to_have_count(0)
+    assert media.bounding_box()["x"] > 0
+    expect(media).not_to_have_css("border-radius", "0px")
     expect(page.get_by_role("button", name="Diavoorstelling hervatten")).to_be_visible()
