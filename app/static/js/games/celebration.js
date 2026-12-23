@@ -16,9 +16,11 @@ function christmasActive() {
   return christmasStatus(today(), state.screen.christmas).active;
 }
 
+let audioReady;
+
 export function prepareGameCelebrationSound() {
   // Called directly from a move so touch browsers can unlock Web Audio.
-  prepareCompletionSound();
+  audioReady = prepareCompletionSound();
   prepareRoutineCompletionSound(christmasActive());
 }
 
@@ -27,9 +29,12 @@ export function celebrateGameCompletion(memberName, gameDialog, variant, sound) 
   const christmas = selected.id === 'christmas';
   let dismissed = false;
   if (sound()) {
-    prepareRoutineCompletionSound(christmas).then((ready) => {
-      if (ready && !dismissed && sound() && gameDialog.open) playRoutineCompletionSound(christmas);
-    });
+    Promise.all([audioReady, prepareRoutineCompletionSound(christmas)]).then(
+      ([unlocked, ready]) => {
+        if (unlocked && ready && !dismissed && sound() && gameDialog.open)
+          playRoutineCompletionSound(christmas);
+      }
+    );
   }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => (dismissed = true);
 

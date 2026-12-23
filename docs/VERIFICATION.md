@@ -2250,3 +2250,20 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   een DOM-attribuut; het beveiligingsbeleid en de productiecode zijn
   ongewijzigd. De aangepaste test moet opnieuw in Firefox worden uitgevoerd.
 - De workflow heeft 0.8.0 niet getagd of gepubliceerd.
+
+## Releasepoging 0.8.1 — 23 december 2026
+
+- GitHub Actions-run 51441713842: backend-, frontend- en containerchecks
+  geslaagd. Chromium: 164 geslaagd, één overgeslagen; WebKit: 162 geslaagd,
+  drie overgeslagen. Firefox: 161 geslaagd, twee overgeslagen, twee fouten
+  in de kerstvieringsproef. De daadwerkelijke Web Audio-uitvoer was niet
+  vastgesteld en de overlay verdween tijdens de viewportcontroles.
+- De aangepaste proef gebruikt een vaste klok, controleert afspeelaanroepen
+  met een Web Audio-testdouble en decodeert de twee echte opnames apart.
+  De spelviering wacht ook op het ontgrendelen van de audiocontext.
+  De aangepaste browserproeven moeten opnieuw worden uitgevoerd.
+- 0.8.1 is niet getagd of gepubliceerd.
+- Na de wijziging: 199 backendtests geslaagd, vier overgeslagen en 28
+  frontendtests geslaagd (inclusief vertraagde audio-ontgrendeling en
+  annulering). Ruff, Python- en JavaScript-opmaak, JavaScript-syntaxis en
+  modulecontrole zijn geslaagd.

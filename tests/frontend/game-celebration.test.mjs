@@ -122,3 +122,77 @@ test('success modal has its own lifecycle, restores focus, and respects reduced 
   create()();
   assert.equal(body.querySelector('#game-celebration-dialog'), null);
 });
+
+test('success waits for the audio context to resume, and skips a dismissed celebration', async () => {
+  const { prepareGameCelebrationSound } = await import('../../app/static/js/games/celebration.js');
+  let resume;
+  let played = 0;
+  let context;
+  globalThis.window = {
+    AudioContext: class {
+      constructor() {
+        context = this;
+        this.state = 'suspended';
+        this.currentTime = 0;
+        this.destination = {};
+      }
+      resume() {
+        return new Promise((resolve) => {
+          resume = () => {
+            this.state = 'running';
+            resolve();
+          };
+        });
+      }
+      async decodeAudioData() {
+        return {};
+      }
+      createBufferSource() {
+        return {
+          connect() {
+            return this;
+          },
+          start() {
+            played += 1;
+          }
+        };
+      }
+      createGain() {
+        return {
+          gain: { setValueAtTime() {} },
+          connect() {
+            return this;
+          }
+        };
+      }
+    }
+  };
+  const fetchOriginal = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) });
+  globalThis.matchMedia = () => ({ matches: true });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  try {
+    prepareGameCelebrationSound();
+    const gameDialog = { open: true };
+    celebrateGameCompletion('Alex', gameDialog, games.splits.celebrationVariant, () => true);
+    await settle();
+    assert.equal(played, 0);
+    resume();
+    await settle();
+    assert.equal(played, 1);
+    context.state = 'suspended';
+    prepareGameCelebrationSound();
+    const dismiss = celebrateGameCompletion(
+      'Alex',
+      gameDialog,
+      games.splits.celebrationVariant,
+      () => true
+    );
+    dismiss();
+    resume();
+    await settle();
+    assert.equal(played, 1);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});

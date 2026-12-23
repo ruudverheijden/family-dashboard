@@ -715,14 +715,34 @@ def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
     fetched = []
     p.on("request", lambda request: fetched.append(request.url))
     p.evaluate("""() => {
-      window.gameCelebrationPlayback = 0;
-      const start = AudioBufferSourceNode.prototype.start;
-      AudioBufferSourceNode.prototype.start = function(...args) {
-        window.gameCelebrationPlayback++;
-        document.documentElement.dataset.gameCelebrationPlayback = String(window.gameCelebrationPlayback);
-        return start.apply(this, args);
+      document.documentElement.dataset.gameCelebrationPlayback = '0';
+      // Observe calls at the Web Audio boundary rather than relying on the
+      // runner's audio device or autoplay policy. Decode the actual assets separately.
+      window.AudioContext = class {
+        state = 'running';
+        currentTime = 0;
+        destination = {};
+        async decodeAudioData(bytes) {
+          if (!bytes.byteLength) throw new Error('Empty celebration recording');
+          return {};
+        }
+        createBufferSource() {
+          return {
+            connect() { return this; },
+            start() {
+              const {dataset} = document.documentElement;
+              dataset.gameCelebrationPlayback = String(Number(dataset.gameCelebrationPlayback) + 1);
+            }
+          };
+        }
+        createGain() {
+          return {gain: {setValueAtTime() {}}, connect() { return this; }};
+        }
       };
     }""")
+    # The viewport assertions should not race the 4.6-second auto-dismiss.
+    p.clock.install()
+    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
     p.locator('[data-buy-game="splits"]').click()
     p.locator('[data-splits-total="1"]').click()
     p.locator("[data-splits-start]").click()
@@ -743,7 +763,24 @@ def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
     if sound_enabled:
         expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "1")
     else:
-        assert p.evaluate("window.gameCelebrationPlayback") == 0
+        expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "0")
     modal.get_by_role("button", name="Viering sluiten").click()
     expect(modal).to_have_count(0)
     expect(p.locator("#game-done")).to_be_focused()
+
+
+def test_game_celebration_recordings_decode_in_browser(dashboard):
+    recordings = dashboard.evaluate("""async () => {
+      const context = new AudioContext();
+      try {
+        return await Promise.all(['routine-success-6297', 'santa-ho-ho-ho'].map(async name => {
+          const response = await fetch(`/static/audio/${name}.mp3`);
+          if (!response.ok) throw new Error(`Missing ${name}`);
+          const buffer = await context.decodeAudioData(await response.arrayBuffer());
+          return {name, duration: buffer.duration, channels: buffer.numberOfChannels};
+        }));
+      } finally { await context.close(); }
+    }""")
+    assert len(recordings) == 2
+    for recording in recordings:
+        assert recording["duration"] > 0 and recording["channels"] > 0, recording
