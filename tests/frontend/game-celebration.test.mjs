@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+globalThis.matchMedia = () => ({ matches: false });
+const { celebrationVariant } = await import('../../app/static/js/games/celebration.js');
+const { games } = await import('../../app/static/js/games/registry.js');
+
+test('all registered games have a distinct success theme, overridden by Christmas', () => {
+  const expected = {
+    memory: ['📸', '🖼️', '⭐', '🎉'],
+    orchestra: ['🐸', '🐱', '🐶', '🐤'],
+    maze: ['🐭', '🧀', '⭐', '🎉'],
+    splits: ['🔢', '⭐', '🎉', '➕']
+  };
+  for (const [id, game] of Object.entries(games)) {
+    const variant = game.celebrationVariant;
+    assert.equal(variant.id, id);
+    assert.deepEqual(variant.icons, expected[id]);
+    assert.equal(celebrationVariant(variant, '2026-07-12', 'auto'), variant);
+    assert.equal(celebrationVariant(variant, '2026-12-25', 'off'), variant);
+    assert.equal(celebrationVariant(variant, '2026-12-05', 'auto'), variant);
+    assert.equal(celebrationVariant(variant, '2026-12-27', 'auto'), variant);
+    for (const [date, mode] of [
+      ['2026-12-06', 'auto'],
+      ['2026-12-26', 'auto'],
+      ['2026-07-12', 'on']
+    ]) {
+      assert.deepEqual(celebrationVariant(variant, date, mode), {
+        id: 'christmas',
+        icons: ['🎅', '🎄', '🎁', '🔔', '❄️', '⭐']
+      });
+    }
+  }
+});
+
+const { celebrateGameCompletion } = await import('../../app/static/js/games/celebration.js');
+const { state } = await import('../../app/static/js/state.js');
+
+test('success modal has its own lifecycle, restores focus, and respects reduced motion', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let focused;
+  let reducedMotion = false;
+  class Element {
+    constructor(tag) {
+      this.tag = tag;
+      this.children = [];
+      this.dataset = {};
+      this.style = { setProperty() {} };
+      this.listeners = {};
+    }
+    append(...children) {
+      for (const child of children) {
+        child.parent = this;
+        this.children.push(child);
+      }
+    }
+    querySelector(selector) {
+      for (const child of this.children) {
+        if (selector === `#${child.id}` || selector === `.${child.className}`) return child;
+        const nested = child.querySelector(selector);
+        if (nested) return nested;
+      }
+      return null;
+    }
+    remove() {
+      if (this.parent)
+        this.parent.children = this.parent.children.filter((child) => child !== this);
+    }
+    setAttribute() {}
+    addEventListener(event, callback) {
+      this.listeners[event] = callback;
+    }
+    focus() {
+      focused = this;
+    }
+    showModal() {
+      this.open = true;
+    }
+    close() {
+      this.open = false;
+    }
+  }
+  const body = new Element('body');
+  globalThis.document = {
+    body,
+    createElement: (tag) => new Element(tag),
+    querySelector: (selector) => body.querySelector(selector)
+  };
+  globalThis.matchMedia = (query) => ({
+    matches: query === '(prefers-reduced-motion: reduce)' && reducedMotion
+  });
+  state.screen.christmas = 'on';
+  const gameDialog = new Element('dialog');
+  const done = new Element('button');
+  done.id = 'game-done';
+  gameDialog.append(done);
+  body.append(gameDialog);
+  gameDialog.showModal();
+  const create = () =>
+    celebrateGameCompletion('Alex', gameDialog, games.maze.celebrationVariant, () => false);
+  const cleanup = create();
+  const modal = body.querySelector('#game-celebration-dialog');
+  assert.equal(modal.parent, body);
+  assert.equal(modal.open, true);
+  assert.equal(gameDialog.querySelector('#game-celebration-dialog'), null);
+  assert.equal(modal.querySelector('.routine-celebration').dataset.variant, 'christmas');
+  assert.equal(focused, modal.querySelector('.routine-celebration-close'));
+  let prevented = false;
+  modal.listeners.cancel({ preventDefault: () => (prevented = true) });
+  assert.equal(prevented, true);
+  assert.equal(modal.open, false);
+  assert.equal(focused, done);
+  cleanup(); // Idempotent, including on the next renderer cleanup.
+  assert.equal(body.querySelector('#game-celebration-dialog'), null);
+  create();
+  t.mock.timers.tick(4599);
+  assert.ok(body.querySelector('#game-celebration-dialog'));
+  t.mock.timers.tick(1);
+  assert.equal(body.querySelector('#game-celebration-dialog'), null);
+  assert.equal(focused, done);
+  reducedMotion = true;
+  create()();
+  assert.equal(body.querySelector('#game-celebration-dialog'), null);
+});

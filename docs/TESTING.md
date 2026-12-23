@@ -490,7 +490,7 @@ het oude stappenpakket mag het nieuwe plan niet overschrijven bij groeperen.
 
 `tests/test_games.py` controleert geïsoleerd de HTTP-contracten voor prijsbeheer,
 gereserveerde punten, gelijktijdige aankopen, verzoekdeduplicatie, prijs- en
-sessieversies, verstrijken, stoppen en het afronden van alle drie spellen.
+sessieversies, verstrijken, stoppen en het afronden van alle vier spellen.
 `tests/e2e/test_games.py` controleert aankoop, hervatten na herladen, behoud van
 voortgang/eindtijd, visueel Dierenorkest, prijsbeheer, toegang vanuit kindmodus
 en de drie mobiele/tabletformaten. Aanvullende tests controleren behoud van andere
@@ -528,7 +528,7 @@ De API-regressie controleert het vastleggen en wissen van `feedback`.
 
 
 De volledige Dierenorkest-flow controleert de dierenviering op 390×664,
-750×342 en 768×1024: alleen na alle zes reeksen, alle vier de diersoorten in
+750×342, 1920×1080 en 1080×1920: alleen na alle zes reeksen, alle vier de diersoorten in
 42 vliegende icoontjes, daadwerkelijk zichtbare CSS-opacity, leesbare tekst,
 automatisch en handmatig sluiten, behoud na een laat sessieantwoord en de
 rustige variant bij minder beweging. De geluidstests verwachten standaard
@@ -537,13 +537,22 @@ dekking voor expliciet dempen. De herhaalknop heeft een SVG van minstens 36px.
 De routinevieringstest controleert na hergebruik nog steeds tien verschillende
 thema's en niet-herhalende boodschappen.
 
+De nieuwe feestregressies controleren dat de modale viering en de overlay het
+volledige viewport beslaan (inclusief dashboardhoekpunten), met een focusbare
+sluitknop en focusherstel naar het eindscherm. Doolhof en Memory hebben nu ook
+een eigen variant. Splitspalen controleert de getalkeuze, annuleren zonder
+kosten, invoer met één en twee cijfers, fouten, hervatten en voltooiing. De
+kersttest controleert bij geluid aan/uit de kersticoontjes, het lokale
+kerstmanbestand en de Web Audio-voltooiing; de Node-test controleert de
+seizoensgrenzen, geforceerd aan/uit en de vier normale spelvarianten.
+
 
 De Dierenorkest-layoutregressie controleert ook 1280×900 naast de mobiele en
 tabletformaten. Ze controleert het titelicoon, een breder venster op grotere
 schermen, zichtbare ruimte tussen uitleg en dierenknoppen, en een gecentreerde
 herhaalknop onder het speelbord met ruimte tot de onderrand. De lage liggende
 variant zet de vier dieren op één rij. De bestaande overlay- en vieringstests
-blijven de venstergrenzen en leesbaarheid controleren.
+blijven de venstergrenzen voor de aftelling en de viewportgrenzen voor de viering controleren.
 
 ## Regressies voor frontendprestaties — 4 december 2026
 

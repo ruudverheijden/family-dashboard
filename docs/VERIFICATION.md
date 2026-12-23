@@ -2222,3 +2222,20 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
 - De visuele Chromium-controle liet drie verspringende afdrukken op
   1080 × 1920 en vier gemengde afdrukken op 1920 × 1080 zien.
   Fysieke schermacceptatie staat open.
+
+## Splitspalen en schermvullende spelviering — 23 december 2026
+
+- Backend: 199 tests geslaagd, vier overgeslagen. De nieuwe regel- en API-tests
+  controleren de splitsgetallen 1–20, unieke rijen, nul, tweecijferige antwoorden,
+  ongeldige invoer, voltooiing en verzoekdeduplicatie.
+- Frontend: 27 Node-tests geslaagd, waaronder thema's van alle vier spellen,
+  automatische en geforceerde kerstmodus, de eigen modale lifecycle (met een
+  DOM-testdouble), Escape, automatische verwijdering na 4,6 seconden, focusherstel,
+  minder beweging en numerieke invoer.
+- Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis en modulecontrole
+  (38 modules) zijn geslaagd.
+- De gerichte Chromium-suite (`tests/e2e/test_games.py --browser chromium -q
+  --tb=line -x`) is gestart, maar faalde vóór de eerste testactie bij het starten
+  van Chromium: macOS `bootstrap_check_in` gaf `Permission denied (1100)`.
+  De nieuwe viewport-, interactie- en geluidsregressies zijn daarom nog niet in
+  een echte browser uitgevoerd; ook fysieke Fully Kiosk-acceptatie staat open.

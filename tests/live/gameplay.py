@@ -63,3 +63,9 @@ def finish_memory(api, session):
             if index not in session["board"]["open"] and index not in session["board"]["matched"]:
                 session = move(api, session, index)
     assert session["status"] == "completed"
+
+
+def finish_splits(api, session):
+    for row, number in enumerate(session["board"]["numbers"]):
+        session = move(api, session, f"{row}:{session['board']['total'] - number}")
+    assert session["status"] == "completed"

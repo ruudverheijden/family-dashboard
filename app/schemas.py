@@ -43,6 +43,7 @@ class GamePriceInput(BaseModel):
 class GamePurchaseInput(GamePriceInput):
     request_id: str = Field(min_length=8, max_length=100)
     member_id: str = Field(max_length=100)
+    total: int | None = Field(default=None, strict=True, ge=1, le=20)
 
 
 class GameActionInput(BaseModel):

@@ -5,6 +5,7 @@ import { actions } from '../actions.js';
 import { toast } from '../dialogs.js';
 import { icon } from '../icons.js';
 import { games } from './registry.js';
+import { celebrateGameCompletion, prepareGameCelebrationSound } from './celebration.js';
 
 const purchaseRetries = new Map();
 let dialog,
@@ -18,7 +19,7 @@ let moveRetry = null;
 let purchasePending = false;
 
 export function isGameOpen() {
-  return Boolean(dialog?.open);
+  return purchasePending || Boolean(dialog?.open);
 }
 
 export function gamesView() {
@@ -129,14 +130,16 @@ function draw(next) {
     clearInterval(timer);
     if (completedNow) {
       const member = state.data.members.find((person) => person.id === session.member_id);
-      cleanup =
-        games[session.game_id].celebrateCompletion?.(member?.name || 'topper', dialog) ||
-        (() => {});
+      cleanup = celebrateGameCompletion(
+        member?.name || 'topper',
+        dialog,
+        games[session.game_id].celebrationVariant,
+        () => soundEnabled
+      );
     }
   }
-  if (dialog.open) {
+  if (dialog.open && !$('#game-celebration-dialog')?.open) {
     const target =
-      dialog.querySelector('.routine-celebration-close') ||
       $('#game-done') ||
       (focusKey
         ? dialog.querySelector(`[data-game-control="${CSS.escape(focusKey)}"]:not(:disabled)`)
@@ -149,6 +152,11 @@ function draw(next) {
 
 async function send(action, value = null) {
   if (pending || session?.status !== 'active') return;
+  if (moveRetry && (moveRetry.action !== action || moveRetry.value !== value)) {
+    $('#game-error').textContent = 'Probeer eerst dezelfde zet opnieuw te versturen.';
+    return 'retry';
+  }
+  if (action === 'move' && soundEnabled) prepareGameCelebrationSound();
   pending = true;
   moveRetry ||= { request_id: uuid(), version: session.version, action, value };
   try {
@@ -159,12 +167,14 @@ async function send(action, value = null) {
     moveRetry = null;
     draw(next);
     if ($('#game-error')) $('#game-error').textContent = '';
+    return next;
   } catch (e) {
     if (e.status && e.status < 500) moveRetry = null;
     if (e.status === 409) await sync(true);
     if ($('#game-error'))
       $('#game-error').textContent =
         e.message + (moveRetry ? ' Tik nogmaals om dezelfde zet opnieuw te versturen.' : '');
+    return moveRetry ? 'retry' : null;
   } finally {
     pending = false;
   }
@@ -197,7 +207,7 @@ function open(next) {
       if ($('#game-countdown'))
         $('#game-countdown').textContent = remaining <= 30 ? `Nog ${remaining} seconden` : '';
       if (!remaining) draw({ ...session, status: 'expired' });
-      else if (!pending) sync();
+      else if (!pending && !moveRetry) sync();
     }, 1000);
 }
 
@@ -210,6 +220,17 @@ async function buy(id, button) {
   const key = `${memberId}:${id}:${game.version}`;
   let body = purchaseRetries.get(key);
   try {
+    if (!body && games[id].chooseOptions) {
+      const options = await games[id].chooseOptions(game.price);
+      if (!options) return;
+      body = {
+        request_id: uuid(),
+        member_id: memberId,
+        price: game.price,
+        version: game.version,
+        ...options
+      };
+    }
     // Verify selected photos load before spending points. No independent photo cache.
     if (id === 'memory' && !body) {
       try {

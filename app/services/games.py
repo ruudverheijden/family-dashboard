@@ -77,12 +77,16 @@ def record(db, request_id, fingerprint, result):
 def purchase(game_id, body, database, photos):
     if game_id not in GAMES:
         raise DomainError(404, "Spel niet gevonden.")
+    if (game_id == "splits") != (body.total is not None):
+        raise DomainError(422, "Kies een splitsgetal van 1 tot en met 20 voor Splitspalen.")
     # Snapshot before the transaction: preserve photo-lock/database lock order.
     available_photos = photos.snapshot() if game_id == "memory" else []
     with database.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         fingerprint, previous = previous_request(
-            db, body.request_id, {"kind": "game-purchase", "game": game_id, **body.model_dump()}
+            db,
+            body.request_id,
+            {"kind": "game-purchase", "game": game_id, **body.model_dump(exclude_none=True)},
         )
         if previous:
             # Re-read current state: retrying a purchase never resets its board or timer.
@@ -100,6 +104,11 @@ def purchase(game_id, body, database, photos):
             raise DomainError(409, "Selecteer eerst een Immich-album met minstens 6 foto’s.")
         if point_balances(db)[body.member_id]["available"] < game["price"]:
             raise DomainError(409, "Je hebt nog niet genoeg beschikbare punten.")
+        board = (
+            GAMES[game_id].create(available_photos, total=body.total)
+            if body.total is not None
+            else GAMES[game_id].create(available_photos)
+        )
         session_id = str(uuid.uuid4())
         db.execute(
             "INSERT INTO game_sessions VALUES (?,?,?,?,?,?,?,?)",
@@ -111,7 +120,7 @@ def purchase(game_id, body, database, photos):
                 time.time() + SESSION_SECONDS,
                 "active",
                 1,
-                json.dumps(GAMES[game_id].create(available_photos)),
+                json.dumps(board),
             ),
         )
         db.execute(

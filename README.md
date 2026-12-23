@@ -635,8 +635,8 @@ De broncode is daarmee beschikbaar voor niet-commercieel gebruik; dit is geen on
 
 ## Spelletjes als puntenbeloning
 
-Het eigen hoofdtabblad **Spelletjes** bevat Foto-memory, Dierenorkest en
-Doolhofavontuur. Ook vanuit de kindmodus is er een knop naar de spelletjes.
+Het eigen hoofdtabblad **Spelletjes** bevat Foto-memory, Dierenorkest,
+Doolhofavontuur en Splitspalen. Ook vanuit de kindmodus is er een knop naar de spelletjes.
 Kies een gezinslid en tik op **Speel voor … punten**. Een aankoop schrijft de
 punten direct af; er is geen aparte oudergoedkeuring. Punten die al voor een
 gewone beloningsaanvraag gereserveerd zijn, kunnen niet worden uitgegeven.
@@ -663,11 +663,21 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   uitleg en dierenknoppen. De grote ronde pijlen bij **Opnieuw**, midden
   onderaan, herhalen de aanwijzingen. Na alle zes
   reeksen volgt dezelfde feestanimatie als bij routines, met kikker, poes, hond
-  en kuiken als vliegende icoontjes. De animatie sluit vanzelf na 4,6 seconden
-  of via **Verder**. Bij de apparaatvoorkeur voor minder beweging blijft het
-  rustige eindscherm staan.
+  en kuiken als vliegende icoontjes (buiten de kerstmodus).
 - **Doolhofavontuur:** breng de muis naar de kaas in één willekeurig doolhof,
   met de grote schermpijlen in kruisvorm of de pijltjestoetsen.
+- **Splitspalen:** kies vóór aankoop een totaal van 1 t/m 20. Vul rechts in de
+  splitspaal het ontbrekende getal in met de cijfers 0–9, ⌫ om te wissen en het
+  vinkje om te controleren. Ook antwoorden met twee cijfers zijn mogelijk.
+  Er zijn maximaal zes unieke rijen; fouten kun je zonder straf opnieuw proberen.
+
+Bij het voltooien van elk spel verschijnt een **schermvullende feestanimatie**
+met de naam van de speler en spelgebonden vliegende icoontjes. In de kerstmodus
+zijn dit kerstmannen, kerstbomen, cadeaus, bellen, sneeuwvlokken en sterren;
+het voltooiingsgeluid wordt het kerstman-geluid. Geluid uit dempt ook de viering.
+Na 4,6 seconden, via **Verder** of Escape verschijnt het normale einde van het
+spel. Bij de apparaatvoorkeur voor minder beweging verschijnt alleen dat rustige
+scherm, zonder feestanimatie.
 
 Elke sessie eindigt bij het speldoel, bij bevestigd stoppen of na maximaal
 3 minuten. Bij **Stoppen** kies je in een popup voor **Verder spelen** of

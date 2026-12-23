@@ -28,7 +28,10 @@ def test_games_open_below_immich(dashboard):
     expect(album_picker).to_be_visible()
 
 
-def prepare(page):
+def prepare(page, christmas="off"):
+    page.add_init_script(
+        f"localStorage.setItem('samen-screen', JSON.stringify({{christmas:'{christmas}'}}))"
+    )
     url = page.url.rstrip("/")
     assert page.request.post(url + "/api/login", headers=HEAD, data={"password": PASSWORD}).ok
     member_id = str(uuid.uuid4())
@@ -60,6 +63,27 @@ def prepare(page):
 
 def active(page, url):
     return page.request.get(url + "/api/state").json()["game_sessions"][0]
+
+
+def assert_fullscreen_celebration(page, variant, icons):
+    modal = page.locator("#game-celebration-dialog")
+    celebration = modal.locator(f'.routine-celebration[data-variant="{variant}"]')
+    expect(modal).to_be_visible()
+    expect(celebration).to_be_visible()
+    expect(celebration.locator("h2")).to_contain_text("Alex")
+    expect(celebration.locator(".routine-celebration-icon")).to_have_count(42)
+    assert set(celebration.locator(".routine-celebration-icon").all_text_contents()) == icons
+    for width, height in [(390, 664), (750, 342), (1920, 1080), (1080, 1920)]:
+        page.set_viewport_size({"width": width, "height": height})
+        for locator in [modal, celebration]:
+            box = locator.bounding_box()
+            assert abs(box["x"]) <= 1 and abs(box["y"]) <= 1, box
+            assert abs(box["width"] - width) <= 1 and abs(box["height"] - height) <= 1, box
+        assert modal.evaluate("""el => [[1,1],[innerWidth-2,innerHeight-2]].every(
+            ([x,y]) => el.contains(document.elementFromPoint(x,y)))""")
+        expect(celebration.locator("h2")).to_be_in_viewport(ratio=1)
+        expect(modal.get_by_role("button", name="Viering sluiten")).to_be_in_viewport(ratio=1)
+    return modal
 
 
 def test_maze_purchase_resume_complete_and_layout(dashboard):
@@ -129,6 +153,11 @@ def test_maze_purchase_resume_complete_and_layout(dashboard):
     for direction in path:
         with p.expect_response("**/actions"):
             p.get_by_role("button", name=direction, exact=True).click()
+    modal = assert_fullscreen_celebration(p, "maze", {"🐭", "🧀", "⭐", "🎉"})
+    expect(modal.get_by_role("button", name="Viering sluiten")).to_be_focused()
+    p.keyboard.press("Escape")
+    expect(modal).to_have_count(0)
+    expect(p.locator("#game-done")).to_be_focused()
     expect(p.get_by_text("Goed gedaan! Je spel is klaar.")).to_be_visible()
     for width, height in [(390, 664), (750, 342), (768, 1024)]:
         p.set_viewport_size({"width": width, "height": height})
@@ -179,21 +208,20 @@ def test_orchestra_visual_sequence_and_single_session(dashboard, reduced_motion,
         for route in delayed_polls:
             route.fulfill(response=route.fetch())
         p.unroute(poll_url)
-    celebration = p.locator('#game-dialog .routine-celebration[data-variant="orchestra"]')
+    celebration = p.locator(
+        '#game-celebration-dialog .routine-celebration[data-variant="orchestra"]'
+    )
     if reduced_motion == "reduce":
-        expect(celebration).to_have_count(0)
+        expect(p.locator("#game-celebration-dialog")).to_have_count(0)
     else:
         expect(celebration).to_be_visible()
         expect(celebration.locator("h2")).to_contain_text("Alex")
         icons = celebration.locator(".routine-celebration-icon").all_text_contents()
         assert len(icons) == 42
         assert set(icons) == {"🐸", "🐱", "🐶", "🐤"}
+        assert_fullscreen_celebration(p, "orchestra", {"🐸", "🐱", "🐶", "🐤"})
         p.clock.resume()
         expect(celebration).to_have_css("opacity", "1")
-        for width, height in [(390, 664), (750, 342), (768, 1024)]:
-            p.set_viewport_size({"width": width, "height": height})
-            expect(celebration.locator("h2")).to_be_in_viewport(ratio=1)
-            expect(p.get_by_role("button", name="Viering sluiten")).to_be_in_viewport(ratio=1)
         if close_manually:
             p.get_by_role("button", name="Viering sluiten").click()
             expect(celebration).to_have_count(0)
@@ -295,6 +323,10 @@ def test_memory_own_photos_and_preflight_failure(dashboard, immich_server):
             matched.update([other, index])
         else:
             found[photo] = index
+    expect(
+        p.locator('#game-celebration-dialog .routine-celebration[data-variant="memory"]')
+    ).to_be_visible()
+    p.get_by_role("button", name="Viering sluiten").click()
     expect(p.get_by_text("Goed gedaan! Je spel is klaar.")).to_be_visible()
     assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
 
@@ -582,3 +614,135 @@ def test_orchestra_recording_can_play_by_default(dashboard):
     assert results[0]["src"].endswith(["frog.wav", "cat.wav", "dog.wav", "chick.wav"][first])
     expect(p.locator("#orchestra-audio-notice")).to_be_empty()
     p.get_by_role("button", name="Geluid uitzetten", exact=True).click()
+
+
+def test_splits_picker_touch_keypad_feedback_resume_and_completion(dashboard):
+    p = dashboard
+    p.set_viewport_size({"width": 390, "height": 664})
+    url, member = prepare(p)
+    p.locator('[data-buy-game="splits"]').click()
+    picker = p.locator("#splits-picker")
+    expect(picker).to_be_visible()
+    expect(picker.locator("[data-splits-total]")).to_have_count(20)
+    picker.locator('[data-splits-total="20"]').click()
+    expect(picker.locator(".splits-selection")).to_contain_text("20")
+    picker.get_by_role("button", name="Annuleren").click()
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 30
+    p.locator('[data-buy-game="splits"]').click()
+    picker.locator('[data-splits-total="20"]').click()
+    picker.get_by_role("button", name="Start voor 5 punten").click()
+    expect(p.locator("#game-dialog")).to_be_visible()
+    session = active(p, url)
+    assert session["board"]["total"] == 20
+    expect(p.locator(".splits-roof")).to_have_text("20")
+    assert len(session["board"]["numbers"]) == 6
+    for width, height in [(390, 664), (750, 342), (768, 1024), (1920, 1080)]:
+        p.set_viewport_size({"width": width, "height": height})
+        for button in p.locator("[data-number-key], [data-splits-row]").all():
+            box = button.bounding_box()
+            assert box["height"] >= 48 - 0.001
+            assert box["width"] >= 48 - 0.001
+        assert p.locator("#game-dialog").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        tower = p.locator(".splits-tower").bounding_box()
+        keys = p.locator(".number-pad").bounding_box()
+        assert keys["x"] >= tower["x"] + tower["width"]
+    p.set_viewport_size({"width": 390, "height": 664})
+    row = p.locator('[data-splits-row="2"]')
+    row.click()
+    expect(row).to_have_attribute("aria-pressed", "true")
+    p.locator('[data-number-key="9"]').click()
+    p.locator('[data-number-key="9"]').click()
+    expect(row).to_have_text("99")
+    p.locator('[data-number-key="delete"]').click()
+    expect(row).to_have_text("9")
+    p.locator('[data-number-key="9"]').click()
+    p.get_by_role("button", name="Controleer antwoord").click()
+    expect(p.locator(".splits-feedback")).to_have_text("Probeer het nog eens!")
+    expect(row).to_have_attribute("aria-pressed", "true")
+    expect(row).to_have_text("–")
+    assert active(p, url)["board"]["answers"] == [None] * 6
+
+    def fill_answer(index, answer):
+        p.locator(f'[data-splits-row="{index}"]').click()
+        for digit in str(answer):
+            p.locator(f'[data-number-key="{digit}"]').click()
+        p.get_by_role("button", name="Controleer antwoord").click()
+
+    answer = 20 - session["board"]["numbers"][2]
+    fill_answer(2, answer)
+    expect(row).to_have_text(str(answer))
+    expect(row).to_be_disabled()
+    expect(p.locator('[data-splits-row="3"]')).to_have_attribute("aria-pressed", "true")
+    p.reload()
+    p.get_by_role("button", name="Spelletjes", exact=True).click()
+    p.locator(".game-profiles button").filter(has_text="Alex").click()
+    p.get_by_role("button", name="Verder spelen").click()
+    expect(row).to_have_text(str(answer))
+    expect(row).to_be_disabled()
+    assert active(p, url)["expires_at"] == session["expires_at"]
+    for index, number in enumerate(session["board"]["numbers"]):
+        if index != 2:
+            fill_answer(index, 20 - number)
+            if index != 5:
+                expect(p.locator(f'[data-splits-row="{index}"]')).to_be_disabled()
+    expect(
+        p.locator('#game-celebration-dialog .routine-celebration[data-variant="splits"]')
+    ).to_be_visible()
+    p.get_by_role("button", name="Viering sluiten").click()
+    expect(p.get_by_text("Goed gedaan! Je spel is klaar.")).to_be_visible()
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
+    p.get_by_role("button", name="Terug naar het dashboard").click()
+    p.locator('[data-buy-game="splits"]').click()
+    picker.locator('[data-splits-total="1"]').click()
+    picker.get_by_role("button", name="Start voor 5 punten").click()
+    expect(p.locator("[data-splits-row]")).to_have_count(2)
+    session = active(p, url)
+    zero = session["board"]["numbers"].index(1)
+    fill_answer(zero, 0)
+    expect(p.locator(f'[data-splits-row="{zero}"]')).to_have_text("0")
+    expect(p.locator(f'[data-splits-row="{zero}"]')).to_have_class("splits-answer solved")
+    p.get_by_role("button", name="Stoppen", exact=True).click()
+    p.get_by_role("button", name="Ja, stoppen").click()
+    expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
+
+
+@pytest.mark.parametrize("sound_enabled", [True, False])
+def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
+    p = dashboard
+    p.emulate_media(reduced_motion="no-preference")
+    url, _ = prepare(p, christmas="on")
+    expect(p.locator("html")).to_have_class("christmas")
+    fetched = []
+    p.on("request", lambda request: fetched.append(request.url))
+    p.evaluate("""() => {
+      window.gameCelebrationPlayback = 0;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function(...args) {
+        window.gameCelebrationPlayback++;
+        return start.apply(this, args);
+      };
+    }""")
+    p.locator('[data-buy-game="splits"]').click()
+    p.locator('[data-splits-total="1"]').click()
+    p.locator("[data-splits-start]").click()
+    expect(p.locator("#game-dialog")).to_be_visible()
+    if not sound_enabled:
+        p.get_by_role("button", name="Geluid uitzetten").click()
+    session = active(p, url)
+    for row, number in enumerate(session["board"]["numbers"]):
+        p.locator(f'[data-splits-row="{row}"]').click()
+        p.locator(f'[data-number-key="{1 - number}"]').click()
+        p.get_by_role("button", name="Controleer antwoord").click()
+        if row == 0:
+            expect(p.locator('[data-splits-row="0"]')).to_have_class("splits-answer solved")
+            expect(p.locator("#game-celebration-dialog")).to_have_count(0)
+    modal = assert_fullscreen_celebration(p, "christmas", {"🎅", "🎄", "🎁", "🔔", "❄️", "⭐"})
+    assert any(url.endswith("/santa-ho-ho-ho.mp3") for url in fetched) == sound_enabled
+    assert not any(url.endswith("/routine-success-6297.mp3") for url in fetched)
+    if sound_enabled:
+        p.wait_for_function("window.gameCelebrationPlayback === 1")
+    else:
+        assert p.evaluate("window.gameCelebrationPlayback") == 0
+    modal.get_by_role("button", name="Viering sluiten").click()
+    expect(modal).to_have_count(0)
+    expect(p.locator("#game-done")).to_be_focused()

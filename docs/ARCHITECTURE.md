@@ -253,17 +253,27 @@ visueel spelen blijft mogelijk. Zie `ORCHESTRA_AUDIO.md` voor bronopnames,
 licenties en de bewerkingen van de lokale WAV-bestanden.
 
 
-Een renderer kan ook `celebrateCompletion(memberName, container)` aanbieden.
-De sessiecoördinator roept deze alleen aan bij de overgang van actief naar
-voltooid en bewaart de teruggegeven opruimfunctie. Dierenorkest gebruikt de
-bestaande routineviering met een eigen dierenvariant; de routinevariantrotatie
-blijft onafhankelijk. `celebrateRoutineCompletion` accepteert optioneel een
-variant en een sluitcallback en geeft een idempotente opruimfunctie terug.
-Ongewijzigde terminale sessieantwoorden bouwen de modal niet opnieuw op, zodat
-een laat pollingantwoord de viering niet afbreekt of opnieuw start. De viering
-respecteert minder beweging en wordt opgeruimd bij sluiten of een nieuw spel.
-Geluid begint aan; de keuze voor dempen blijft binnen de geladen pagina behouden.
+Splitspalen kiest vóór aankoop via de optionele rendererhook `chooseOptions()`
+een `total` van 1–20. Het veld is verplicht voor Splitspalen en maakt deel uit
+van de aankoopfingerprint; bij afwezigheid blijft de oude fingerprint gelijk.
+De engine verwerkt scalaire zetten `rij:antwoord`; alleen juiste antwoorden
+worden opgeslagen. De renderer beheert conceptinvoer privé en gebruikt
+`number-pad.js`. Bij een onzeker HTTP-antwoord blijft de oorspronkelijke zet
+vaststaan tot dezelfde zet is bevestigd.
 
+Elke renderer exporteert een `celebrationVariant` met spel-ID en icoontjes.
+De sessiecoördinator roept `celebrateGameCompletion()` uit `games/celebration.js`
+alleen aan bij de overgang van actief naar voltooid en bewaart de opruimfunctie.
+De helper hergebruikt de routineviering in een afzonderlijke schermvullende
+`dialog` in de browser-toplaag, zodat het effect niet wordt begrensd door de
+vervaagde spelmodal. Kerstmodus volgt `christmasStatus()` en vervangt zowel de
+icoontjes als het voltooiingsgeluid. Web Audio wordt tijdens een gebruikerszet
+voorbereid, nooit bij een gewone poll. De routinevariantrotatie blijft
+onafhankelijk. De bovenliggende viering sluit via Verder, Escape of na 4,6
+seconden, ruimt zichzelf idempotent op en herstelt focus op het einde van het
+spel. Ongewijzigde terminale sessieantwoorden herstarten de viering niet.
+Minder beweging toont alleen het rustige eindscherm; geluid begint aan en de
+keuze voor dempen blijft binnen de geladen pagina behouden.
 
 De spelmodal krijgt `data-game` voor gescheiden layoutregels per spel. Een
 renderer kan optioneel `titleIcon` aanbieden; de sessiecoördinator ontsnapt die

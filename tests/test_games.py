@@ -203,3 +203,35 @@ def test_maze_is_solvable_and_completion_ends_session(client):
         session = move(client, session, direction).json()
     assert session["status"] == "completed"
     assert session["board"]["position"] == [7, 7]
+
+
+def test_splits_purchase_validation_retry_and_completion(client):
+    member = funded_member(client)
+    for total in (None, 0, 21, True, 1.5, "10"):
+        assert buy(client, member, "splits", total=total)[0].status_code == 422
+    assert buy(client, member, "maze", total=10)[0].status_code == 422
+    assert client.get("/api/state").json()["balances"][member]["available"] == 30
+    response, body = buy(client, member, "splits", total=1)
+    assert response.status_code == 200
+    session = response.json()
+    initial = session
+    assert session["board"]["total"] == 1
+    assert len(session["board"]["numbers"]) == 2
+    assert client.post("/api/games/splits/sessions", json=body).json() == session
+    assert client.post("/api/games/splits/sessions", json={**body, "total": 2}).status_code == 409
+    row = session["board"]["numbers"].index(1)
+    wrong = move(client, session, f"{row}:1").json()
+    assert wrong["board"]["feedback"] == "mistake"
+    assert wrong["board"]["answers"] == [None, None]
+    request_id = str(uuid.uuid4())
+    session = move(client, wrong, f"{row}:0", request_id=request_id).json()
+    assert session["board"]["answers"][row] == 0
+    assert move(client, wrong, f"{row}:0", request_id=request_id).json() == session
+    assert move(client, wrong, f"{row}:0").status_code == 409
+    assert move(client, session, f"{row}:0").status_code == 422
+    assert client.get(f"/api/game-sessions/{session['id']}").json() == session
+    assert session["expires_at"] == initial["expires_at"]
+    session = move(client, session, f"{1 - row}:1").json()
+    assert session["status"] == "completed"
+    assert client.post("/api/games/splits/sessions", json=body).json() == session
+    assert client.get("/api/state").json()["balances"][member]["available"] == 25

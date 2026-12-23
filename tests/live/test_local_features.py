@@ -2,7 +2,7 @@
 
 from uuid import uuid4
 
-from gameplay import finish_maze, finish_orchestra
+from gameplay import finish_maze, finish_orchestra, finish_splits
 from playwright.sync_api import expect
 
 
@@ -59,10 +59,13 @@ def test_local_features_without_replaced_data(live_page, live_app):
                 "member_id": member,
                 "price": game["price"],
                 "version": game["version"],
+                **({"total": 20} if game["id"] == "splits" else {}),
             },
         )
         if game["id"] == "maze":
             finish_maze(api, session)
+        elif game["id"] == "splits":
+            finish_splits(api, session)
         else:
             finish_orchestra(api, session)
     grocery = entity(api, "groceries", {"name": "Melk"})

@@ -1,4 +1,3 @@
-import { celebrateRoutineCompletion } from '../celebrations.js';
 import { icon } from '../icons.js';
 import { playAnimal, playError, preloadAudio } from './orchestra-audio.js';
 export { stopAudio } from './orchestra-audio.js';
@@ -121,16 +120,4 @@ export function mount(root, board, move, sound) {
   };
 }
 
-export function celebrateCompletion(memberName, container) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  container.classList.add('game-celebrating');
-  return celebrateRoutineCompletion(
-    memberName,
-    container,
-    { id: 'orchestra', icons: animals.map(([emoji]) => emoji) },
-    () => {
-      container.classList.remove('game-celebrating');
-      if (container.open) container.querySelector('#game-done')?.focus();
-    }
-  );
-}
+export const celebrationVariant = { id: 'orchestra', icons: animals.map(([emoji]) => emoji) };
