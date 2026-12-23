@@ -2239,3 +2239,14 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   van Chromium: macOS `bootstrap_check_in` gaf `Permission denied (1100)`.
   De nieuwe viewport-, interactie- en geluidsregressies zijn daarom nog niet in
   een echte browser uitgevoerd; ook fysieke Fully Kiosk-acceptatie staat open.
+
+## Releasepoging 0.8.0 — 23 december 2026
+
+- GitHub Actions-run 51439009264: backend-, frontend- en containerchecks
+  geslaagd. Chromium: 164 geslaagd, één overgeslagen; WebKit: 162 geslaagd,
+  drie overgeslagen. Firefox: 162 geslaagd, twee overgeslagen, één fout.
+- De fout betrof de geluidsregressie: Firefox blokkeerde de Playwright-aanroep
+  `wait_for_function` onder het Content Security Policy. De test observeert nu
+  een DOM-attribuut; het beveiligingsbeleid en de productiecode zijn
+  ongewijzigd. De aangepaste test moet opnieuw in Firefox worden uitgevoerd.
+- De workflow heeft 0.8.0 niet getagd of gepubliceerd.

@@ -719,6 +719,7 @@ def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function(...args) {
         window.gameCelebrationPlayback++;
+        document.documentElement.dataset.gameCelebrationPlayback = String(window.gameCelebrationPlayback);
         return start.apply(this, args);
       };
     }""")
@@ -740,7 +741,7 @@ def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
     assert any(url.endswith("/santa-ho-ho-ho.mp3") for url in fetched) == sound_enabled
     assert not any(url.endswith("/routine-success-6297.mp3") for url in fetched)
     if sound_enabled:
-        p.wait_for_function("window.gameCelebrationPlayback === 1")
+        expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "1")
     else:
         assert p.evaluate("window.gameCelebrationPlayback") == 0
     modal.get_by_role("button", name="Viering sluiten").click()
