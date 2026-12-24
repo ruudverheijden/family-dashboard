@@ -706,22 +706,24 @@ def test_splits_picker_touch_keypad_feedback_resume_and_completion(dashboard):
     expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
 
 
+@pytest.mark.smoke
 @pytest.mark.parametrize("sound_enabled", [True, False])
 def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
     p = dashboard
     p.emulate_media(reduced_motion="no-preference")
-    url, _ = prepare(p, christmas="on")
-    expect(p.locator("html")).to_have_class("christmas")
-    fetched = []
-    p.on("request", lambda request: fetched.append(request.url))
-    p.evaluate("""() => {
-      document.documentElement.dataset.gameCelebrationPlayback = '0';
-      // Observe calls at the Web Audio boundary rather than relying on the
-      // runner's audio device or autoplay policy. Decode the actual assets separately.
+    # Install before prepare reloads the document: the reminder unlock handler
+    # creates the shared AudioContext on the very first pointerdown.
+    # A constructor replacement after selecting the profile cannot intercept it.
+    p.add_init_script("""
+      window.gameCelebrationAudioContexts = 0;
       window.AudioContext = class {
         state = 'running';
         currentTime = 0;
         destination = {};
+        constructor() {
+          window.gameCelebrationAudioContexts++;
+          document.documentElement.dataset.gameCelebrationPlayback = '0';
+        }
         async decodeAudioData(bytes) {
           if (!bytes.byteLength) throw new Error('Empty celebration recording');
           return {};
@@ -739,7 +741,15 @@ def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
           return {gain: {setValueAtTime() {}}, connect() { return this; }};
         }
       };
-    }""")
+    """)
+    url, _ = prepare(p, christmas="on")
+    expect(p.locator("html")).to_have_class("christmas")
+    # Verify that the shared context actually comes from our test double.
+    # Otherwise a passing mute check could conceal an unobserved native context.
+    assert p.evaluate("window.gameCelebrationAudioContexts") == 1
+    expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "0")
+    fetched = []
+    p.on("request", lambda request: fetched.append(request.url))
     # The viewport assertions should not race the 4.6-second auto-dismiss.
     p.clock.install()
     p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
@@ -757,6 +767,7 @@ def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
         if row == 0:
             expect(p.locator('[data-splits-row="0"]')).to_have_class("splits-answer solved")
             expect(p.locator("#game-celebration-dialog")).to_have_count(0)
+            expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "0")
     modal = assert_fullscreen_celebration(p, "christmas", {"🎅", "🎄", "🎁", "🔔", "❄️", "⭐"})
     assert any(url.endswith("/santa-ho-ho-ho.mp3") for url in fetched) == sound_enabled
     assert not any(url.endswith("/routine-success-6297.mp3") for url in fetched)

@@ -543,7 +543,12 @@ sluitknop en focusherstel naar het eindscherm. Doolhof en Memory hebben nu ook
 een eigen variant. Splitspalen controleert de getalkeuze, annuleren zonder
 kosten, invoer met één en twee cijfers, fouten, hervatten en voltooiing. De
 kersttest controleert bij geluid aan/uit de kersticoontjes, het lokale
-kerstmanbestand en de Web Audio-voltooiing; de Node-test controleert de
+kerstmanbestand en de Web Audio-voltooiing. Deze test draait ook in de korte
+Chromium-suite. De audiotestdouble wordt vóór het herladen geïnstalleerd,
+omdat de herinneringsmodule de gedeelde audiocontext al bij de eerste aanraking
+maakt. De proef controleert dat die context daadwerkelijk door de testdouble
+is gemaakt. Een aparte browsertest decodeert de twee echte opnames; fysieke
+audio-uitvoer blijft een apparaatcheck. De Node-test controleert de
 seizoensgrenzen, geforceerd aan/uit en de vier normale spelvarianten.
 
 

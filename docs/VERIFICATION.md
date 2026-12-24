@@ -2267,3 +2267,27 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   frontendtests geslaagd (inclusief vertraagde audio-ontgrendeling en
   annulering). Ruff, Python- en JavaScript-opmaak, JavaScript-syntaxis en
   modulecontrole zijn geslaagd.
+
+## Releasepoging 0.8.2 en reparatie geluidsproef — 24 december 2026
+
+- GitHub Actions-run 51445188814: backend-, frontend- en containerchecks
+  geslaagd. Chromium: 164 geslaagd, één overgeslagen; WebKit: 162 geslaagd,
+  drie overgeslagen; Firefox: 163 geslaagd, twee overgeslagen. In elke browser
+  faalde uitsluitend de kerstvieringsproef met geluid aan: de afspeelteller
+  bleef op nul. Beide echte opnames konden wel worden gedecodeerd. 0.8.2
+  is niet getagd of gepubliceerd.
+- Oorzaak in de testopzet: de herinneringsmodule maakt de gedeelde AudioContext
+  bij de eerste pointerdown. `prepare()` selecteerde het spelprofiel voordat de
+  test de audioconstructor verving, waardoor de teller de afspeelaanroep op de
+  bestaande context niet kon waarnemen. De proef installeert de testdouble nu
+  vóór het herladen, verifieert de aanmaak van de gedeelde context en controleert
+  expliciet dat er vóór de voltooiing niets wordt afgespeeld. Productiecode
+  en beveiligingsbeleid zijn ongewijzigd.
+- Een gerichte lokale Chromium-poging vóór de wijziging strandde bij browserstart
+  op macOS `bootstrap_check_in: Permission denied (1100)`; daarom is een
+  gerichte browseracceptatie in GitHub Actions nodig.
+- Na de wijziging: 199 backendtests geslaagd, vier overgeslagen en 28
+  frontendtests geslaagd. Ruff, Python-, CSS- en JavaScript-opmaak,
+  JavaScript-syntaxis en modulecontrole zijn geslaagd. De korte suite
+  verzamelt nu beide kerstvieringsvarianten. De browsermatrix van 0.8.3
+  is nog niet uitgevoerd.
