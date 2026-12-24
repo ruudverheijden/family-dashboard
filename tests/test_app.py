@@ -728,6 +728,112 @@ def test_points_adjustment_requires_admin(client):
     assert response.status_code == 401
 
 
+def test_timer_penalty_is_atomic_idempotent_and_protects_reserved_points(client):
+    alex, created = create(client, "members", {"name": "Alex", "color": "#aa7755"})
+    assert created.status_code == 200
+    sam, created = create(client, "members", {"name": "Sam", "color": "#aa7755"})
+    assert created.status_code == 200
+    for member, amount in [(alex, 5), (sam, 10)]:
+        assert (
+            client.post(
+                "/api/admin/points/adjustments",
+                json={"request_id": str(uuid.uuid4()), "member_id": member, "amount": amount},
+            ).status_code
+            == 200
+        )
+    reward, _ = create(client, "rewards", {"title": "Sticker", "price": 4})
+    assert (
+        client.post(
+            "/api/reward-requests",
+            json={"request_id": str(uuid.uuid4()), "member_id": alex, "reward_id": reward},
+        ).status_code
+        == 200
+    )
+    route = "/api/admin/timers/penalties"
+    timer_id = str(uuid.uuid4())
+    payload = {
+        "timer_id": timer_id,
+        "points": 3,
+        "deductions": [{"member_id": alex, "amount": 1}, {"member_id": sam, "amount": 3}],
+    }
+    # The entire transaction is rejected if the preview for either child is stale.
+    stale = payload | {
+        "deductions": [{"member_id": alex, "amount": 1}, {"member_id": sam, "amount": 2}]
+    }
+    assert client.post(route, json=stale).status_code == 409
+    before = client.get("/api/state").json()
+    assert before["balances"][alex]["balance"] == 5
+    assert before["balances"][sam]["balance"] == 10
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: client.post(route, json=payload), range(2)))
+    response = results[0]
+    assert all(result.status_code == 200 for result in results)
+    assert results[1].json() == response.json()
+    assert (
+        client.post(
+            route, json=payload | {"deductions": list(reversed(payload["deductions"]))}
+        ).json()
+        == response.json()
+    )
+    assert client.post(route, json=stale).status_code == 409
+    state = client.get("/api/state").json()
+    assert state["balances"][alex] == {"balance": 4, "reserved": 4, "available": 0}
+    assert state["balances"][sam]["balance"] == 7
+    transactions = [t for t in state["point_transactions"] if t["reason"] == "timer-penalty"]
+    assert {t["member_id"]: t["amount"] for t in transactions} == {alex: -1, sam: -3}
+    assert all(t["related_id"] == timer_id for t in transactions)
+    # A decision with no available points is also final and cannot deduct on a later retry.
+    zero = {
+        "timer_id": str(uuid.uuid4()),
+        "points": 3,
+        "deductions": [{"member_id": alex, "amount": 0}],
+    }
+    zero_result = client.post(route, json=zero)
+    assert zero_result.status_code == 200
+    assert (
+        client.post(
+            "/api/admin/points/adjustments",
+            json={"request_id": str(uuid.uuid4()), "member_id": alex, "amount": 5},
+        ).status_code
+        == 200
+    )
+    assert client.post(route, json=zero).json() == zero_result.json()
+    assert client.get("/api/state").json()["balances"][alex]["balance"] == 9
+
+
+def test_timer_penalty_requires_admin_and_valid_unique_children(client):
+    child, created = create(client, "members", {"name": "Alex", "color": "#aa7755"})
+    assert created.status_code == 200
+    parent, created = create(
+        client, "members", {"name": "Parent", "color": "#aa7755", "role": "parent"}
+    )
+    assert created.status_code == 200
+    route = "/api/admin/timers/penalties"
+    payload = {
+        "timer_id": str(uuid.uuid4()),
+        "points": 3,
+        "deductions": [{"member_id": child, "amount": 0}],
+    }
+    for invalid in [
+        payload | {"points": 11},
+        payload | {"points": 0},
+        payload | {"points": True},
+        payload | {"timer_id": "invalid"},
+        payload | {"deductions": []},
+        payload | {"deductions": payload["deductions"] * 2},
+        payload | {"deductions": [{"member_id": child, "amount": 4}]},
+    ]:
+        assert client.post(route, json=invalid).status_code == 422
+    assert (
+        client.post(
+            route, json=payload | {"deductions": [{"member_id": parent, "amount": 0}]}
+        ).status_code
+        == 404
+    )
+    client.cookies.delete("family_admin")
+    assert client.post(route, json=payload).status_code == 401
+
+
 def test_pending_reward_requests_reserve_balance_and_rejection_releases_it(client):
     _, _, _ = setup_task(client)
     state = client.get("/api/state").json()
@@ -1767,3 +1873,83 @@ def test_reminder_midnight_and_dst(client):
         )
         item["reminder"]["time"] = "02:30"
         assert not reminder_schedule(conn, {"routines": [item]}, now)
+
+
+def test_timer_points_mixed_outcomes_are_atomic_and_idempotent(client):
+    alex, _ = create(client, "members", {"name": "Alex", "color": "#aa7755"})
+    sam, _ = create(client, "members", {"name": "Sam", "color": "#aa7755"})
+    assert (
+        client.post(
+            "/api/admin/points/adjustments",
+            json={"request_id": str(uuid.uuid4()), "member_id": sam, "amount": 5},
+        ).status_code
+        == 200
+    )
+    reward, _ = create(client, "rewards", {"title": "Sticker", "price": 4})
+    assert (
+        client.post(
+            "/api/reward-requests",
+            json={"request_id": str(uuid.uuid4()), "member_id": sam, "reward_id": reward},
+        ).status_code
+        == 200
+    )
+    route = "/api/admin/timers/points"
+    payload = {
+        "timer_id": str(uuid.uuid4()),
+        "points": 3,
+        "adjustments": [
+            {"member_id": alex, "outcome": "yes", "amount": 3},
+            {"member_id": sam, "outcome": "no", "amount": -1},
+        ],
+    }
+    stale = payload | {
+        "adjustments": [payload["adjustments"][0], payload["adjustments"][1] | {"amount": -3}]
+    }
+    assert client.post(route, json=stale).status_code == 409
+    assert client.get("/api/state").json()["balances"][alex]["balance"] == 0
+    for invalid in [
+        payload | {"adjustments": [payload["adjustments"][0] | {"amount": 2}]},
+        payload | {"adjustments": [payload["adjustments"][1] | {"amount": 1}]},
+        payload | {"adjustments": payload["adjustments"] * 2},
+        payload | {"points": 11},
+    ]:
+        assert client.post(route, json=invalid).status_code == 422
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: client.post(route, json=payload), range(2)))
+    assert all(result.status_code == 200 for result in results)
+    assert results[0].json() == results[1].json()
+    assert client.post(route, json=stale).status_code == 409
+    assert (
+        client.post(
+            "/api/admin/timers/penalties",
+            json={
+                "timer_id": payload["timer_id"],
+                "points": 3,
+                "deductions": [{"member_id": sam, "amount": 1}],
+            },
+        ).status_code
+        == 409
+    )
+    state = client.get("/api/state").json()
+    assert state["balances"][alex]["balance"] == 3
+    assert state["balances"][sam] == {"balance": 4, "reserved": 4, "available": 0}
+    assert {
+        (t["reason"], t["amount"])
+        for t in state["point_transactions"]
+        if t["related_id"] == payload["timer_id"]
+    } == {("timer-reward", 3), ("timer-penalty", -1)}
+    # A legacy penalty request and the migrated equivalent share a receipt.
+    legacy = {
+        "timer_id": str(uuid.uuid4()),
+        "points": 3,
+        "deductions": [{"member_id": sam, "amount": 0}],
+    }
+    assert client.post("/api/admin/timers/penalties", json=legacy).status_code == 200
+    migrated = {
+        "timer_id": legacy["timer_id"],
+        "points": 3,
+        "adjustments": [{"member_id": sam, "outcome": "no", "amount": 0}],
+    }
+    assert client.post(route, json=migrated).status_code == 200
+    client.cookies.delete("family_admin")
+    assert client.post(route, json=payload | {"timer_id": str(uuid.uuid4())}).status_code == 401

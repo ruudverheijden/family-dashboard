@@ -1,3 +1,4 @@
+import { bindTimers } from './timers.js';
 import { bindReminders } from './reminders.js';
 import { bindSlideshowActivity } from './photos.js';
 import { followAgendaTime } from './agenda-scroll.js';
@@ -112,4 +113,5 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refresh(true);
 });
 bindReminders();
+bindTimers();
 initAdminNavigation();

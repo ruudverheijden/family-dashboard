@@ -205,6 +205,16 @@ def test_maze_is_solvable_and_completion_ends_session(client):
     assert session["board"]["position"] == [7, 7]
 
 
+def test_splits_purchase_without_total_prompts_dashboard_reload(client):
+    member = funded_member(client)
+    response, _ = buy(client, member, "splits")
+    assert response.status_code == 422
+    assert "Herlaad het dashboard" in response.json()["detail"]
+    snapshot = client.get("/api/state").json()
+    assert snapshot["balances"][member]["available"] == 30
+    assert snapshot["game_sessions"] == []
+
+
 def test_splits_purchase_validation_retry_and_completion(client):
     member = funded_member(client)
     for total in (None, 0, 21, True, 1.5, "10"):

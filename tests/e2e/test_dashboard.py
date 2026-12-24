@@ -1909,10 +1909,12 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     expect(profiles.get_by_role("button")).to_have_count(2)
     alex_profile = profiles.get_by_role("button", name="Kindmodus voor Alex", exact=True)
     expect(alex_profile).to_be_in_viewport()
-    assert (
-        profiles.bounding_box()["x"]
-        < nav.get_by_role("button", name="Kalender").bounding_box()["x"]
-    )
+    profile_bounds = profiles.bounding_box()
+    calendar_bounds = nav.get_by_role("button", name="Kalender").bounding_box()
+    if size[0] <= 620:
+        assert profile_bounds["y"] + profile_bounds["height"] <= calendar_bounds["y"]
+    else:
+        assert profile_bounds["x"] < calendar_bounds["x"]
     expect(p.locator(".topbar .child-profile-button")).to_have_count(0)
     alex_profile.click()
     expect(profiles).to_be_hidden()

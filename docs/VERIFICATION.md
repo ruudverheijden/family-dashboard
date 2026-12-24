@@ -2311,3 +2311,107 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
 - Gerichte lokale WebKit-testpoging strandde vóór de eerste testactie bij
   browserstart (`Abort trap: 6`, exitcode 134). De drie aangepaste browserproeven
   moeten nog op GitHub worden uitgevoerd; publicatie van 0.8.4 is niet bevestigd.
+
+## dnspython CVE-2026-128089 — 24 december 2026
+
+- [GitHub Advisory GHSA-vvf4-9x63-8xvv](https://github.com/advisories/GHSA-vvf4-9x63-8xvv)
+  en [PyPI 2.9.2](https://pypi.org/project/dnspython/2.9.2/) gecontroleerd:
+  de kwetsbaarheid betreft het parsen van WKS-records uit DNS-zonetekst
+  (Denial of Service, CVSS 7,5); versie 2.9.2 bevat de fix. De huidige
+  dependency 2.9.1 is via CalDAV geïnstalleerd en niet door `apk upgrade`.
+  In de applicatie is geen verwerking van DNS-zonebestanden aangetroffen.
+- `requirements.txt` bijgewerkt naar dnspython 2.9.2. De voorgestelde
+  patchrelease is 0.8.5. Een unitregressie controleert de veilige grensvalidatie
+  en de bestaande containerregressie controleert de geïnstalleerde versie.
+- Automatisch lokaal met de nog geïnstalleerde dnspython 2.9.1:
+  de nieuwe grensproef reproduceert de fout; de geldige bovengrens slaagt.
+  De volledige backendrun: 200 geslaagd, vier overgeslagen en uitsluitend
+  de nieuwe foutregressie gefaald. `pip check`, Ruff, Python-, CSS- en
+  JavaScript-opmaak, JavaScript-syntaxis en modulecontrole (38 modules) geslaagd.
+- Installatie van 2.9.2 lokaal niet mogelijk: pip vindt geen distributie en
+  `curl` kan pypi.org niet resolven. `docker build --pull` is geblokkeerd door
+  ontbrekende Docker-sockettoegang. Geen gepatchte runtime, nieuwe browseracceptatie,
+  registry-scan of publicatie geverifieerd; deze controles staan nog open.
+
+## Handmatige timers — 24 december 2026
+
+- De handmatige timer heeft drie typen, snelle duurkeuzes 2/3/5/10/15,
+  optionele kindselectie, schermvullend aftellen en minimaliseren. Er zijn
+  geen naamvelden, favorieten of dempknoppen. De bestaande slimme herinnering
+  deelt alleen tijdopmaak, tijdafronding en de bestaande signalen.
+- Automatisch lokaal: 32 Node-tests geslaagd (waaronder vier nieuwe
+  timerlogica-regressies). JavaScript-syntaxis, modulecontrole (41 modules),
+  Prettier, Ruff, Python- en CSS-opmaak en `git diff --check` geslaagd.
+- Volledige backendrun: 200 geslaagd, vier overgeslagen en één fout in de
+  reeds aanwezige beveiligingsregressie
+  `test_wks_rejects_out_of_range_service_number`. Lokaal is nog dnspython
+  2.9.1 geïnstalleerd (zie hierboven); de timer verandert geen backendgedrag.
+- Gerichte Chromium-poging voor timers, bestaande herinneringen en
+  hoofdmenunavigatie strandde bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`), vóór de eerste
+  testactie. De 14 gerichte browsertestgevallen worden wel verzameld.
+  De volledige browsermatrix, de visuele weergave en het echte geluid
+  op het iiyama/Fully Kiosk-scherm zijn nog niet geverifieerd.
+
+## Verificatie voor de commit van 0.8.5
+
+- Dnspython 2.9.2 is lokaal geïnstalleerd. `pip check` slaagt en de volledige
+  backendrun telt 201 geslaagde en vier overgeslagen tests.
+- Alle 32 Node-tests, de JavaScript-syntaxis- en modulecontrole (41 modules),
+  Ruff, Python-, CSS- en JavaScript-opmaak en `git diff --check` slagen.
+- Gerichte Chromium-run buiten de sandbox voor `test_timers.py` en
+  `test_clock_popup.py`: 11 geslaagd, één gefaald. De doeltimertest vereist een
+  volledig zichtbare wijzerplaat bij het wisselen van viewport. Chromium mat
+  83% zichtbaarheid. WebKit stopte binnen de sandbox bij het opstarten.
+
+## Splitspalen op een open kioskscherm — 24 december 2026
+
+- Een geïsoleerde Chromium-proef met de spelcoördinator van vóór Splitspalen
+  (`abb6cd8`) en de huidige testserver toont dat de oude pagina de nieuwe
+  spelkaart laat zien en een aankoop zonder splitsgetal verstuurt. De server
+  weigert de aankoop en meldt dat het dashboard herladen moet worden. Na
+  herladen met de huidige modules opent de getalkeuze en start het spel met
+  het gekozen getal. De API-regressie faalde vóór de wijziging op de oude
+  melding en controleert ook dat saldo en sessies bij weigering gelijk blijven.
+- Backend: 204 geslaagd, vier overgeslagen. Gerichte Splitspalen-browsertests:
+  vier geslaagd, twee overgeslagen. Chromium test ook tikbediening op
+  1920×1080. De volledige spelflow slaagt in Chromium, Firefox en WebKit.
+  Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis,
+  modulecontrole en `git diff --check` zijn geslaagd.
+- Het fysieke iiyama-scherm met Fully Kiosk is nog niet gecontroleerd.
+
+## Doeltimer voor meerdere kinderen en puntenaftrek — 24 december 2026
+
+- De dropdown is vervangen door selecteerbare profielfoto's. Gebruikers kunnen
+  kinderen individueel als klaar markeren; na afloop volgt een beoordeling
+  per kind. Minpunten zijn optioneel, maximaal 10 per kind, met expliciete
+  beheerbevestiging. De bestaande puntenadministratie gebruikt een unieke
+  timer-ID en één transactie voor alle aftrekken.
+- Gecombineerde werkboom: 204 backendtests geslaagd, vier overgeslagen,
+  inclusief de nieuwe API-tests voor dubbele gelijktijdige verzoeken,
+  gewijzigde saldi, beschikbare en gereserveerde punten, autorisatie en
+  invoervalidatie. Alle 36 Node-tests geslaagd, waaronder acht timerproeven.
+  Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis,
+  modulecontrole (41 modules) en `git diff --check` geslaagd.
+- De gerichte Chromium-run strandde bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`); geen browserhandeling
+  uitgevoerd. Zeven gerichte timer-/herinneringsbrowsertestgevallen worden
+  verzameld, inclusief profielselectie, individuele voltooiing, herladen,
+  saldo-aftrek en beheerlogin. De wijzerplaat is bovendien aangepast
+  om binnen de beschikbare gridcel te passen; het eerder gemelde probleem
+  bij het wisselen van viewport is nog niet visueel opnieuw geverifieerd.
+  Fysieke acceptatie op het iiyama-scherm met Fully Kiosk blijft open.
+
+## Doeltimer met plus- en minpunten — 24 december 2026
+
+- De punteninstelling geldt in beide richtingen. Ook bij vroegtijdig
+  afronden is ouderbevestiging nodig als punten zijn ingesteld. Gemengde
+  uitkomsten worden atomair verwerkt; oude minpuntentimers behouden hun
+  regels en delen de bestaande deduplicatie.
+- Gecombineerde werkboom: 205 backendtests geslaagd, vier overgeslagen;
+  alle 37 Node-tests geslaagd (negen timerproeven). Ruff, Python-, CSS- en
+  JavaScript-opmaak, JavaScript-syntaxis, modulecontrole (41 modules)
+  en `git diff --check` geslaagd.
+- De gerichte Chromium-run strandde opnieuw bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`); de bijgewerkte
+  browserproeven en fysieke acceptatie zijn nog niet uitgevoerd.

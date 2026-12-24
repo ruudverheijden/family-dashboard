@@ -46,6 +46,49 @@ na afloop nog 30 seconden zichtbaar. **Stop voor nu** stopt alle zichtbare
 aftelklokken in dit tabblad voor deze keer. Een gesloten of slapende browser
 ontvangt geen pushmeldingen.
 
+## Handmatige timers
+
+Open **Timer** in de onderste menubalk (ook beschikbaar in kindmodus). Kies
+Doeltimer, Speeltimer of Gewone timer en 2, 3, 5, 10 of 15 minuten. Met de plus-
+en minknop kun je de duur aanpassen van 1 tot 180 minuten. Je kunt eventueel
+nul, één of meerdere kinderen selecteren via hun profielfoto. In kindmodus
+is het actieve kind voorgeselecteerd. Er is geen naamveld of geluidsinstelling.
+
+De timer opent schermvullend. Met **Minimaliseren** blijft de klok in de
+menubalk aftellen; tik op de klok om hem weer groot te tonen. Pauzeren,
+hervatten, een extra minuut toevoegen en stoppen zijn mogelijk. Bij een
+doeltimer wordt de klok rood in de laatste minuut. Tik op de profielfoto
+van ieder kind dat klaar is; zodra iedereen klaar is, stopt de timer. Bij ingestelde punten volgt
+eerst een beoordeling; na bevestiging van succes verschijnt een vrolijke smiley. Zonder gekozen kinderen blijft **Klaar!** beschikbaar.
+De speeltimer
+wordt oranje in de laatste minuut en toont bij afloop een neutrale klok.
+De gewone timer houdt zijn normale kleur. Doel- en speeltimers waarschuwen
+met geluid bij één minuut en tien seconden resterend; alle timers hebben
+start- en eindgeluid. De eindmelding blijft staan totdat je die sluit.
+
+Alleen bij een doeltimer met geselecteerde kinderen kun je 0–10 punten
+per kind instellen (standaard 0). Bij behalen verdient het kind dit aantal
+punten; bij niet behalen worden hetzelfde aantal punten afgetrokken.
+Samen vraagt per kind of het doel behaald is, ook als iedereen eerder klaar
+is en er punten zijn ingesteld. Voordat je bevestigt, zie je de exacte
+plus- en minpunten per kind en de totalen. Beide boekingen vereisen een
+geldige beheersessie; anders vraagt Samen om het beheerwachtwoord. Een
+tijdelijk via de timer geopende beheersessie wordt na de poging weer gesloten.
+Bij onvoldoende saldo is de aftrek beperkt tot beschikbare, niet-gereserveerde
+punten. De puntenhistorie vermeldt **Doeltimer – doel behaald** of
+**Doeltimer – doel niet behaald**.
+Stoppen of verlengen veroorzaakt geen puntenwijziging. Later beoordelen
+bewaart de beslissing; bij onzekere netwerkuitkomsten kan exact dezelfde
+boeking veilig opnieuw worden bevestigd. Een al vóór de update gestarte
+minpuntentimer behoudt zijn oorspronkelijke regels.
+
+Er is één actieve handmatige timer per browsertabblad. Herladen van dat
+tabblad behoudt de resterende tijd, maar toont de lopende timer geminimaliseerd.
+Er vindt geen synchronisatie tussen apparaten plaats. De timer is geen pushmelding: als het apparaat slaapt
+kan geluid pas bij hervatting optreden. Het browser- en apparaatvolume en
+het autoplaybeleid blijven van toepassing (tik opnieuw na herladen indien nodig).
+Dit staat los van geplande taak- en routineherinneringen.
+
 ## Installeren via Docker Hub
 
 De kant-en-klare image staat op [Docker Hub: ruudv/family-dashboard](https://hub.docker.com/r/ruudv/family-dashboard).
@@ -612,6 +655,11 @@ uit de runtime, inclusief de daarin gebundelde dependencies. Tag `0.2.0` bevat d
 dependencyfixes nog niet. De volledige scan meldt nog CVE-2025-60876 in BusyBox wget;
 Alpine heeft daarvoor nog geen als opgelost gemarkeerde pakketversie. De applicatie
 roept wget niet aan. Zie de verificatie voor de volledige scanresultaten.
+
+Voor CVE-2026-128089 (Denial of Service bij het verwerken van DNS-zonebestanden)
+is `dnspython` in `requirements.txt` bijgewerkt naar `2.9.2`. Dit is een Python-dependency
+van CalDAV, geen Alpine-pakket. Bouw en publiceer een nieuwe image en vervang de
+bestaande container om de fix toe te passen; controleer de nieuwe image met Docker Scout.
 
 Tag daarna dit nieuwe image met je Docker Hub-repository en versienummer. Publiceer geen
 eerder gebouwd image of export van een draaiende container met gezinsgegevens. De naam van

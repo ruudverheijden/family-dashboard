@@ -49,7 +49,7 @@ function mountWall(media) {
   if (!nav.querySelector('.dashboard-tab-buttons')) {
     const buttons = document.createElement('div');
     buttons.className = 'dashboard-tab-buttons';
-    buttons.append(...nav.querySelectorAll('[data-tab]'));
+    buttons.append(...nav.querySelectorAll('[data-tab], #timer-toggle'));
     nav.append($('#child-profile-switcher'), closeChildMode, buttons);
   }
 
@@ -85,7 +85,12 @@ function mountWall(media) {
     )
     .join('');
   nav.addEventListener('click', (event) => {
-    if (!expanded || !event.target.closest('button:not(:disabled)')) return;
+    if (
+      !expanded ||
+      !event.target.closest('button:not(:disabled)') ||
+      event.target.closest('#timer-toggle')
+    )
+      return;
     expanded = false;
     renderWall();
   });

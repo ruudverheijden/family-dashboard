@@ -74,6 +74,8 @@ export function rewardsView() {
                           'completion-undone': 'Voltooiing ongedaan gemaakt',
                           'reward-redemption': 'Beloning goedgekeurd',
                           'game-purchase': 'Spelsessie gekocht',
+                          'timer-penalty': 'Doeltimer – doel niet behaald',
+                          'timer-reward': 'Doeltimer – doel behaald',
                           'savings-contribution': 'Bijdrage aan spaardoel',
                           'savings-refund': 'Bijdrage teruggekregen'
                         }[t.reason] || t.reason

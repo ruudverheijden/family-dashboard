@@ -35,6 +35,29 @@ class PointAdjustmentInput(BaseModel):
     reason: str = Field(default="", max_length=200)
 
 
+class TimerPenaltyMember(BaseModel):
+    member_id: str = Field(max_length=100)
+    amount: int = Field(strict=True, ge=0, le=10)
+
+
+class TimerPenaltyInput(BaseModel):
+    timer_id: str = Field(max_length=100)
+    points: int = Field(strict=True, ge=1, le=10)
+    deductions: list[TimerPenaltyMember] = Field(min_length=1, max_length=100)
+
+
+class TimerPointMember(BaseModel):
+    member_id: str = Field(max_length=100)
+    outcome: Literal["yes", "no"]
+    amount: int = Field(strict=True, ge=-10, le=10)
+
+
+class TimerPointsInput(BaseModel):
+    timer_id: str = Field(max_length=100)
+    points: int = Field(strict=True, ge=1, le=10)
+    adjustments: list[TimerPointMember] = Field(min_length=1, max_length=100)
+
+
 class GamePriceInput(BaseModel):
     price: int = Field(strict=True, ge=1, le=100000)
     version: int = Field(strict=True, ge=0)

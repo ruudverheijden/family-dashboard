@@ -1,9 +1,8 @@
 import { state } from './state.js';
 import { $ } from './helpers.js';
 import { field } from './dialogs.js';
-import { prepareCompletionSound, playNotes } from './celebrations.js';
-
-const startNotes = [523, 659, 784];
+import { prepareCompletionSound } from './celebrations.js';
+import { formatCountdown, playCountdownSignal, remainingSeconds } from './countdown.js';
 
 export function reminderFields(r, defaultTime) {
   return `<label class="check-label"><input type="checkbox" id="use-reminder" ${r ? 'checked' : ''}>Slimme herinnering</label>
@@ -30,7 +29,7 @@ export function bindReminderFields() {
   lead.oninput = warning.oninput = validate;
   validate();
   $('#test-reminder').onclick = async () => {
-    if (await prepareCompletionSound()) playNotes(startNotes, 0.19);
+    if (await prepareCompletionSound()) playCountdownSignal(0);
   };
 }
 export function readReminder(form) {
@@ -82,7 +81,7 @@ export function bindReminders() {
     }
     const active = new Set();
     for (const r of state.data?.reminders || []) {
-      const seconds = Math.ceil((r.target - now) / 1000);
+      const seconds = remainingSeconds(r.target, now);
       if (seconds > r.lead * 60 || seconds <= -30) continue;
       const key = `reminder:${r.id}:${r.target}`;
       const previous = sessionStorage.getItem(key);
@@ -101,14 +100,12 @@ export function bindReminders() {
       card.classList.toggle('urgent', urgent);
       card.querySelector('h2').textContent = r.title;
       card.querySelector('span').textContent = left ? `Om ${r.time} · nog` : 'Het is tijd!';
-      card.querySelector('strong').textContent = [Math.floor(left / 60), left % 60]
-        .map((n) => String(n).padStart(2, '0'))
-        .join(':');
+      card.querySelector('strong').textContent = formatCountdown(left);
       card.querySelector('progress').value = left / (60 * r.lead);
       const phase = left === 0 ? 2 : urgent ? 1 : 0;
       if (previous === null || Number(previous) < phase) {
         sessionStorage.setItem(key, String(phase));
-        if (r.sound) playNotes([startNotes, [880, 880, 880], [523, 659, 784, 1047]][phase], 0.19);
+        if (r.sound) playCountdownSignal(phase);
       }
     }
     for (const [key, card] of cards)

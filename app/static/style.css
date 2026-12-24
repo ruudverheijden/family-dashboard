@@ -6405,3 +6405,668 @@ body {
     height: 54px;
   }
 }
+
+/* Handmatige timer: eigen dialoog, onafhankelijk van de routineherinneringen. */
+#timer-toggle {
+  font-variant-numeric: tabular-nums;
+}
+
+#timer-toggle.timer-nav-urgent {
+  color: #b83236;
+}
+
+:root[data-theme="dark"] #timer-toggle.timer-nav-urgent {
+  color: #ff9a94;
+}
+
+#timer-toggle.timer-nav-paused {
+  border: 1px dashed currentColor;
+}
+
+/* Keep four main actions usable on narrow screens, even with child profiles. */
+@media(max-width:620px) {
+  body:not(.child-mode) .dashboard-nav {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  body:not(.child-mode) .dashboard-nav:has(.child-profile-switcher:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    height: calc(160px + env(safe-area-inset-bottom));
+  }
+
+  body:not(.child-mode) .dashboard-nav .dashboard-tab-buttons {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  body:not(.child-mode) .dashboard-nav:has(.child-profile-switcher:empty) .dashboard-tab-buttons {
+    grid-row: 1;
+  }
+
+  .dashboard-nav .dashboard-tab-buttons button {
+    flex: 1 1 0;
+    min-width: 72px;
+    padding-inline: 2px;
+    flex-direction: column;
+    font-size: clamp(11px, 3.2vw, 14px);
+  }
+
+  .child-mode .dashboard-nav .dashboard-tab-buttons button {
+    min-width: 48px;
+    font-size: 12px;
+  }
+}
+
+@media(max-width:330px) {
+  .dashboard-nav .dashboard-tab-buttons {
+    gap: 2px;
+  }
+
+  .dashboard-nav .dashboard-tab-buttons button {
+    min-width: 48px;
+  }
+}
+
+#family-timer {
+  --timer-color: var(--green);
+  width: min(680px, calc(100vw - 24px));
+  padding: clamp(16px, 3vw, 28px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+
+#family-timer[data-phase="urgent"] {
+  --timer-color: #b83236;
+}
+
+#family-timer[data-phase="warning"] {
+  --timer-color: #a45b0d;
+}
+
+:root[data-theme="dark"] #family-timer {
+  --timer-color: #a9d2b5;
+}
+
+:root[data-theme="dark"] #family-timer[data-phase="urgent"] {
+  --timer-color: #ff9a94;
+}
+
+:root[data-theme="dark"] #family-timer[data-phase="warning"] {
+  --timer-color: #ffc276;
+}
+
+.timer-setup-body,
+.timer-duration-group {
+  display: grid;
+  gap: 14px;
+}
+
+.timer-field-label {
+  display: block;
+  font-weight: 650;
+}
+
+.timer-type-options,
+.timer-quick-minutes {
+  display: grid;
+  gap: 8px;
+}
+
+.timer-type-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.timer-type-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 126px;
+  padding: 10px 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.timer-type-options button svg {
+  width: 34px;
+  height: 34px;
+}
+
+.timer-type-options small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#family-timer button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.timer-quick-minutes {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.timer-quick-minutes button {
+  min-height: 48px;
+  padding-inline: 4px;
+  font-size: 18px;
+}
+
+.timer-duration-adjust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.timer-duration-adjust button {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+#timer-duration {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  min-width: 112px;
+  text-align: center;
+}
+
+.timer-member-group {
+  display: grid;
+  gap: 8px;
+}
+
+.timer-profile-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px 14px;
+}
+
+#family-timer .timer-profile-button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  min-width: 72px;
+  max-width: 112px;
+  min-height: 48px;
+  padding: 5px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.timer-profile-avatar {
+  position: relative;
+  display: grid;
+  width: 64px;
+  height: 64px;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  padding: 2px;
+}
+
+.timer-profile-avatar .avatar {
+  width: 100%;
+  height: 100%;
+  font-size: 24px;
+}
+
+.timer-profile-check {
+  display: none;
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--surface);
+  color: white;
+  background: #456b55;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.timer-profile-check svg {
+  width: 15px;
+  height: 15px;
+}
+
+#family-timer .timer-profile-button[aria-pressed="true"] {
+  color: var(--green);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+.timer-profile-button[aria-pressed="true"] .timer-profile-avatar {
+  border-color: #699b80;
+}
+
+.timer-profile-button[aria-pressed="true"] .timer-profile-check {
+  display: flex;
+}
+
+.timer-profile-button small {
+  font-size: 12px;
+}
+
+.timer-points {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.timer-points[hidden],
+#timer-review-auth[hidden] {
+  display: none;
+}
+
+#timer-points-value {
+  min-width: 70px;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.timer-live-controls {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(45dvh, 100%);
+  overflow: auto;
+}
+
+.timer-running-members .timer-profile-avatar {
+  width: 58px;
+  height: 58px;
+}
+
+#timer-review-form {
+  display: grid;
+  gap: 12px;
+}
+
+.timer-review-rows {
+  display: grid;
+  gap: 10px;
+}
+
+.timer-review-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.timer-review-person {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+
+.timer-review-person .avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.timer-review-person div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.timer-review-person small {
+  display: block;
+}
+
+.timer-review-options {
+  display: flex;
+  gap: 6px;
+}
+
+.timer-review-options button {
+  min-height: 48px;
+  min-width: 56px;
+  padding-inline: 8px;
+}
+
+#family-timer .timer-review-options [data-review-choice="yes"][aria-pressed="true"] {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+#family-timer .timer-review-options [data-review-choice="no"][aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.timer-review-total {
+  font-weight: 650;
+  text-align: center;
+}
+
+.timer-review-actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.timer-review-actions button {
+  min-height: 48px;
+  flex: 1 1 140px;
+}
+
+#timer-review-error:empty {
+  display: none;
+}
+
+.timer-result-members {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+  list-style: none;
+  max-width: 100%;
+}
+
+.timer-result-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.timer-result-members .avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+
+.timer-result-members strong {
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+@media(max-height:500px) and (orientation:landscape) {
+  .timer-live-controls {
+    align-content: start;
+    gap: 4px;
+    max-height: 100%;
+  }
+
+  .timer-running-members {
+    gap: 4px;
+  }
+
+  #family-timer .timer-running-members .timer-profile-button {
+    padding: 2px;
+    min-width: 52px;
+    font-size: 12px;
+    gap: 2px;
+  }
+
+  .timer-running-members .timer-profile-avatar {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media(max-width:420px) {
+  .timer-review-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .timer-review-options button {
+    flex: 1;
+  }
+}
+
+.timer-setup-actions,
+.timer-live-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.timer-setup-actions button {
+  flex: 1;
+  min-height: 52px;
+}
+
+#family-timer:is([data-mode="running"], [data-mode="result"]) {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: clamp(12px, 3vw, 32px);
+  background: var(--bg);
+}
+
+#family-timer[data-mode="running"][open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+
+.timer-live-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.timer-live-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: clamp(18px, 3vw, 32px);
+  overflow-wrap: anywhere;
+}
+
+.timer-live-header h2 svg {
+  flex: none;
+}
+
+.timer-live-header button {
+  min-height: 48px;
+}
+
+.timer-live-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Size the dial to its actual grid cell, not the available viewport height.
+   The profile controls may occupy more space after rotating the display. */
+.timer-dial-slot {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.timer-dial {
+  position: relative;
+  color: var(--timer-color);
+  aspect-ratio: 1;
+  width: min(100cqw, 100cqh, 70dvh);
+  max-width: 100%;
+  max-height: 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.timer-dial svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 12;
+}
+
+.timer-track {
+  opacity: .14;
+}
+
+.timer-ring {
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+}
+
+.timer-digits {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+
+#timer-remaining {
+  font-size: clamp(30px, 23cqw, 160px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+}
+
+#timer-running-status {
+  font-size: clamp(14px, 7cqw, 26px);
+}
+
+.timer-live-actions button {
+  min-height: 52px;
+  min-width: 110px;
+}
+
+#family-timer[data-mode="result"][open] {
+  display: grid;
+  place-items: center;
+  align-items: safe center;
+}
+
+.timer-result-body {
+  text-align: center;
+  color: var(--timer-color);
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 3vh, 32px);
+}
+
+.timer-result-icon {
+  font-size: clamp(64px, 30vmin, 240px);
+  line-height: 1.1;
+}
+
+.timer-result-body h2 {
+  font-size: clamp(24px, 5vmin, 56px);
+  margin: 0;
+}
+
+.timer-result-body button {
+  min-height: 52px;
+  min-width: 150px;
+}
+
+@media(max-height:500px) and (orientation:landscape) {
+  .timer-live-body {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 34%);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .timer-live-actions {
+    align-content: center;
+  }
+
+  .timer-live-actions button {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  .timer-live-header button {
+    min-height: 40px;
+  }
+}
+
+@media(max-width:420px) {
+  .timer-type-options {
+    gap: 4px;
+  }
+
+  .timer-type-options button {
+    font-size: 12px;
+  }
+
+  .timer-live-header button span {
+    display: none;
+  }
+
+  .timer-live-actions button {
+    flex: 1 1 40%;
+  }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .timer-result-icon {
+    animation: timer-result-appear .4s ease-out both;
+  }
+}
+
+@keyframes timer-result-appear {
+  from {
+    opacity: 0;
+    transform: scale(.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

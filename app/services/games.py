@@ -77,8 +77,10 @@ def record(db, request_id, fingerprint, result):
 def purchase(game_id, body, database, photos):
     if game_id not in GAMES:
         raise DomainError(404, "Spel niet gevonden.")
-    if (game_id == "splits") != (body.total is not None):
-        raise DomainError(422, "Kies een splitsgetal van 1 tot en met 20 voor Splitspalen.")
+    if game_id == "splits" and body.total is None:
+        raise DomainError(422, "Herlaad het dashboard en open Splitspalen opnieuw.")
+    if game_id != "splits" and body.total is not None:
+        raise DomainError(422, "Een splitsgetal is alleen voor Splitspalen.")
     # Snapshot before the transaction: preserve photo-lock/database lock order.
     available_photos = photos.snapshot() if game_id == "memory" else []
     with database.connect() as db:

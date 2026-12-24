@@ -622,6 +622,35 @@ def test_orchestra_recording_can_play_by_default(dashboard):
     p.get_by_role("button", name="Geluid uitzetten", exact=True).click()
 
 
+@pytest.mark.only_browser("chromium")
+@pytest.mark.browser_context_args(
+    has_touch=True, is_mobile=True, viewport={"width": 1920, "height": 1080}
+)
+@pytest.mark.smoke
+def test_splits_opens_picker_and_game_by_touch_on_wall_screen(dashboard):
+    page = dashboard
+    url, member = prepare(page)
+    page.locator('[data-buy-game="splits"]').tap()
+    picker = page.get_by_role("dialog", name="Splitspalen")
+    choices = picker.locator("[data-splits-total]")
+    expect(choices).to_have_count(20)
+    for choice in choices.all():
+        expect(choice).to_be_in_viewport(ratio=1)
+    before_purchase = page.request.get(url + "/api/state").json()
+    assert before_purchase["game_sessions"] == []
+    assert before_purchase["balances"][member]["available"] == 30
+
+    picker.get_by_role("button", name="17", exact=True).tap()
+    start = picker.get_by_role("button", name="Start voor 5 punten")
+    expect(start).to_be_in_viewport(ratio=1)
+    start.tap()
+    expect(page.locator("#splits-picker")).to_be_hidden()
+    expect(page.locator("#game-dialog .splits-roof")).to_have_text("17")
+    expect(page.locator("#game-dialog .number-pad")).to_be_in_viewport(ratio=1)
+    assert active(page, url)["board"]["total"] == 17
+    assert page.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
+
+
 def test_splits_picker_touch_keypad_feedback_resume_and_completion(dashboard):
     p = dashboard
     p.set_viewport_size({"width": 390, "height": 664})

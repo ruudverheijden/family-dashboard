@@ -28,6 +28,7 @@ from app.config import AppConfig
 
 assert os.getuid() == os.getgid() == 10001
 assert tuple(map(int, package_version('python-dotenv').split('.'))) >= (1, 2, 2)
+assert tuple(map(int, package_version('dnspython').split('.'))) >= (2, 9, 2)
 assert find_spec('pip') is None
 assert list(Path('/lib').glob('ld-musl-*.so.1'))
 assert not list(Path('/lib').glob('ld-linux*'))

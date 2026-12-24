@@ -83,6 +83,26 @@ toekomstplan volgt, opent elke kaart zijn eigen snapshot en stappen. Het paneel 
 inactiviteitsbewaking. Voltooiingsanimaties worden in de actieve dialoog geplaatst
 om boven de modale achtergrond bedienbaar te blijven.
 
+De handmatige timer is een onafhankelijk dialoogvenster met een knop in de
+hoofdnavigatie. `timers.js` bewaart de actieve, gepauzeerde of afgesloten timer
+in sessionStorage van het huidige tabblad. `timer-state.js` bevat de tijd-
+en faseovergangen.
+`countdown.js` deelt tijdafronding, opmaak en bestaande signalen met
+`reminders.js`; geplande herinneringen blijven van de server komen. Timerstatus
+wordt niet gesynchroniseerd tussen apparaten. Het aftellen volgt een
+absoluut eindtijdstip; overgeslagen ticks spelen niet meerdere achterstallige
+waarschuwingen af. De doeltimer bewaart gekozen kinderen, voortgang, maximale
+punten en een unieke timer-ID. Bij afloop of vroege voltooiing met punten
+is de beoordeling expliciet. Het verzoek met de getoonde bedragen (positief
+bij succes, negatief of nul bij falen) wordt vóór verzending lokaal
+vastgelegd. `POST /api/admin/timers/points` vereist een beheersessie en
+gebruikt `services/points.py` voor actuele saldocontrole, alle boekingen en
+verzoekdeduplicatie in één SQLite-transactie. Bij een afwijkend bedrag wordt
+niets geboekt. Geldige herhalingen leveren dezelfde uitkomst terug, ook
+bij nul aftrek. De oude minpuntenroute deelt dezelfde timer-ID-namespace
+en herkent dezelfde uitkomst na migratie. De timer geeft zelf geen
+autorisatie voor puntenmutaties.
+
 Foto-object-URL's, downloadannulering en de diavolgorde horen bij `photos.js`. Tijdelijke
 formulierinhoud blijft in de editor/dialoog. Zet nieuwe gegevens alleen in `state.js` als
 meer dan één onderdeel ze nodig heeft. Imports van veranderlijke exports mogen niet vanuit

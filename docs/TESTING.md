@@ -131,6 +131,23 @@ workflow **Live integratieacceptatie** start dezelfde testomgeving op Linux
 en bewaart de rapporten. Kies daar optioneel ook Firefox en WebKit of de
 dashboardcontainer.
 
+## Handmatige timer
+
+`node --test tests/frontend/timer-state.test.mjs` controleert tijdafronding,
+herstel na een vertraagde tick, waarschuwingsfasen, pauzeren, verlengen,
+individuele voltooiing, beoordeling, plus- en minpuntenpreview, vroege
+voltooiing met ouderbevestiging, migratie van oudere timers en opslagvalidatie.
+`.venv/bin/python -m pytest tests/test_app.py -k "timer_penalty or timer_points" -q` controleert
+autorisatie, invoervalidatie, atomische boeking, gereserveerd saldo,
+verouderde previews, gemengde plus- en minpuntenboekingen en idempotente herhaling.
+`.venv/bin/python -m pytest tests/e2e/test_timers.py tests/e2e/test_reminders.py -q`
+controleert de schermvullende bediening, minimaliseren, geluidssignalen met
+een audiotestdouble, afsluiten, herladen, profielselectie, individuele
+voltooiing, ouderbevestiging van plus- en minpunten en bestaande geplande
+herinneringen. De timerproef voor de doeltimer hoort bij de korte browsersuite.
+Controleer aanvullend op het fysieke Fully Kiosk-scherm het geluid, de
+afleesbaarheid, slaap/hervatten en dat de menubalk bruikbaar blijft.
+
 ## Browserregressies
 
 De dashboardregressie in `tests/e2e/test_wall.py` controleert onafhankelijke
@@ -281,7 +298,7 @@ RUN_CONTAINER_TESTS=1 .venv/bin/python -m pytest tests/test_container_packaging.
 ```
 
 De beveiligingsregressie controleert het daadwerkelijk gebouwde runtime-image op musl,
-afwezigheid van glibc, minimaal zlib 1.3.2-r1 en python-dotenv 1.2.2, UID/GID 10001, tijdzones, SQLite en
+afwezigheid van glibc, minimaal zlib 1.3.2-r1, python-dotenv 1.2.2 en dnspython 2.9.2, UID/GID 10001, tijdzones, SQLite en
 HTTP-antwoorden. Ze gebruikt tijdelijke gegevens, geen netwerk en een alleen-lezen
 container met dezelfde beveiligingsbeperkingen als Compose. Voer haar per gebouwde
 architectuur uit (de standaard backendrun slaat haar over):
@@ -295,6 +312,8 @@ docker scout cves --exit-code local://family-dashboard:security-test
 De scan controleert alle door Scout herkende CVE's, zonder filter op CVE of ernst.
 `tests/unit/test_dotenv_security.py` simuleert de cross-device rename-fallback en
 controleert dat set/unset een symbolisch-linkdoel niet overschrijven (CVE-2026-28684).
+`tests/unit/test_dnspython_security.py` controleert de veilige grensvalidatie van
+WKS-records voor CVE-2026-128089 zonder netwerk of grote geheugentoewijzingen.
 De bestaande configuratietest controleert dat `.env` lezen omgevingswaarden respecteert.
 De containerjob
 in CI voert de runtime-regressie uit na de Compose-build, vóór de healthcheck.
@@ -505,6 +524,13 @@ Immich-server met zes testafbeeldingen; geen echte fotoaccounts of `.env`.
 
 Fysieke touchscreens, luisteracceptatie van de dieropnames op fysieke apparaten en
 gebruik met de echte Immich-installatie vragen aparte handmatige acceptatie.
+
+Voor Splitspalen tikt de Chromium-touchproef op 1920×1080 de startknop, het
+splitsgetal en de bevestiging aan. Ze controleert de zichtbaarheid van de
+getalkeuze en het toetsenbord en controleert het saldo vóór en na bevestiging.
+Herlaad in Fully Kiosk na een dashboardupdate de startpagina als het dashboard
+sinds vóór de update openstaat. Open daarna **Spelletjes → Splitspalen** en
+controleer of de getalkeuze verschijnt vóór de aankoop.
 
 
 De Dierenorkest-regressie gebruikt een gepauzeerde Playwright-klok om de

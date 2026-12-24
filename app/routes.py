@@ -29,11 +29,13 @@ from .schemas import (
     SavingsContributionInput,
     SavingsDecisionInput,
     SavingsGoalInput,
+    TimerPenaltyInput,
+    TimerPointsInput,
 )
 from .security import BACKUP_IMPORT_PATH, BACKUP_INSPECT_PATH
 from .services import backups, dashboard, entities, games, rewards, savings
 from .services import settings as configuration
-from .services.points import adjust_points
+from .services.points import adjust_points, apply_timer_penalty, apply_timer_points
 from .validation import _uuid
 from .version import VERSION
 
@@ -86,6 +88,16 @@ def decide_reward_request(reward_request_id: str, body: RewardDecisionInput, rt=
 @router.post("/api/admin/points/adjustments", dependencies=[Depends(admin)])
 def adjust_member_points(body: PointAdjustmentInput, rt=Depends(runtime)):
     return adjust_points(body, rt.database)
+
+
+@router.post("/api/admin/timers/penalties", dependencies=[Depends(admin)])
+def timer_penalty(body: TimerPenaltyInput, rt=Depends(runtime)):
+    return apply_timer_penalty(body, rt.database)
+
+
+@router.post("/api/admin/timers/points", dependencies=[Depends(admin)])
+def timer_points(body: TimerPointsInput, rt=Depends(runtime)):
+    return apply_timer_points(body, rt.database)
 
 
 @router.get("/api/weather")

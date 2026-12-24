@@ -117,6 +117,55 @@ Geen afzonderlijke ICS-import of leveranciersspecifieke agenda- en schoolkoppeli
 
 **HER-01 (P1)** Elk taak- en routineformulier biedt één optionele slimme herinnering met een eigen tijdstip in de dashboardtijdzone, 1–180 minuten voorlooptijd en optioneel geluid. De klok volgt de titel en actuele planning en verschijnt alleen voor niet-gearchiveerde items zolang minstens één geplande uitvoering openstaat. Het geopende dashboard toont een aftelklok met voortgang, een kleurwisseling bij de laatste waarschuwing en optionele signalen bij start, laatste waarschuwing en afloop. De waarschuwing wordt ingesteld in hele minuten vóór het eindtijdstip, korter dan de voorlooptijd. Nul schakelt de waarschuwing uit. Standaard geldt één minuut, of nul bij één minuut voorlooptijd. Stoppen geldt per tabblad voor de zichtbare uitvoeringen. Bij de zomertijdwisseling vervalt een niet-bestaand tijdstip en geldt bij een dubbel tijdstip de eerste uitvoering.
 
+## Handmatige timers
+
+**TIMER-01 (P1)** Vanuit de onderste navigatie is in ouder- en kindmodus één
+handmatige timer per geopend tabblad mogelijk. De drie typen zijn Doeltimer,
+Speeltimer (speelgoedicoon) en Gewone timer. Er is geen naamveld of geluidsknop.
+Snelkeuzes zijn 2, 3, 5, 10 en 15 minuten; plus/min maakt 1–180 minuten
+mogelijk. Nul, één of meerdere kinderen zijn selecteerbaar via hun
+profielfoto, met vinkje en rand bij selectie. In kindmodus is het actieve
+kind voorgeselecteerd; eigen favorieten zijn niet nodig.
+
+**TIMER-02 (P1)** Start toont de schermvullende klok met ring en resterende
+tijd. Minimaliseren behoudt de lopende klok in de menubalk. Pauzeren,
+hervatten, één minuut verlengen en stoppen zijn mogelijk. Bij een doeltimer
+wordt de klok rood in de laatste minuut, bij een speeltimer oranje en bij een
+gewone timer blijft de kleur gelijk. Alle typen hebben start- en eindsignalen;
+doel- en speeltimers ook een waarschuwing op één minuut en tien seconden.
+Bij een doeltimer zonder kinderen verschijnt bij verlopen tijd een verdrietige
+smiley; bij eerder afronden via Klaar! een vrolijke. Bij geselecteerde kinderen
+blijven hun profielfoto's tijdens het aftellen zichtbaar; individueel afvinken
+is mogelijk en de timer stopt zodra iedereen klaar is (met beoordeling
+indien punten zijn ingesteld). Bij de
+andere typen verschijnt een neutrale klok.
+De eindmelding blijft staan totdat die wordt gesloten; annuleren blijft
+zonder eindmelding. Opnieuw laden van hetzelfde tabblad herstelt de actieve
+of gepauzeerde timer en reeds gegeven waarschuwingen; de timer is niet
+serverbreed en heeft geen pushmelding bij een gesloten browser.
+Routineherinneringen behouden hun bestaande gedrag en delen de aftel- en
+signaalhulpen met de handmatige timer.
+
+**TIMER-03 (P1)** Alleen een doeltimer met minimaal één geselecteerd kind
+biedt 0–10 punten per kind, standaard 0. Bij behalen krijgt het kind het
+ingestelde aantal punten erbij, bij niet behalen gaan deze eraf. Na afloop
+of als iedereen eerder klaar is en punten zijn ingesteld, bevestigt een
+ouder per kind Ja/Nee; eerder afgevinkte kinderen zijn voorgeselecteerd als
+Ja. Stoppen of verlengen boekt geen punten. De popup toont de plus- en
+minpunten per kind en de totalen; aftrek is beperkt tot beschikbaar saldo
+zonder gereserveerde punten aan te spreken. Een geldige beheersessie is
+vereist voor beide soorten boekingen. De backend verwerkt de bevestigde
+uitkomsten atomair en idempotent op het unieke timer-ID, ook bij nul
+beschikbare punten. Bij gewijzigde saldi wordt de hele boeking geweigerd
+totdat de nieuwe bedragen zijn bevestigd. Een niet-bevestigde uitkomst kan
+later worden beoordeeld; herladen bewaart de selectie en een onzekere
+boeking wordt alleen met exact dezelfde inhoud opnieuw geprobeerd.
+Puntenhistorie toont de reden Doeltimer – doel behaald of Doeltimer – doel
+niet behaald. Eerder gestarte minpuntentimers behouden hun oorspronkelijke
+regels.
+
+Status: geïmplementeerd; browser- en apparaatacceptatie nog te verifiëren.
+
 ## 6. Taken en routines
 
 | ID | Prioriteit | Requirement | Status |
@@ -226,6 +275,7 @@ Tijdens implementatie vaststellen of het bestaande dashboard betrouwbaar kan wor
 | DEP-13 | P0 | Eén Compose-bestand voor opdrachtregel en Portainer, met configureerbare image en optionele absolute opslagpaden; geen privéconfiguratie in gedeelde YAML. | Lokaal geverifieerd met beide opslagvormen en de gepubliceerde image; voorbeelden identiek aan compose.yaml; nieuwe versie nog niet op NAS uitgevoerd |
 | DEP-14 | P0 | De opslagvoorbereiding herstelt ook de eigenaar en rechten van teruggezette bestanden en submappen, zonder inhoud te wijzigen of symbolische links te volgen. Hardlinks naar gewone bestanden worden geweigerd. | Geautomatiseerd geverifieerd op gepubliceerde 0.1.0 met volumes en Linux-bind-mounts; inhoud en instellingen behouden, links niet gevolgd en hardlinks geweigerd; NAS-acceptatie open |
 | DEP-15 | P0 | De container bevat de python-dotenv-fix voor CVE-2026-28684; de veiligheidscontrole inspecteert alle CVE's zonder filter op ernst of CVE-ID. | python-dotenv 1.2.2 in patchrelease 0.2.1; pip 26.2.2 alleen tijdens de build, verwijderd uit de runtime; regressies en volledige scan vastgelegd in VERIFICATION.md. BusyBox CVE-2025-60876 blijft open bij Alpine |
+| DEP-16 | P0 | De container bevat de dnspython-fix voor CVE-2026-128089 (minimaal 2.9.2). | Dependency bijgewerkt, unit- en containerregressies toegevoegd; nieuwe build, tests met 2.9.2 en registry-scan nog te verifiëren |
 
 “Platformonafhankelijk” betekent ondersteuning van de gedocumenteerde Docker- en browseromgevingen, zonder productspecifieke hardwarevereisten.
 

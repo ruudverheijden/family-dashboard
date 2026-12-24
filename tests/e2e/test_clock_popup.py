@@ -51,7 +51,7 @@ def test_bottom_navigation_keeps_labels_visible(dashboard, width):
     page.set_viewport_size({"width": width, "height": 900})
     navigation = page.get_by_role("navigation", name="Hoofdnavigatie")
 
-    for label in ["Kalender", "Spelletjes", "Boodschappen"]:
+    for label in ["Kalender", "Spelletjes", "Boodschappen", "Timer"]:
         button = navigation.get_by_role("button", name=label, exact=True)
         expect(button).to_be_in_viewport()
         expect(button.get_by_text(label, exact=True)).to_be_visible()
