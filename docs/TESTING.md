@@ -541,8 +541,12 @@ De nieuwe feestregressies controleren dat de modale viering en de overlay het
 volledige viewport beslaan (inclusief dashboardhoekpunten), met een focusbare
 sluitknop en focusherstel naar het eindscherm. Doolhof en Memory hebben nu ook
 een eigen variant. Splitspalen controleert de getalkeuze, annuleren zonder
-kosten, invoer met één en twee cijfers, fouten, hervatten en voltooiing. De
-kersttest controleert bij geluid aan/uit de kersticoontjes, het lokale
+kosten, invoer met één en twee cijfers, fouten, hervatten en voltooiing.
+De voltooiingsproeven voor Doolhof, Memory en Splitspalen pauzeren de browserklok
+vóór voltooiing, zodat de automatische sluiting na 4,6 seconden niet kan
+samenvallen met de layout-, focus- of sluitcontroles. De Dierenorkest-proef
+controleert nog steeds automatisch sluiten en de Node-proef de exacte termijn.
+De kersttest controleert bij geluid aan/uit de kersticoontjes, het lokale
 kerstmanbestand en de Web Audio-voltooiing. Deze test draait ook in de korte
 Chromium-suite. De audiotestdouble wordt vóór het herladen geïnstalleerd,
 omdat de herinneringsmodule de gedeelde audiocontext al bij de eerste aanraking

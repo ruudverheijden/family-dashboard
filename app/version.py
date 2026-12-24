@@ -1,3 +1,3 @@
 """Release version shared by the API, interface and startup log."""
 
-VERSION = "0.8.3"
+VERSION = "0.8.4"

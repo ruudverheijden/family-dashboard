@@ -2291,3 +2291,23 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   JavaScript-syntaxis en modulecontrole zijn geslaagd. De korte suite
   verzamelt nu beide kerstvieringsvarianten. De browsermatrix van 0.8.3
   is nog niet uitgevoerd.
+
+## Releasepoging 0.8.3 — 24 december 2026
+
+- GitHub Actions-run 51537701964: reguliere controles, containerchecks en de
+  volledige Chromium- en Firefox-suites geslaagd. WebKit: 162 geslaagd,
+  drie overgeslagen en één fout in `test_maze_purchase_resume_complete_and_layout`.
+  De kerstvieringsproeven slaagden in alle drie browsers. De release heeft de
+  tag- en publicatiestappen overgeslagen.
+- De doolhofviering was aanvankelijk zichtbaar, maar de sluitknop was tijdens
+  het controleren van de opeenvolgende schermformaten niet meer aanwezig.
+  De test race met de automatische sluiting na 4,6 seconden is weggenomen door
+  de browserklok vóór de laatste zet te pauzeren. Memory en Splitspalen gebruiken
+  dezelfde aanpak voor hun sluitcontroles; de productiecode, animatieduur en
+  bestaande automatische-sluitregressies zijn ongewijzigd.
+- Na de aanpassing voor 0.8.4: 199 backendtests geslaagd, vier overgeslagen;
+  28 Node-tests geslaagd. Ruff, Python-, CSS- en JavaScript-opmaak,
+  JavaScript-syntaxis, modulecontrole (38 modules) en `git diff --check` geslaagd.
+- Gerichte lokale WebKit-testpoging strandde vóór de eerste testactie bij
+  browserstart (`Abort trap: 6`, exitcode 134). De drie aangepaste browserproeven
+  moeten nog op GitHub worden uitgevoerd; publicatie van 0.8.4 is niet bevestigd.
