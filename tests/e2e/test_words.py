@@ -26,7 +26,7 @@ def test_words_levels_hints_audio_and_completion(dashboard, level):
     page.set_viewport_size({"width": 390, "height": 664})
     # This is deliberately a simulated media player; it does not assert audible speech.
     page.add_init_script(
-        """() => {
+        """(() => {
             window.wordAudio = [];
             window.Audio = class {
                 constructor(src) { this.src = src; }
@@ -40,7 +40,7 @@ def test_words_levels_hints_audio_and_completion(dashboard, level):
                 }
                 pause() {}
             };
-        }"""
+        })();"""
     )
     install_audio_probe(page, reload=False)
     page.clock.install()
