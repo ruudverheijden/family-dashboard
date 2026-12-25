@@ -154,7 +154,9 @@ afleesbaarheid, slaap/hervatten en dat de menubalk bruikbaar blijft.
 
 De hoofdnavigatieproef in `tests/e2e/test_dashboard.py` controleert ook op
 320 en 390 pixels dat alle zichtbare knoppen volledig in beeld staan,
-minimaal 48 × 48 CSS-pixels meten en geen overlopende tekst hebben.
+minimaal 48 × 48 CSS-pixels meten en geen overlopende tekst hebben. De
+390 × 664-regressie controleert bovendien de bestaande 72 × 72-minimummaat
+van de normale hoofdnavigatie en draait mee in de korte smoke-suite.
 De spelpollingproef in `tests/e2e/test_games.py` houdt een gesimuleerd
 statusverzoek open, controleert dat een tweede poll niet start en dat
 pagehide de poll annuleert; bij terugkeer en herladen blijft de sessie

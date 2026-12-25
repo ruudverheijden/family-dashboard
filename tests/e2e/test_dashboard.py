@@ -102,7 +102,16 @@ def test_three_day_agenda_shows_today_and_next_two_days(dashboard):
     expect(p.locator(".timed-event")).to_have_count(7)
 
 
-@pytest.mark.parametrize("size", [(390, 664), (750, 342), (768, 1024), (1024, 768), (1440, 1000)])
+@pytest.mark.parametrize(
+    "size",
+    [
+        pytest.param((390, 664), marks=pytest.mark.smoke),
+        (750, 342),
+        (768, 1024),
+        (1024, 768),
+        (1440, 1000),
+    ],
+)
 def test_navigation_responsive_UI01_09(dashboard, size):
     p = dashboard
     p.set_viewport_size(dict(zip(("width", "height"), size)))
@@ -113,8 +122,9 @@ def test_navigation_responsive_UI01_09(dashboard, size):
     assert bounds["height"] >= 96
     for button in nav.locator(".dashboard-tab-buttons button:visible").all():
         target = button.bounding_box()
-        assert target["width"] >= 72 - 0.001
-        assert target["height"] >= 72 - 0.001
+        assert target["width"] >= 72 - 0.001, button.inner_text()
+        assert target["height"] >= 72 - 0.001, button.inner_text()
+        assert button.evaluate("el => el.scrollWidth <= el.clientWidth"), button.inner_text()
     if size[0] >= 761:
         logo = p.locator(".brandmark").bounding_box()
         clock = p.locator("#analog-clock").bounding_box()

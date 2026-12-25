@@ -2436,3 +2436,20 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   bij browserstart (Abort trap 6). 33 gerichte browsertestgevallen worden
   verzameld voor de drie engines. De herstelde browserproeven en publicatie
   moeten nog door GitHub Actions worden geverifieerd.
+
+## Releaseherstel 0.9.2 — 25 december 2026
+
+- Release 0.9.1 ([workflow 51744740907](https://github.com/ruudverheijden/family-dashboard/actions/runs/51744740907)):
+  backend- en containerchecks geslaagd. De drie oorspronkelijke
+  browserproblemen zijn niet meer opgetreden; per browser resteert één
+  regressie bij 390 × 664: knoppen van circa 62–65 CSS-pixels breed in
+  plaats van de vereiste 72. De matrix rapporteerde respectievelijk
+  171, 169 en 168 geslaagde tests voor Chromium, Firefox en WebKit.
+- De minimummaat van 72 pixels is hersteld op normale mobiele schermen;
+  48 pixels blijft toegestaan op extra smalle schermen en in kindmodus.
+  De labels behouden hun flexibele breedte. De 390 × 664-proef controleert
+  minimummaat en tekstoverflow ook in de korte smoke-suite.
+- Lokaal: 205 backendtests geslaagd, vier overgeslagen; 37 Node-tests
+  geslaagd. Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis,
+  modulecontrole (41 modules) en `git diff --check` geslaagd. De gewijzigde
+  smoke-test is verzameld; browseracceptatie moet nog in CI plaatsvinden.
