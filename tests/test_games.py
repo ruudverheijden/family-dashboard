@@ -380,3 +380,56 @@ def test_differences_validated_purchase_hint_resume_and_next_scene(client):
     assert client.get("/api/state").json()["balances"][member]["available"] == 25
     next_session = buy(client, member, "differences", difference_count=5)[0].json()
     assert next_session["board"]["scene"] != initial["board"]["scene"]
+
+
+def test_word_game_purchase_without_clock_and_durable_progress(client):
+    from app.games import words
+
+    member = funded_member(client)
+    for level in (None, 0, 5, True, "2", 2.5):
+        assert buy(client, member, "words", word_level=level)[0].status_code == 422
+    assert buy(client, member, "maze", word_level=1)[0].status_code == 422
+    assert client.get("/api/state").json()["balances"][member]["available"] == 30
+    response, body = buy(client, member, "words", word_level=4)
+    assert response.status_code == 200
+    session = response.json()
+    assert session["expires_at"] is None
+    assert client.get("/api/state").json()["game_sessions"] == [session]
+    assert buy(client, member)[0].status_code == 409
+    assert client.post("/api/games/words/sessions", json=body).json() == session
+    assert (
+        client.post("/api/games/words/sessions", json={**body, "word_level": 3}).status_code == 409
+    )
+
+    def stored():
+        with client.app.state.runtime.database.connect() as db:
+            return json.loads(
+                db.execute(
+                    "SELECT body FROM game_sessions WHERE id=?", (session["id"],)
+                ).fetchone()[0]
+            )
+
+    board = stored()
+    q = board["questions"][0]
+    answer = words.correct_index(board, q)
+    wrong = (answer + 1) % len(q["options"])
+    session = move(client, session, wrong).json()
+    request = str(uuid.uuid4())
+    initial = session
+    session = move(client, session, wrong, request_id=request).json()
+    assert session["board"]["question"]["hint"] == answer
+    assert move(client, initial, wrong, request_id=request).json() == session
+    assert session["board"]["mistakes"] == 2
+    assert move(client, initial, answer).status_code == 409
+    while session["status"] == "active":
+        board = stored()
+        current = board["questions"][board["completed"]]
+        session = move(client, session, words.correct_index(board, current)).json()
+        assert client.get(f"/api/game-sessions/{session['id']}").json() == session
+    assert session["board"]["completed"] == 10
+    assert session["status"] == "completed"
+    assert client.get("/api/state").json()["balances"][member]["available"] == 25
+    next_session = buy(client, member, "words", word_level=2)[0].json()
+    assert next_session["board"]["level"] == 2
+    assert move(client, next_session, action="stop").json()["status"] == "stopped"
+    assert client.get("/api/state").json()["game_sessions"] == []

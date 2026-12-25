@@ -7,7 +7,7 @@ import uuid
 
 from ..db import entities
 from ..errors import DomainError
-from ..games import GAMES, SESSION_SECONDS, memory
+from ..games import GAMES, SESSION_SECONDS, memory, words
 from .points import point_balances
 
 
@@ -43,9 +43,14 @@ def configure(game_id, body, database):
 
 def public(row):
     result = {k: row[k] for k in ("id", "game_id", "member_id", "cost", "expires_at", "version")}
+    # An untimed game uses 0 in the existing NOT NULL column and null in the API.
+    if row["game_id"] == "words" and row["expires_at"] == 0:
+        result["expires_at"] = None
     result["status"] = (
         "expired"
-        if row["status"] == "active" and row["expires_at"] <= time.time()
+        if row["status"] == "active"
+        and result["expires_at"] is not None
+        and result["expires_at"] <= time.time()
         else row["status"]
     )
     result["board"] = GAMES[row["game_id"]].view(json.loads(row["body"]))
@@ -56,7 +61,9 @@ def active_sessions(db):
     return [
         public(r)
         for r in db.execute(
-            "SELECT * FROM game_sessions WHERE status='active' AND expires_at>?", (time.time(),)
+            "SELECT * FROM game_sessions WHERE status='active' "
+            "AND (expires_at>? OR (game_id='words' AND expires_at=0))",
+            (time.time(),),
         )
     ]
 
@@ -114,6 +121,10 @@ def purchase(game_id, body, database, photos):
         raise DomainError(422, "Kies 5, 7 of 10 verschillen.")
     if game_id != "differences" and body.difference_count is not None:
         raise DomainError(422, "Dit aantal verschillen is alleen voor Zoek de verschillen.")
+    if game_id == "words" and body.word_level not in words.LEVELS:
+        raise DomainError(422, "Kies een niveau van Woordenpret.")
+    if game_id != "words" and body.word_level is not None:
+        raise DomainError(422, "Dit niveau is alleen voor Woordenpret.")
     if game_id != "memory" and (body.memory_pairs is not None or body.memory_photo_ids is not None):
         raise DomainError(422, "Deze fotokeuze is alleen voor Foto-memory.")
     pairs = body.memory_pairs if body.memory_pairs is not None else 6
@@ -167,6 +178,18 @@ def purchase(game_id, body, database, photos):
                 if previous_scene
                 else None,
             )
+        elif game_id == "words":
+            previous_board = db.execute(
+                "SELECT body FROM game_sessions WHERE member_id=? AND game_id=? "
+                "ORDER BY rowid DESC LIMIT 1",
+                (body.member_id, game_id),
+            ).fetchone()
+            previous_words = (
+                [q["word"] for q in json.loads(previous_board["body"])["questions"]]
+                if previous_board
+                else []
+            )
+            board = words.create([], level=body.word_level, previous_words=previous_words)
         elif body.total is not None:
             board = GAMES[game_id].create(available_photos, total=body.total)
         else:
@@ -179,7 +202,7 @@ def purchase(game_id, body, database, photos):
                 game_id,
                 body.member_id,
                 game["price"],
-                time.time() + SESSION_SECONDS,
+                0 if game_id == "words" else time.time() + SESSION_SECONDS,
                 "active",
                 1,
                 json.dumps(board),

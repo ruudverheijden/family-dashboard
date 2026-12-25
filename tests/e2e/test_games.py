@@ -4,10 +4,10 @@ import base64
 import json
 import threading
 import uuid
-from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from browser_helpers import expect_audio, install_audio_probe, pause_clock
 from conftest import PASSWORD, admin_page
 from playwright.sync_api import expect
 
@@ -154,7 +154,7 @@ def test_maze_purchase_resume_complete_and_layout(dashboard):
     for index, direction in enumerate(path):
         if index == len(path) - 1:
             # Keep the 4.6-second auto-dismiss from racing the viewport and focus checks.
-            p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+            pause_clock(p, install=False)
         with p.expect_response("**/actions"):
             p.get_by_role("button", name=direction, exact=True).click()
     modal = assert_fullscreen_celebration(p, "maze", {"🐭", "🧀", "⭐", "🎉"})
@@ -182,8 +182,7 @@ def test_orchestra_visual_sequence_and_single_session(dashboard, reduced_motion,
     p.set_viewport_size({"width": 390, "height": 664})
     p.emulate_media(reduced_motion=reduced_motion)
     url, _ = prepare(p)
-    p.clock.install()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p)
     p.locator('[data-buy-game="orchestra"]').click()
     expect(p.locator("#game-dialog")).to_be_visible()
     expect(p.get_by_role("button", name="Geluid uitzetten", exact=True)).to_have_attribute(
@@ -338,7 +337,7 @@ def test_memory_own_photos_and_preflight_failure(dashboard, immich_server):
     p.locator('[data-buy-game="memory"]').click()
     picker.locator("[data-memory-start]").click()
     expect(p.locator("#game-dialog")).to_be_visible()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p, install=False)
     session_id = active(p, url)["id"]
     found = {}
     matched = set()
@@ -525,8 +524,7 @@ def test_orchestra_countdown_pause_and_header_sound_control(dashboard, size):
     p = dashboard
     p.set_viewport_size({"width": size[0], "height": size[1]})
     url, _ = prepare(p)
-    p.clock.install()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p)
     p.locator('[data-buy-game="orchestra"]').click()
     overlay = p.locator(".orchestra-countdown")
     number = p.locator("#orchestra-countdown-number")
@@ -639,8 +637,7 @@ def test_orchestra_mistake_overlay_error_sound_and_retry(dashboard, sound_enable
         return Promise.resolve();
       };
     }""")
-    p.clock.install()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p)
     p.locator('[data-buy-game="orchestra"]').click()
     expect(p.locator("#game-dialog")).to_be_visible()
     if not sound_enabled:
@@ -732,8 +729,7 @@ def test_orchestra_recording_can_play_by_default(dashboard):
         return promise;
       };
     }""")
-    p.clock.install()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p)
     p.locator('[data-buy-game="orchestra"]').click()
     expect(p.get_by_role("button", name="Geluid uitzetten", exact=True)).to_have_attribute(
         "aria-pressed", "true"
@@ -846,7 +842,7 @@ def test_splits_picker_touch_keypad_feedback_resume_and_completion(dashboard):
     for index, number in enumerate(session["board"]["numbers"]):
         if index != 2:
             if index == 5:
-                p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+                pause_clock(p, install=False)
             fill_answer(index, 20 - number)
             if index != 5:
                 expect(p.locator(f'[data-splits-row="{index}"]')).to_be_disabled()
@@ -937,45 +933,17 @@ def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
     # Install before prepare reloads the document: the reminder unlock handler
     # creates the shared AudioContext on the very first pointerdown.
     # A constructor replacement after selecting the profile cannot intercept it.
-    p.add_init_script("""
-      window.gameCelebrationAudioContexts = 0;
-      window.AudioContext = class {
-        state = 'running';
-        currentTime = 0;
-        destination = {};
-        constructor() {
-          window.gameCelebrationAudioContexts++;
-          document.documentElement.dataset.gameCelebrationPlayback = '0';
-        }
-        async decodeAudioData(bytes) {
-          if (!bytes.byteLength) throw new Error('Empty celebration recording');
-          return {};
-        }
-        createBufferSource() {
-          return {
-            connect() { return this; },
-            start() {
-              const {dataset} = document.documentElement;
-              dataset.gameCelebrationPlayback = String(Number(dataset.gameCelebrationPlayback) + 1);
-            }
-          };
-        }
-        createGain() {
-          return {gain: {setValueAtTime() {}}, connect() { return this; }};
-        }
-      };
-    """)
+    install_audio_probe(p, reload=False)
     url, _ = prepare(p, christmas="on")
     expect(p.locator("html")).to_have_class("christmas")
     # Verify that the shared context actually comes from our test double.
     # Otherwise a passing mute check could conceal an unobserved native context.
-    assert p.evaluate("window.gameCelebrationAudioContexts") == 1
-    expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "0")
+    expect_audio(p, "contexts", 1)
+    expect_audio(p, "playbacks", 0)
     fetched = []
     p.on("request", lambda request: fetched.append(request.url))
     # The viewport assertions should not race the 4.6-second auto-dismiss.
-    p.clock.install()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p)
     p.locator('[data-buy-game="splits"]').click()
     p.locator('[data-splits-total="1"]').click()
     p.locator("[data-splits-start]").click()
@@ -990,14 +958,14 @@ def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):
         if row == 0:
             expect(p.locator('[data-splits-row="0"]')).to_have_class("splits-answer solved")
             expect(p.locator("#game-celebration-dialog")).to_have_count(0)
-            expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "0")
+            expect_audio(p, "playbacks", 0)
     modal = assert_fullscreen_celebration(p, "christmas", {"🎅", "🎄", "🎁", "🔔", "❄️", "⭐"})
     assert any(url.endswith("/santa-ho-ho-ho.mp3") for url in fetched) == sound_enabled
     assert not any(url.endswith("/routine-success-6297.mp3") for url in fetched)
     if sound_enabled:
-        expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "1")
+        expect_audio(p, "playbacks", 1)
     else:
-        expect(p.locator("html")).to_have_attribute("data-game-celebration-playback", "0")
+        expect_audio(p, "playbacks", 0)
     modal.get_by_role("button", name="Viering sluiten").click()
     expect(modal).to_have_count(0)
     expect(p.locator("#game-done")).to_be_focused()
@@ -1126,8 +1094,7 @@ def test_differences_purchase_touch_hint_resume_and_completion(dashboard):
 def test_differences_touch_feedback_and_expired_review(dashboard):
     p = dashboard
     url, member = prepare(p)
-    p.clock.install()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p)
     p.locator('[data-buy-game="differences"]').tap()
     p.locator("[data-differences-start]").tap()
     expect(p.locator(".differences-pair.ready")).to_be_visible()
@@ -1226,3 +1193,34 @@ def test_difference_art_changes_each_detail_without_extra_pixels(dashboard):
             ):
                 failures.append((name, detail))
     assert not failures, failures
+
+
+def test_stop_confirmation_stays_open_until_server_answer_when_clock_expires(dashboard):
+    page = dashboard
+    url, _ = prepare(page)
+    pause_clock(page)
+    page.locator('[data-buy-game="maze"]').click()
+    dialog = page.locator("#game-dialog")
+    confirmation = page.locator("#game-stop-confirmation")
+    expect(dialog).to_be_visible()
+    session = active(page, url)
+
+    def delayed_stop(route):
+        response = route.fetch()
+        assert response.ok
+        assert response.json()["status"] == "stopped"
+        # The client clock passes the deadline while the confirmed stop is in flight.
+        page.clock.fast_forward(181_000)
+        expect(confirmation).to_be_visible()
+        expect(page.locator("#game-done")).to_have_count(0)
+        route.fulfill(response=response)
+
+    page.route("**/api/game-sessions/*/actions", delayed_stop)
+    dialog.get_by_role("button", name="Stoppen", exact=True).click()
+    confirmation.get_by_role("button", name="Ja, stoppen").click()
+    expect(dialog).to_be_hidden()
+    expect(confirmation).to_be_hidden()
+    expect(page.locator("#game-done")).to_have_count(0)
+    assert (
+        page.request.get(url + f"/api/game-sessions/{session['id']}").json()["status"] == "stopped"
+    )

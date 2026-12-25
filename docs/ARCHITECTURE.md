@@ -255,7 +255,11 @@ bouwen het spel opnieuw op; dashboardpolling onderbreekt een spel niet. De
 server bewaart de voortgang; de browser voegt alleen presentatie, tonen en
 animaties toe. De modal sluit direct zodra de server een gestopte sessie
 bevestigt (ook via polling), inclusief opruimen van de renderer, geluid en
-timers. Voltooiing of tijdsverloop toont het eindscherm. Escape volgt dezelfde
+timers. Een bevestigde stop houdt de stoppopup open tijdens het verzoek. Ook
+als de sessie intussen is verlopen of op een ander scherm is voltooid, sluit
+het spel bij de terminale serverbevestiging zonder tussentijds eindscherm.
+Een onzeker antwoord blijft herhaalbaar. Normale voltooiing of tijdsverloop
+toont het eindscherm. Escape volgt dezelfde
 stopactie. De bestaande inactiviteitswissel raadpleegt
 `isGameOpen()`.
 
@@ -322,6 +326,26 @@ met één afbeeldingspaar voorkomt herberekening bij voortgang, hints en polling
 posities en ruimt tijdelijke feedback op. De optionele rendererhook
 `review(root, board)` wordt bij een verlopen sessie gebruikt om nog gemiste
 details te tonen. De bronillustraties en het spel vragen geen externe dienst.
+
+Woordenpret kiest vóór aankoop `word_level` (1–4), opgenomen in de
+aankoopfingerprint. De engine kiest tien unieke opdrachten, met voorkeur voor
+woorden die niet in de vorige sessie van het gezinslid voorkwamen. De
+expliciete catalogus koppelt pictogrammen, rijmfamilies en leesbare
+lettercombinaties. De server bewaart de volledige vragenreeks, het huidige
+woord, de juiste letterpositie en fouten. De browser ontvangt alleen de actieve
+vraag, plus een hint na twee fouten. Bij niveau 4 is elke juist geplaatste
+lettercombinatie een bevestigde zet. Woordenpret gebruikt de bestaande
+niet-null eindtijdkolom met waarde 0 en publiceert `expires_at: null`.
+De sessie telt actief totdat die is afgerond of gestopt; de andere spellen
+houden de bestaande eindtijdcontrole. Er is geen databaseschemamigratie nodig.
+
+`games/words-audio.js` speelt lokale WAV-opnames achter elkaar, waarbij een nieuwe
+vraag de vorige gekozen woordopname kan laten uitklinken. Dempen, stoppen en
+sluiten ruimen de wachtrij op. `app.games.word_audio` maakt de opnames tijdens
+de Docker-build met eSpeak NG (Nederlandse stem en expliciete fonemen);
+de synthesizer wordt daarna uit de image verwijderd. Zonder gegenereerde
+bestanden is lokaal uitgesproken Nederlands via een apparaatstem optioneel.
+Een geïsoleerde klank wordt nooit vervangen door een uitgesproken letternaam.
 
 Elke renderer exporteert een `celebrationVariant` met spel-ID en icoontjes.
 De sessiecoördinator roept `celebrateGameCompletion()` uit `games/celebration.js`

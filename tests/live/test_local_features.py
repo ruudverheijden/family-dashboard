@@ -61,6 +61,7 @@ def test_local_features_without_replaced_data(live_page, live_app):
                 "version": game["version"],
                 **({"total": 20} if game["id"] == "splits" else {}),
                 **({"difference_count": 5} if game["id"] == "differences" else {}),
+                **({"word_level": 4} if game["id"] == "words" else {}),
             },
         )
         if game["id"] == "maze":
@@ -76,6 +77,22 @@ def test_local_features_without_replaced_data(live_page, live_app):
                         "version": session["version"],
                         "action": "move",
                         "value": f"{round(detail['x'] * 10)}:{round(detail['y'] * 10)}",
+                    },
+                )
+            assert session["status"] == "completed"
+        elif game["id"] == "words":
+            from app.games.word_catalog import SPELLING
+
+            while session["status"] == "active":
+                q = session["board"]["question"]
+                answer = SPELLING[q["picture"]["word"]][q["active_slot"]]
+                session = post(
+                    api,
+                    f"/api/game-sessions/{session['id']}/actions",
+                    {
+                        "version": session["version"],
+                        "action": "move",
+                        "value": q["options"].index(answer),
                     },
                 )
             assert session["status"] == "completed"

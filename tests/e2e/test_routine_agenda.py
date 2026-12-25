@@ -2,10 +2,11 @@
 
 import re
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from browser_helpers import pause_clock
 from conftest import PASSWORD, section
 from playwright.sync_api import expect
 
@@ -314,8 +315,7 @@ def test_create_routine_without_time_in_editor(routines, clear_fields):
 
 def test_returning_from_daily_routines_loads_entire_agenda_period_without_polling(routines):
     p, day, timed, untimed, alex, sam = routines
-    p.clock.install()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p)
     p.reload()
     p.get_by_role("button", name="Week", exact=True).click()
     expect(p.locator(".day-timeline .agenda-routine")).to_have_count(7)
@@ -395,8 +395,7 @@ def test_daily_routine_starting_today_appears_on_future_days_not_before_start(da
 @pytest.mark.smoke
 def test_late_daily_routine_response_cannot_replace_week_after_navigation(routines):
     p, day, timed, untimed, alex, sam = routines
-    p.clock.install()
-    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    pause_clock(p)
     p.reload()
     p.get_by_role("button", name="Week", exact=True).click()
     expect(p.locator(".day-timeline .agenda-routine")).to_have_count(7)

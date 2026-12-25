@@ -16,6 +16,7 @@ let dialog,
   pending = false,
   soundEnabled = true;
 let moveRetry = null;
+let stopping = false;
 let purchasePending = false;
 let syncController = null;
 let pageActive = true;
@@ -33,7 +34,7 @@ export function gamesView() {
   const member = state.data.members.find((m) => m.id === state.member);
   const balance = state.data.balances[state.member]?.available || 0;
   const active = state.data.game_sessions?.find((s) => s.member_id === state.member);
-  return `<section class="games-page"><h1>Spelletjes</h1><p>Kies je naam en koop één spelsessie met je punten.</p><div class="game-profiles" role="group" aria-label="Speler">${state.data.members.map((m) => `<button class="secondary ${m.id === state.member ? 'active' : ''}" data-member="${m.id}" aria-pressed="${m.id === state.member}">${avatar(m)}${esc(m.name)}</button>`).join('')}</div><p>${member ? `${esc(member.name)} · ${balance} punten beschikbaar` : 'Kies eerst een gezinslid.'}</p>${active ? `<p class="notice">Je hebt een lopende spelsessie. De tijd loopt door als je dit scherm verlaat.</p><button class="primary" data-resume-game="${active.id}">Verder spelen</button>` : ''}<div class="reward-grid">${state.data.games.map((g) => `<article class="panel reward-card"><span class="reward-icon" aria-hidden="true">${esc(g.icon)}</span><h2>${esc(g.title)}</h2><p>${esc(g.description)}</p>${g.id === 'memory' ? '<p class="muted">Foto’s uit jullie geselecteerde Immich-albums. Minstens 6 foto’s nodig.</p>' : ''}<button class="primary" data-buy-game="${g.id}" ${!member || active || balance < g.price || (g.id === 'memory' && state.data.photos.length < 6) ? 'disabled' : ''}>Speel voor ${g.price} punten</button></article>`).join('')}</div><p class="muted">Eén aankoop = één spel. Stoppen of tijd om? De sessie eindigt zonder teruggave van punten. Spelprijzen stel je in via Beheer.</p>${state.childMode ? '<button class="secondary" data-tab="child-dashboard">Terug naar mijn dag</button>' : ''}</section>`;
+  return `<section class="games-page"><h1>Spelletjes</h1><p>Kies je naam en koop één spelsessie met je punten.</p><div class="game-profiles" role="group" aria-label="Speler">${state.data.members.map((m) => `<button class="secondary ${m.id === state.member ? 'active' : ''}" data-member="${m.id}" aria-pressed="${m.id === state.member}">${avatar(m)}${esc(m.name)}</button>`).join('')}</div><p>${member ? `${esc(member.name)} · ${balance} punten beschikbaar` : 'Kies eerst een gezinslid.'}</p>${active ? `<p class="notice">Je hebt een lopende spelsessie. ${active.expires_at === null ? 'Je kunt op je eigen tempo verder spelen.' : 'De tijd loopt door als je dit scherm verlaat.'}</p><button class="primary" data-resume-game="${active.id}">Verder spelen</button>` : ''}<div class="reward-grid">${state.data.games.map((g) => `<article class="panel reward-card"><span class="reward-icon" aria-hidden="true">${esc(g.icon)}</span><h2>${esc(g.title)}</h2><p>${esc(g.description)}</p>${g.id === 'memory' ? '<p class="muted">Foto’s uit jullie geselecteerde Immich-albums. Minstens 6 foto’s nodig.</p>' : ''}<button class="primary" data-buy-game="${g.id}" ${!member || active || balance < g.price || (g.id === 'memory' && state.data.photos.length < 6) ? 'disabled' : ''}>Speel voor ${g.price} punten</button></article>`).join('')}</div><p class="muted">Eén aankoop = één spel. Stoppen of tijd om? De sessie eindigt zonder teruggave van punten. Spelprijzen stel je in via Beheer.</p>${state.childMode ? '<button class="secondary" data-tab="child-dashboard">Terug naar mijn dag</button>' : ''}</section>`;
 }
 
 function ensureDialog() {
@@ -58,17 +59,26 @@ function ensureDialog() {
   stopConfirmation.setAttribute('aria-describedby', 'game-stop-message');
   stopConfirmation.innerHTML = `<h2 id="game-stop-title">Spel stoppen?</h2><p id="game-stop-message">Je spel eindigt en je krijgt je punten niet terug.</p><div class="form-actions"><button type="button" class="secondary" autofocus>Verder spelen</button><button type="button" class="danger">Ja, stoppen</button></div>`;
   function continueGame() {
+    if (pending) return;
     stopConfirmation.close();
-    $('#game-stop').focus({ preventScroll: true });
+    $('#game-stop')?.focus({ preventScroll: true });
   }
   stopConfirmation.querySelector('.secondary').onclick = continueGame;
   stopConfirmation.addEventListener('cancel', (event) => {
     event.preventDefault();
     continueGame();
   });
-  stopConfirmation.querySelector('.danger').onclick = () => {
-    stopConfirmation.close();
-    send('stop');
+  stopConfirmation.querySelector('.danger').onclick = async () => {
+    if (pending) return;
+    const buttons = stopConfirmation.querySelectorAll('button');
+    buttons.forEach((button) => (button.disabled = true));
+    try {
+      await send('stop');
+    } finally {
+      buttons.forEach((button) => (button.disabled = false));
+      // A failed request returns to the game so the error and retry remain accessible.
+      if (stopConfirmation.open) continueGame();
+    }
   };
   document.body.append(dialog, stopConfirmation);
   dialog.addEventListener('cancel', (e) => {
@@ -80,7 +90,10 @@ function ensureDialog() {
 function stop() {
   if (pending) return;
   if (session.status === 'active') {
-    if (!stopConfirmation.open) stopConfirmation.showModal();
+    if (!stopConfirmation.open) {
+      if (session.game_id === 'words') games.words.stopAudio();
+      stopConfirmation.showModal();
+    }
     return;
   }
   close();
@@ -97,11 +110,17 @@ function close() {
   dialog.replaceChildren();
   session = null;
   moveRetry = null;
+  stopping = false;
   actions.refresh(true);
 }
 
 function draw(next) {
-  if (next.status === 'active' && next.expires_at * 1000 <= Date.now())
+  if (
+    !stopping &&
+    next.status === 'active' &&
+    next.expires_at !== null &&
+    next.expires_at * 1000 <= Date.now()
+  )
     next = { ...next, status: 'expired' };
   const completedNow = session?.status === 'active' && next.status === 'completed';
   const changed =
@@ -110,8 +129,9 @@ function draw(next) {
     session.version !== next.version ||
     session.status !== next.status;
   session = next;
-  // A confirmed stop needs no end screen, including stops on another device.
-  if (session.status === 'stopped') {
+  // A terminal server response after confirming Stoppen always returns directly.
+  // Another device may already have completed the session, or its clock may have expired.
+  if (session.status === 'stopped' || (stopping && session.status !== 'active')) {
     close();
     return;
   }
@@ -191,6 +211,7 @@ async function send(action, value = null) {
   }
   if (action === 'move' && soundEnabled) prepareGameCelebrationSound();
   pending = true;
+  stopping = action === 'stop';
   abortSync();
   moveRetry ||= { request_id: uuid(), version: session.version, action, value };
   try {
@@ -211,6 +232,7 @@ async function send(action, value = null) {
     return moveRetry ? 'retry' : null;
   } finally {
     pending = false;
+    stopping = moveRetry?.action === 'stop';
   }
 }
 
@@ -245,16 +267,21 @@ function open(next) {
   clearInterval(timer);
   session = null;
   moveRetry = null;
+  stopping = false;
   draw(next);
   if (!session) return;
   dialog.showModal();
   if (session.status === 'active')
     timer = setInterval(() => {
       if (!session) return;
-      const remaining = Math.max(0, Math.ceil(session.expires_at - Date.now() / 1000));
+      const remaining =
+        session.expires_at === null
+          ? null
+          : Math.max(0, Math.ceil(session.expires_at - Date.now() / 1000));
       if ($('#game-countdown'))
-        $('#game-countdown').textContent = remaining <= 30 ? `Nog ${remaining} seconden` : '';
-      if (!remaining) draw({ ...session, status: 'expired' });
+        $('#game-countdown').textContent =
+          remaining !== null && remaining <= 30 ? `Nog ${remaining} seconden` : '';
+      if (remaining === 0 && !stopping) draw({ ...session, status: 'expired' });
       else if (!pending && !moveRetry) sync();
     }, 1000);
 }

@@ -174,30 +174,33 @@ GitHub Actions-run en de digest waarmee je de image kunt vastzetten.
 1. Stel in GitHub onder **Settings → Secrets and variables → Actions** het
    repositorygeheim `DOCKERHUB_TOKEN` in. Gebruik een token van `ruudv` met
    schrijfrechten voor de Docker Hub-repository.
-2. Verhoog het versielabel in `Dockerfile` en `VERSION` in `app/version.py` en
-   zet de releasewijzigingen op `main`.
-3. **Release Docker Hub** start automatisch bij de versieverhoging. Na de
-   backend- en containerchecks en de volledige browsertests in Chromium,
-   Firefox en WebKit maakt de workflow de Git-tag `vX.Y.Z`
-   op de releasecommit. Daarvoor gebruikt die stap het ingebouwde GitHub-token
-   met schrijftoegang tot repository-inhoud.
-4. Controleer de samenvatting. De workflow publiceert de versietag en
-   `latest` en verifieert dat ze dezelfde digest hebben en Linux amd64 en arm64
-   aanbieden.
+2. Volg [DEVELOPMENT.md](DEVELOPMENT.md): verhoog de versie met
+   `.venv/bin/python tools/release_version.py patch` (of `minor`, `major`, `X.Y.Z`)
+   en push de releasekandidaat op `release/vX.Y.Z`. Dit is de publicatieopdracht.
+   Gewone `codex/`-branches publiceren nooit. Een directe versiebump op main
+   blijft ondersteund voor compatibiliteit.
+3. **Controle en release** voert de volledige backend-, container- en
+   Chromium/Firefox/WebKit-controles uit. Repareer een falende kandidaat vóór
+   tagging op dezelfde branch, met hetzelfde versienummer. Na groen promoveert
+   de workflow exact de geteste SHA naar main en maakt de tag zonder force-push.
+4. Controleer de samenvatting en het artifact `release-verification`.
+   De workflow publiceert de versietag en `latest` en verifieert dezelfde digest
+   en Linux amd64 en arm64.
 
-Elke uitvoering gebruikt de commit die bij het starten is geselecteerd.
-Een handmatig gepushte tag kan de workflow ook starten. Bij een herstart kan de
-workflow een bestaande tag hergebruiken als die naar dezelfde commit wijst.
-Bij een fout na het publiceren controleer je eerst de bestaande tags en
-eventuele nieuwere releases voordat je opnieuw probeert. Voor herstel in
+Elke uitvoering gebruikt de geselecteerde commit; een verouderde kandidaat of
+conflicterende tag wordt geweigerd. Push geen handmatige releasetag. Bij een
+fout ná tagging herstart je de publicatie van diezelfde SHA; een inhoudelijke
+reparatie aan een al getagde versie vereist een nieuw versienummer. Controleer
+voor retries op nieuwere publicaties en bestaande Docker-tags. Voor herstel in
 Portainer maak je eerst een back-up, zet je `DASHBOARD_IMAGE` op de gewenste
 eerdere versie en laat je de stack de image opnieuw ophalen met dezelfde
 volumes. Gebruik bij een incompatibele database de bijbehorende back-up.
 
 ## Release starten en herstellen via de API
 
-Met een aangemelde GitHub CLI kun je de fallback op `main` starten. Controleer
-eerst dat `main` naar de bedoelde releasecommit wijst en dat de versie overeenkomt.
+Met een aangemelde GitHub CLI kun je de fallback op `main` of de betreffende
+`release/vX.Y.Z`-branch starten. Controleer eerst de bedoelde releasecommit en
+versie. Zonder versie-input is dit alleen volledige acceptatie zonder publicatie.
 
 ```sh
 gh workflow run release.yml --repo ruudverheijden/family-dashboard --ref main -f version=0.4.1

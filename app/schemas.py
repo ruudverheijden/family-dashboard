@@ -68,6 +68,7 @@ class GamePurchaseInput(GamePriceInput):
     member_id: str = Field(max_length=100)
     total: int | None = Field(default=None, strict=True, ge=1, le=20)
     difference_count: int | None = Field(default=None, strict=True, ge=5, le=10)
+    word_level: int | None = Field(default=None, strict=True, ge=1, le=4)
     memory_pairs: int | None = Field(default=None, strict=True, ge=6, le=10)
     memory_photo_ids: list[str] | None = Field(default=None, min_length=6, max_length=10)
 

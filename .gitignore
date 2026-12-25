@@ -19,3 +19,6 @@ node_modules/
 
 # Local original image-generation outputs
 generated_images/
+
+# Reproducible Dutch word-game audio (generated when building the image)
+app/static/audio/words/

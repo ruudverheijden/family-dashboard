@@ -7406,3 +7406,239 @@ body {
     animation: none;
   }
 }
+
+/* Woordenpret: large pictograms, grapheme tiles and a quiet progress display. */
+#words-picker {
+  width: min(660px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: clamp(16px, 4vw, 28px);
+}
+
+.words-levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.words-levels button {
+  justify-content: flex-start;
+  align-items: center;
+  text-align: left;
+  min-height: 100px;
+}
+
+.words-levels button[aria-pressed="true"] {
+  outline: 2px solid var(--green);
+  background: var(--green-soft);
+}
+
+.words-level-icon {
+  font-size: 32px;
+}
+
+.words-levels small,
+.words-example {
+  display: block;
+  margin-top: 4px;
+}
+
+.words-example {
+  font-size: 21px;
+}
+
+#game-dialog[data-game="words"] {
+  width: min(780px, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+}
+
+#game-dialog[data-game="words"] #game-error:empty,
+.words-audio-notice:empty {
+  display: none;
+}
+
+.words-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.words-stars {
+  display: flex;
+  gap: clamp(1px, 0.8vw, 5px);
+  font-size: clamp(20px, 4vw, 30px);
+  color: var(--muted);
+}
+
+.words-stars .filled {
+  color: #b98523;
+}
+
+.words-prompt {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.words-prompt h3 {
+  font-size: clamp(18px, 3vw, 26px);
+  margin: 0;
+  text-align: center;
+}
+
+.words-target {
+  font-size: clamp(58px, 10vw, 94px);
+  line-height: 1.15;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.words-replay {
+  min-height: 48px;
+}
+
+.words-options {
+  display: grid;
+  gap: clamp(8px, 2vw, 14px);
+  margin: 16px auto;
+}
+
+.words-options.picture-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.words-options.letter-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.words-option {
+  min-width: 0;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  display: grid;
+  gap: 5px;
+  padding: 3px;
+}
+
+.words-answer {
+  font-size: clamp(32px, 7vw, 62px);
+  min-height: 84px;
+  padding: 8px;
+  width: 100%;
+  line-height: 1.1;
+}
+
+.letter-options .words-answer {
+  min-width: 76px;
+  font-size: clamp(32px, 6vw, 48px);
+}
+
+.words-listen {
+  min-height: 48px;
+  padding: 6px;
+}
+
+.words-hint {
+  border-color: #b98523;
+  background: #fff3d4;
+}
+
+.words-slots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.words-slots span {
+  display: grid;
+  place-items: center;
+  height: clamp(52px, 9vw, 80px);
+  min-width: clamp(50px, 10vw, 84px);
+  padding: 0 6px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  font-size: clamp(28px, 6vw, 48px);
+}
+
+.words-slots .selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.words-slots .filled {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.words-feedback,
+.words-audio-notice {
+  text-align: center;
+  margin: 6px 0;
+  min-height: 1.4em;
+}
+
+.words-feedback[data-feedback="correct"] {
+  color: var(--green);
+}
+
+.words-feedback[data-feedback="mistake"] {
+  color: var(--accent);
+}
+
+@media (max-width: 540px) {
+  .words-levels {
+    grid-template-columns: 1fr;
+  }
+
+  .words-levels button {
+    min-height: 64px;
+  }
+
+  .words-options.picture-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .words-option {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+
+  .letter-options .words-option {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .letter-options .words-answer {
+    min-width: 60px;
+    min-height: 60px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .words-prompt {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin: 6px 0;
+  }
+
+  .words-target {
+    font-size: 50px;
+  }
+
+  .words-options {
+    margin: 6px auto;
+  }
+
+  .words-answer {
+    min-height: 56px;
+  }
+
+  .words-slots span {
+    height: 48px;
+  }
+}

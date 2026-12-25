@@ -11,7 +11,8 @@ test('all registered games have a distinct success theme, overridden by Christma
     orchestra: ['🐸', '🐱', '🐶', '🐤'],
     maze: ['🐭', '🧀', '⭐', '🎉'],
     splits: ['🔢', '⭐', '🎉', '➕'],
-    differences: ['🔍', '⭐', '🦄', '✨']
+    differences: ['🔍', '⭐', '🦄', '✨'],
+    words: ['📚', '🔤', '⭐', '🎉']
   };
   for (const [id, game] of Object.entries(games)) {
     const variant = game.celebrationVariant;

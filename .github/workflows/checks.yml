@@ -1,8 +1,5 @@
 name: Controle
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_call:
 permissions:
   contents: read
@@ -14,7 +11,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-test.txt
+            requirements.txt
       - run: pip install -r requirements-dev.txt
+      - run: python tools/release_version.py
       - run: python -m pytest -q --tb=line
       - run: ruff check .
       - run: ruff format --check .
@@ -22,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+          cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run format:check
       - run: node --test --test-reporter=dot tests/frontend/*.test.mjs
@@ -43,12 +47,18 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: false
           tags: family-dashboard:test
+          cache-from: type=gha,scope=dashboard-multiarch
+          cache-to: type=gha,scope=dashboard-multiarch,mode=max
       - run: |
           docker build -t family-dashboard:test .
           CONTAINER_TEST_IMAGE=family-dashboard:test python -m pytest tests/test_container_security.py tests/test_container_storage.py -q
           docker compose up -d
           for attempt in $(seq 1 30); do
-            if curl --fail http://localhost:8080/api/health; then exit 0; fi
+            if response=$(curl --fail --silent http://localhost:8080/api/health); then
+              EXPECTED=$(python tools/release_version.py)
+              jq -e --arg version "$EXPECTED" '.status == "ok" and .version == $version' <<< "$response"
+              exit $?
+            fi
             sleep 2
           done
           docker compose logs

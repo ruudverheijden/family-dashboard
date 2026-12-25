@@ -1,5 +1,14 @@
 # Project guidelines
 
+## Development and release workflow
+
+- Follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), the authoritative workflow; it supersedes older release/QA skill text where they disagree. Do not manually push a release tag.
+- Start with `.venv/bin/python tools/dev_preflight.py` and inspect the existing edits and Git rights. Use one local checkout, local Git first, and the documented authenticated GitHub fallback if necessary. Never discard concurrent edits or silently diverge from the local checkout.
+- Probe browser/port availability once when needed (`.venv/bin/python tools/dev_preflight.py --browser`). If blocked, use `./tools/test-local --no-browser` plus a `codex/` CI branch for the changed UI. Do not repeatedly retry sandbox-blocked browser starts; clearly distinguish product, test and infrastructure failures.
+- Development branches automatically run targeted Chromium plus smoke; shared/unknown changes run all Chromium. A push to `release/vX.Y.Z` is an explicit release request: the full matrix must pass before automatic fast-forward promotion, tag, image and verification. Use `.venv/bin/python tools/release_version.py patch|minor|major|X.Y.Z` instead of manually editing both version files. Keep the candidate version until tagged; do not skip tests to make a release green.
+- Use shared `tests/e2e/browser_helpers.py` audio/clock probes before app initialization and distinguish simulated playback from real audio/device acceptance.
+- Report the exact SHA, CI run, actual scope/results and remaining gaps. Only say published after verification of numeric and latest registry tags/digest; deployment to the NAS is separate.
+
 ## Definition of done
 
 - Understand the existing behavior and nearby tests before changing code.

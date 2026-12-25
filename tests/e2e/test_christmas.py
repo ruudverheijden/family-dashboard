@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 
+from browser_helpers import expect_audio, install_audio_probe
 from conftest import add_member, admin_page, login, save, section
 from playwright.sync_api import expect
 
@@ -137,40 +138,7 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     page.get_by_role("button", name="Voltooi Poetsen voor Alex").click()
     expect(tree.locator("[data-ornament]")).to_have_count(1)
     expect(tree.locator(".christmas-ornament-new")).to_have_count(1)
-    page.reload()
-    page.evaluate("""() => {
-      window.routineSoundStarts = 0;
-      window.defaultChimeStarts = 0;
-      window.AudioContext = class {
-        state = 'running';
-        currentTime = 0;
-        destination = {};
-        async decodeAudioData(bytes) {
-          if (!bytes.byteLength) throw new Error('Empty audio file');
-          return {};
-        }
-        createBufferSource() {
-          return {
-            connect() { return this; },
-            start() { window.routineSoundStarts++; }
-          };
-        }
-        createGain() {
-          return {
-            gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
-            connect() { return this; }
-          };
-        }
-        createOscillator() {
-          return {
-            frequency: { setValueAtTime() {} },
-            connect() { return this; },
-            start() { window.defaultChimeStarts++; },
-            stop() {}
-          };
-        }
-      };
-    }""")
+    install_audio_probe(page)
     page.get_by_role("button", name="Kindmodus voor Alex").click()
     expect(tree.locator("[data-ornament]")).to_have_count(1)
     expect(tree.locator(".christmas-ornament-new")).to_have_count(0)
@@ -178,8 +146,8 @@ def test_child_tree_tracks_completion_reopening_and_reload(dashboard):
     with page.expect_response("**/audio/santa-ho-ho-ho.mp3") as santa_response:
         page.get_by_role("button", name="Voltooi Aankleden voor Alex").click()
     assert santa_response.value.ok
-    page.wait_for_function("() => window.routineSoundStarts === 1")
-    assert page.evaluate("window.defaultChimeStarts") == 0
+    expect_audio(page, "playbacks", 1)
+    expect_audio(page, "tones", 0)
     celebration = page.locator('.routine-celebration[data-variant="christmas"]')
     expect(celebration).to_be_visible()
     expect(celebration).to_have_css("backdrop-filter", "none")

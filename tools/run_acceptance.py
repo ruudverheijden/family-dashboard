@@ -26,6 +26,7 @@ def main():
     suites.add_argument(
         "--browser-only", action="store_true", help="Run browser regressions without test services"
     )
+    suites.add_argument("--no-browser", action="store_true", help="Run local code checks only")
     suites.add_argument(
         "--with-live", action="store_true", help="Also run the live acceptance suite"
     )
@@ -49,8 +50,10 @@ def main():
         or args.scope != "all"
         or args.settings is not None
     )
-    if args.browser_only and run_live:
-        parser.error("--browser-only cannot be combined with live acceptance options")
+    if (args.browser_only or args.no_browser) and run_live:
+        parser.error("--browser-only/--no-browser cannot be combined with live acceptance options")
+    if args.no_browser and (args.browser or args.chrome or args.all_browsers or args.full_browser):
+        parser.error("--no-browser cannot be combined with browser selection options")
     version = runpy.run_path("app/version.py")["VERSION"]
     live_settings = Path(".local-test/settings.json")
     provision = run_live and args.scope == "all" and args.settings is None
@@ -66,6 +69,7 @@ def main():
     commands = []
     if not (args.live_only or args.browser_only):
         commands = [
+            [python, "tools/release_version.py"],
             [
                 python,
                 "-m",
@@ -87,7 +91,7 @@ def main():
             ["node", "--check", "app/static/app.js"],
             ["node", "--experimental-vm-modules", "tools/check_frontend.mjs"],
         ]
-    if not args.live_only:
+    if not args.live_only and not args.no_browser:
         for browser in browsers:
             commands.append(
                 [
@@ -169,9 +173,9 @@ def main():
                     and all(r["returncode"] == 0 for r in results),
                     "app_version": version,
                     "scope": args.scope,
-                    "browsers": browsers,
+                    "browsers": [] if args.no_browser else browsers,
                     "browser_suite": None
-                    if args.live_only
+                    if args.live_only or args.no_browser
                     else ("smoke" if browser_selection else "full"),
                     "live": run_live,
                     "browser_channel": "chrome" if args.chrome else None,

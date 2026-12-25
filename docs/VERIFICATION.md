@@ -2585,3 +2585,77 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
 - De gerichte Chromium-proef strandde opnieuw bij browserstart
   (`bootstrap_check_in: Permission denied (1100)`). De bijgewerkte
   Canvas-proef en publicatie moeten in GitHub Actions worden geverifieerd.
+
+## Developer Experience en releasekandidaten — 25 december 2026
+
+- De gecombineerde workflow selecteert op basis van gewijzigde bestanden een
+  gerichte Chromium-suite met smoke of volledige Chromium. De releasekandidaat
+  vereist de volledige browsermatrix en kan vóór tagging onder dezelfde versie
+  worden gerepareerd. De promotie controleert ref, tag, versie en fast-forward;
+  de Docker Hub-verificatie levert een digest-/SHA-artifact. `DEVELOPMENT.md`
+  en `AGENTS.md` zijn leidend, boven de oudere lokale skills.
+- 20 nieuwe Python-tests voor versieafleiding, CI-selectie, release-intent,
+  tag-/versieconflicten en promotie zijn geslaagd. De Git-proef gebruikt een
+  tijdelijke lokale kale remote en bevestigt dat main/tag onveranderd blijven
+  vóór promotie, een gerepareerde kandidaat dezelfde versie kan publiceren,
+  een stale tip wordt geweigerd, main en tag samen worden gepromoveerd en een bestaande tag
+  niet naar een andere commit wordt verplaatst. Een aparte proef bevestigt dat
+  CI-selectie op een tweede commit eerdere featurewijzigingen behoudt.
+- `./tools/test-local --no-browser`: 245 Python-tests geslaagd, vier container-
+  tests overgeslagen en één bestaande Starlette-deprecationwaarschuwing;
+  38 Node-tests, Ruff, Python-/CSS-/JavaScript-opmaak, JS-syntaxis en
+  modulecontrole (43 modules) geslaagd. Runner rapporteert expliciet geen browser.
+- Alle vier workflow-YAML-bestanden zijn lokaal geparseerd en hun shellstappen
+  slagen voor `bash -n`; dit is geen GitHub Actions-schema-/runtimevalidatie.
+  De gerichte Chromium-selectie `smoke or test_games or test_timers` verzamelt
+  52 gevallen; de volledige drie-enginematrix verzamelt 537 gevallen, inclusief
+  de twee nieuwe helperproeven. Gedeelde audioprobes en klokhelper zijn toegepast
+  op spellen, timers, herinneringen en routine-/kindmodusproeven. De echte
+  audio-decodeproeven zijn behouden.
+- De preflight rapporteert `.git` alleen-lezen, geen `gh` in PATH en lokale
+  browser-/poortprobe geblokkeerd of niet beschikbaar. `.agents` is in deze
+  sessie eveneens alleen-lezen; de bestaande skillbestanden zijn niet fysiek
+  gewijzigd. Geen echte browseracties, containerbuild, GitHub-promotie of
+  Docker Hub-publicatie met de nieuwe workflow lokaal geverifieerd. De
+  gebruikelijke fysieke Fully Kiosk-acceptatie blijft open.
+
+## Woordenpret — 25 december 2026
+
+- De Nederlandse catalogus bevat 118 verschillende pictogrammen. De
+  regeltests doorlopen iedere mogelijke doelwoordkeuze op vier niveaus,
+  controleren unieke juiste antwoorden, lettercombinaties, hints, tien
+  opdrachten en de afwisseling bij een volgende sessie. API-tests omvatten
+  geldige en ongeldige aankopen, idempotentie, versieconflicten, bevestigde
+  lettervoortgang, sessies zonder klok, voltooiing en stoppen.
+- `./tools/test-local --no-browser` is geslaagd: 251 Python-tests, vier
+  overgeslagen containertests, 40 Node-tests, Ruff, Python-/CSS-/JS-opmaak,
+  JS-syntaxis en 45 gekoppelde browsermodules. `git diff --check` is geslaagd.
+  De eerdere Node-fout door het ontbrekende Woordenpret-thema in de
+  vieringstest is hersteld en de volledige lokale set opnieuw uitgevoerd.
+- Vier Chromium-gevallen voor Woordenpret zijn verzameld, maar niet
+  uitgevoerd. De eenmalige browser-/poortprobe was geblokkeerd en de
+  lokale Docker-daemon is niet toegankelijk. De Nederlandse WAV-opnames
+  worden in de Docker-build gegenereerd en de containertest controleert
+  of alle opnames lokaal worden geserveerd. De bouw, browseracceptatie
+  en daadwerkelijke uitspraak op Fully Kiosk zijn nog niet geverifieerd.
+- GitHub `main` kwam bij de leescontrole overeen met lokale basis-SHA
+  `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`. De automatische
+  goedkeuringscontrole blokkeerde het aanmaken van een broncodeblob voor
+  een aparte testbranch wegens ontbrekende specifieke toestemming voor
+  de upload. Er is geen testbranch of CI-run aangemaakt.
+
+## Direct sluiten van een bevestigd spel — 25 december 2026
+
+- De gedeelde stopcoördinator blijft in de bevestigingspopup gedurende het
+  stopverzoek. Een vertraagde eindtijd of een gelijktijdige voltooiing op een
+  ander scherm kan geen eindscherm tonen wanneer de gebruiker stoppen heeft
+  bevestigd. Bij een onzeker antwoord blijft dezelfde actie herhaalbaar.
+- De nieuwe Node-regressie oefent de daadwerkelijke coördinator met een
+  DOM-double en een uitgesteld serverantwoord, zowel na het verstrijken van
+  de clientklok als bij een 409 met terminale sessiestatus. Geslaagd.
+- `./tools/test-local --no-browser`: 251 Python-tests geslaagd, vier
+  containertests overgeslagen, 41 Node-tests geslaagd; alle opmaak-, lint-,
+  syntaxis- en modulechecks geslaagd. De 34 Chromium-gevallen uit de twee
+  speltestbestanden zijn verzameld, inclusief drie nieuwe stopgevallen.
+  Browseruitvoering blijft open vanwege de eerder vastgestelde lokale
+  browser-/poortblokkade. Er is geen nieuwe testbranch of release gemaakt.

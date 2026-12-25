@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urljoin
 
 import pytest
+from browser_helpers import expect_audio, install_audio_probe
 from conftest import PASSWORD, add_member, login
 from playwright.sync_api import expect
 
@@ -13,42 +14,14 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
     page = dashboard
     page.set_viewport_size({"width": 390, "height": 664})
     # Count the existing notification cues independently of audio hardware.
-    page.add_init_script("""
-        window.timerNotes = 0;
-        window.AudioContext = class {
-            state = 'running';
-            constructor() {
-                document.documentElement.dataset.timerNotes = '0';
-            }
-            currentTime = 0;
-            destination = {};
-            createOscillator() {
-                return {
-                    frequency: {setValueAtTime() {}},
-                    connect() {return this;},
-                    start() {
-                        window.timerNotes++;
-                        document.documentElement.dataset.timerNotes = String(window.timerNotes);
-                    },
-                    stop() {}
-                };
-            }
-            createGain() {
-                return {
-                    gain: {setValueAtTime() {}, exponentialRampToValueAtTime() {}},
-                    connect() {return this;}
-                };
-            }
-        };
-    """)
-    page.reload()
+    install_audio_probe(page)
     now = datetime.now(timezone.utc)
     page.clock.set_fixed_time(now)
     nav = page.locator("#timer-toggle")
     dialog = page.locator("#family-timer")
     expect(nav).to_be_in_viewport(ratio=1)
     nav.click()
-    expect(page.locator("html")).to_have_attribute("data-timer-notes", "0")
+    expect_audio(page, "tones", 0)
     expect(dialog).to_be_visible()
     assert dialog.locator("[data-timer-minutes]").all_text_contents() == ["2", "3", "5", "10", "15"]
     expect(dialog.get_by_role("textbox")).to_have_count(0)
@@ -65,11 +38,11 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
             expect(control).to_be_in_viewport(ratio=1)
         assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
     page.set_viewport_size({"width": 390, "height": 664})
-    expect(page.locator("html")).to_have_attribute("data-timer-notes", "3")
+    expect_audio(page, "tones", 3)
     page.clock.set_fixed_time(now + timedelta(seconds=60))
     expect(dialog.locator("#timer-remaining")).to_have_text("01:00")
     expect(dialog).to_have_attribute("data-phase", "urgent")
-    expect(page.locator("html")).to_have_attribute("data-timer-notes", "6")
+    expect_audio(page, "tones", 6)
     dialog.get_by_role("button", name="Pauzeren").click()
     page.clock.set_fixed_time(now + timedelta(seconds=90))
     expect(dialog.locator("#timer-remaining")).to_have_text("01:00")
@@ -83,12 +56,12 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
     page.get_by_role("button", name="Boodschappen", exact=True).click()
     page.clock.set_fixed_time(now + timedelta(seconds=200))
     expect(nav).to_have_text("00:10")
-    expect(page.locator("html")).to_have_attribute("data-timer-notes", "9")
+    expect_audio(page, "tones", 9)
     page.clock.set_fixed_time(now + timedelta(seconds=210))
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role("heading", name="De tijd is voorbij!")).to_be_visible()
     expect(dialog.locator(".timer-result-icon")).to_have_text("🙁")
-    expect(page.locator("html")).to_have_attribute("data-timer-notes", "13")
+    expect_audio(page, "tones", 13)
     dialog.get_by_role("button", name="Sluiten").click()
     expect(nav).to_have_text("Timer")
     expect(dialog).to_be_hidden()

@@ -621,15 +621,17 @@ Code, voorbeeldconfiguratie en tests bevatten uitsluitend generieke of fictieve 
 
 ### Publiceren via GitHub Actions
 
-Verhoog het versienummer in `app/version.py` en zet hetzelfde versielabel in
-`Dockerfile`. Zodra de releasecommit op `main` staat, start GitHub de
-[releaseworkflow](.github/workflows/release.yml). Na de backend-, container- en
-browsertests maakt de workflow de Git-tag `vX.Y.Z` op die commit en publiceert
-hij `X.Y.Z` en `latest` naar Docker Hub.
-
-Een wijziging zonder versieverhoging levert geen release op. Een tagpush of een
-[handmatige start op `main`](docs/DOCKER_HUB.md#release-starten-en-herstellen-via-de-api)
-blijft beschikbaar voor herstel.
+Gebruik de [ontwikkel- en releasewerkwijze](docs/DEVELOPMENT.md). Verhoog de
+versie vanuit `app/version.py` met `.venv/bin/python tools/release_version.py patch`
+(of `minor`/`major`/een versienummer); de tool synchroniseert het Docker-label.
+Push een expliciete `release/vX.Y.Z`-releasekandidaat. De
+[workflow](.github/workflows/release.yml) test die commit volledig, promoveert
+bij groen de kandidaat naar `main`, maakt de Git-tag en publiceert `X.Y.Z` en
+`latest` naar Docker Hub. Herstel een falende kandidaat vóór tagging op dezelfde
+branch en met dezelfde versie. Gewone pushes naar `main` zonder versieverhoging
+publiceren niet; een directe versieverhoging op `main` blijft compatibel.
+De [handmatige API-start](docs/DOCKER_HUB.md#release-starten-en-herstellen-via-de-api)
+is een herstelroute, geen handmatige tagpush.
 
 ### Handmatig bouwen
 
@@ -684,7 +686,7 @@ De broncode is daarmee beschikbaar voor niet-commercieel gebruik; dit is geen on
 ## Spelletjes als puntenbeloning
 
 Het eigen hoofdtabblad **Spelletjes** bevat Foto-memory, Dierenorkest,
-Doolhofavontuur, Splitspalen en Zoek de verschillen. Ook vanuit de kindmodus is er een knop naar de spelletjes.
+Doolhofavontuur, Splitspalen, Zoek de verschillen en Woordenpret. Ook vanuit de kindmodus is er een knop naar de spelletjes.
 Kies een gezinslid en tik op **Speel voor … punten**. Een aankoop schrijft de
 punten direct af; er is geen aparte oudergoedkeuring. Punten die al voor een
 gewone beloningsaanvraag gereserveerd zijn, kunnen niet worden uitgegeven.
@@ -740,6 +742,20 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   staan de plaatjes onder elkaar. Bij het verlopen van de tijd zie je de
   gemiste verschillen in oranje. Herladen behoudt de afbeelding, gevonden
   verschillen, resterende hints en eindtijd.
+- **Woordenpret:** kies uit beginklanken en rijmen (groep 2), de ontbrekende
+  letter of klankgroep en een woord maken (groep 3). Los tien willekeurige
+  opdrachten op met 118 herkenbare pictogrammen. De letters worden klein
+  getoond; lettercombinaties zoals aa, oe, ie, ui en eu zijn één tegel.
+  De luidspreker herhaalt de opdracht en bij de plaatjes kun je de naam
+  afzonderlijk beluisteren. Twee verkeerde keuzes geven een visuele hint,
+  zonder strafpunten. De sterren vullen zich per juiste opdracht. De sessie
+  heeft geen tijdslimiet en blijft bij herladen beschikbaar. Een nieuw spel
+  gebruikt zo veel mogelijk andere woorden. De Docker-image genereert bij de
+  bouw lokale Nederlandse WAV-bestanden met eSpeak NG. Voor een lokale
+  checkout met eSpeak NG in PATH maak je dezelfde bestanden met
+  `python -m app.games.word_audio`. Zonder die bestanden gebruikt de browser
+  indien beschikbaar een lokale Nederlandse stem voor woorden en instructies.
+  Voor geïsoleerde letterklanken zijn de gegenereerde opnames vereist.
 
 Bij het voltooien van elk spel verschijnt een **schermvullende feestanimatie**
 met de naam van de speler en spelgebonden vliegende icoontjes. In de kerstmodus
@@ -750,12 +766,12 @@ spel. Bij de apparaatvoorkeur voor minder beweging verschijnt alleen dat rustige
 scherm, zonder feestanimatie.
 
 Elke sessie eindigt bij het speldoel, bij bevestigd stoppen of na maximaal
-3 minuten. Bij **Stoppen** kies je in een popup voor **Verder spelen** of
+3 minuten (Woordenpret heeft geen tijdslimiet). Bij **Stoppen** kies je in een popup voor **Verder spelen** of
 **Ja, stoppen**. Na bevestiging door de server sluit de spelpopup direct en
-keer je terug naar het dashboard. De laatste 30 seconden verschijnt een aftelling. Stoppen geeft geen
+keer je terug naar het dashboard. Bij spellen met een tijdslimiet verschijnt de laatste 30 seconden een aftelling. Stoppen geeft geen
 punten terug. Per gezinslid is één lopende sessie toegestaan; een ander gezinslid
 kan op een ander scherm zijn eigen spel spelen. Herladen of een ander scherm
-opent via **Verder spelen** dezelfde voortgang en eindtijd. De tijd loopt door
+opent via **Verder spelen** dezelfde voortgang en eindtijd. Bij spellen met een tijdslimiet loopt de tijd door
 wanneer je het spel verlaat of de browser sluit. Een serverherstart bewaart de
 sessie en verlengt die tijd niet. Tijdens een open spelsessie schakelt de
 inactiviteitsfunctie niet naar de fotolijst.

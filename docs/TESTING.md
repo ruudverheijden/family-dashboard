@@ -15,7 +15,9 @@ npm ci --ignore-scripts
 
 | Doel | Opdracht |
 |---|---|
-| Dagelijks Python, JavaScript, opmaak en 20 Chromium-gevallen | `./tools/test-local` |
+| Dagelijks Python, JavaScript, opmaak en Chromium smoke | `./tools/test-local` |
+| Alleen codechecks bij lokaal geblokkeerde browser | `./tools/test-local --no-browser` |
+| Eenmalige Git/browser/poort-preflight | `.venv/bin/python tools/dev_preflight.py --browser` |
 | Alleen de korte browsercontrole | `./tools/test-local --browser-only` |
 | Korte browsercontrole in lokaal geïnstalleerde Chrome | `./tools/test-local --browser-only --chrome` |
 | Alle regressies in Chromium | `./tools/test-local --browser-only --full-browser` |
@@ -49,11 +51,24 @@ systeempackages. De gewone `pytest`-opdracht draait uitsluitend Python-tests.
 `requirements-dev.txt` bevat de testdependencies, Ruff en de CSS-formatter.
 Prettier staat vast in `package-lock.json`.
 
-GitHub Actions draait de reguliere controles inclusief containerchecks en
-de korte Chromium-suite bij pull requests en pushes naar `main`. De
-releaseworkflow vereist de volledige browsermatrix op de releasecommit.
-Start **Browseracceptatie** handmatig in Actions om dezelfde matrix zonder
-publicatie te draaien.
+De [ontwikkel- en releasewerkwijze](DEVELOPMENT.md) is leidend. De hoofdworkflow
+**Controle en release** draait de code- en containerchecks één keer per push.
+Een `codex/`-branch voert automatisch smoke plus relevante Chromium-regressies
+uit. Bij gedeelde/ onbekende codewijzigingen draait alle Chromium-acceptatie.
+Een `release/vX.Y.Z`-branch vereist de volledige matrix voordat exact die commit
+naar main wordt gepromoveerd en gepubliceerd. Bij een lokaal geblokkeerde
+browserstart mag een lokale codecheck niet worden gepresenteerd als browserbewijs.
+Start **Browseracceptatie** handmatig voor een aparte matrix of een expliciete
+Chromium-selectie (`selection` is een pytest `-k`-expressie), zonder publicatie.
+
+Gebruik voor audio en tijdafhankelijke browserproeven `tests/e2e/browser_helpers.py`.
+`install_audio_probe` registreert de testdouble vóór herladen/eerste klik en
+registreert context, tonen, buffers en decodeerbytes via DOM-attributen.
+`expect_audio` wacht op het resultaat zonder CSP-gevoelige `wait_for_function`.
+`pause_clock` voorkomt dat een animatie verdwijnt tijdens layout-inspectie;
+controleer automatisch sluiten afzonderlijk met expliciet voortzetten van tijd.
+De real-audio-decodeproeven blijven zonder testdouble; hoorbare audio blijft een
+fysieke apparaatcheck.
 
 Iedere browsertest gebruikt een Uvicorn-server op een vrije lokale poort,
 een nieuwe tijdelijke SQLite-database, een afzonderlijke fotocache en een
@@ -731,3 +746,23 @@ beloningsprofiel afspraken, taken en routines van anderen zichtbaar laat.
 `tests/e2e/test_dashboard.py` controleert de linkerpositie van de profielen in
 de onderste navigatie op mobiel en tablet, focusherstel na kindmodus en het
 behoud van alle afspraken na een persoonskeuze bij Beloningen.
+
+### Woordenpret
+
+`tests/unit/test_word_game.py` controleert de catalogus, alle mogelijke vragen,
+unieke antwoorden, klankgroepen, de selectie en hints. `tests/test_games.py`
+controleert prijs, aankoop-idempotentie, actieve sessies zonder eindtijd,
+versies, hervatten, lettervoortgang, voltooiing en stoppen.
+`tests/e2e/test_words.py` doorloopt alle niveaus, bevestigt voortgang na herladen,
+gebruikt de virtuele klok voor een sessie zonder aftelling en controleert
+viering, touchdoelen en gesimuleerde lokale audio. Dit is geen fysieke
+uitspraak- of audioproef. Controleer op Fully Kiosk bij een gebouwde image
+ook de Nederlandse uitspraak (vooral losse klanken), luidsprekers, afbeeldingen
+en de zichtbaarheid van de knoppen. De buildgenereerder valideert de WAV-headers;
+lokaal kun je met eSpeak NG de bestanden maken via
+`python -m app.games.word_audio`.
+
+De stopregressies voor Woordenpret controleren annuleren, direct sluiten na
+bevestiging en een gelijktijdige voltooiing op een ander scherm. Een algemene
+doolhofregressie laat de clientklok verlopen terwijl de stopbevestiging onderweg
+is. In beide races mag geen eindscherm verschijnen.

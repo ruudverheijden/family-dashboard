@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
+from browser_helpers import audio_count, expect_audio, install_audio_probe
 from conftest import add_member, admin_page, grocery, login, save, section
 from playwright.sync_api import expect
 
@@ -1817,45 +1818,7 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     p.clock.install(
         time=datetime.combine(today, time(10, 30), ZoneInfo(state_data["config"]["timezone"]))
     )
-    p.reload()
-    p.evaluate("""() => {
-      window.completionSoundStarts = 0;
-      window.supersonicSoundStarts = 0;
-      window.supersonicDecodedBytes = 0;
-      window.AudioContext = class {
-        state = 'running';
-        currentTime = 0;
-        destination = {};
-        decodeAudioData(audioData) {
-          window.supersonicDecodedBytes = audioData.byteLength;
-          return Promise.resolve({});
-        }
-        createOscillator() {
-          return {
-            frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
-            connect() { return this; },
-            start() { window.completionSoundStarts++; },
-            stop() {}
-          };
-        }
-        createBufferSource() {
-          return {
-            buffer: null,
-            connect() { return this; },
-            start() { window.supersonicSoundStarts++; }
-          };
-        }
-        createGain() {
-          return {
-            gain: {
-              setValueAtTime() {},
-              exponentialRampToValueAtTime() {}
-            },
-            connect() { return this; }
-          };
-        }
-      };
-    }""")
+    install_audio_probe(p)
     login(p)
     add_member(p, "Ouder", role="Ouder")
     p.get_by_role("button", name="Beheerinstellingen", exact=True).click()
@@ -1992,17 +1955,17 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
 
     p.get_by_role("button", name="Voltooi Speelgoed opruimen").click()
     expect(p.locator(".confetti-burst .confetti-piece")).to_have_count(28)
-    assert p.evaluate("window.completionSoundStarts") >= 3
-    assert p.evaluate("window.supersonicSoundStarts") == 0
+    assert audio_count(p, "tones") >= 3
+    assert audio_count(p, "playbacks") == 0
     task = p.locator(".child-task").filter(has_text="Speelgoed opruimen")
     expect(task).to_contain_text("Klaar!")
     completed_task = task.get_by_role("button", name="Afgerond Speelgoed opruimen")
     expect(completed_task).to_have_attribute("aria-pressed", "true")
     expect(completed_task).to_be_disabled()
-    completion_sound_starts = p.evaluate("window.completionSoundStarts")
+    completion_sound_starts = audio_count(p, "tones")
     completed_task.evaluate("button => button.onclick()")
     expect(completed_task).to_be_disabled()
-    assert p.evaluate("window.completionSoundStarts") == completion_sound_starts
+    assert audio_count(p, "tones") == completion_sound_starts
     expect(p.locator(".confetti-burst")).to_have_count(0)
     p.get_by_role("button", name="Voltooi Boekje lezen voor Alex").click()
     expect(p.get_by_text("1 van 2 klaar")).to_be_visible()
@@ -2010,15 +1973,15 @@ def test_child_mode_personal_tasks_routines_and_rewards(dashboard, size):
     expect(completed_step).to_be_disabled()
     completed_step.evaluate("button => button.onclick()")
     expect(completed_step).to_have_attribute("aria-pressed", "true")
-    assert p.evaluate("window.completionSoundStarts") >= completion_sound_starts + 3
-    assert p.evaluate("window.supersonicSoundStarts") == 0
+    assert audio_count(p, "tones") >= completion_sound_starts + 3
+    assert audio_count(p, "playbacks") == 0
     expect(p.locator(".confetti-burst .confetti-piece")).to_have_count(28)
     expect(p.locator(".routine-celebration")).to_have_count(0)
     p.get_by_role("button", name="Voltooi Pyjama aan voor Alex").click()
     expect(p.locator(".routine-celebration")).to_be_visible()
     expect(p.locator(".routine-celebration h2")).to_contain_text("Alex")
-    p.wait_for_function("() => window.supersonicSoundStarts === 1")
-    assert p.evaluate("window.supersonicDecodedBytes") > 0
+    expect_audio(p, "playbacks", 1)
+    assert audio_count(p, "decoded-bytes") > 0
     p.get_by_role("button", name="Viering sluiten").click()
 
     rewards_tab.click()
