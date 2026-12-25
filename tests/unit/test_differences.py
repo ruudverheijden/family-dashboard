@@ -73,3 +73,17 @@ def test_every_detail_center_is_playable_in_either_order():
             for index, detail in enumerate(details):
                 assert differences.play(board, coordinate(detail)) == (index == len(details) - 1)
                 assert board["found"][-1] == detail["id"]
+
+
+def test_added_shapes_have_their_own_location():
+    # A spot or decoration should not be entirely inside another detail:
+    # children must be able to recognise it as a separate difference.
+    for name, scene in SCENES.items():
+        for stamp in (d for d in scene["details"] if d["kind"] == "stamp"):
+            for other in scene["details"]:
+                if stamp is other:
+                    continue
+                assert (
+                    abs(stamp["x"] - other["x"]) + 0.83 * stamp["rx"] > other["rx"] + 0.3
+                    or abs(stamp["y"] - other["y"]) + 0.83 * stamp["ry"] > other["ry"] + 0.3
+                ), (name, stamp["id"], other["id"])

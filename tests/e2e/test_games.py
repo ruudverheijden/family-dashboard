@@ -1167,30 +1167,62 @@ def test_differences_touch_feedback_and_expired_review(dashboard):
     assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
 
 
+@pytest.mark.smoke
 def test_difference_art_changes_each_detail_without_extra_pixels(dashboard):
     from app.games.difference_scenes import SCENES
 
     # Exercise the actual locally bundled raster art and rendering in the browser.
+    failures = []
     for name, scene in SCENES.items():
         result = dashboard.evaluate(
             """async ({name, scene}) => {
                 const { picturePair } = await import('/static/js/games/difference-art.js');
+                const pixels = canvas => canvas.getContext('2d').getImageData(0,0,1024,1024).data;
+                const inside = (x, y, d) =>
+                    Math.abs(x/10.24-d.x) <= d.rx+0.3 && Math.abs(y/10.24-d.y) <= d.ry+0.3;
+                const stats = (a, b, allowed) => {
+                    let count = 0, outside = 0;
+                    for(let y=0;y<1024;y++) for(let x=0;x<1024;x++) {
+                        const i=(y*1024+x)*4;
+                        if (Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]) < 30) continue;
+                        if (allowed.some(d => inside(x, y, d))) count++;
+                        else outside++;
+                    }
+                    return {count, outside};
+                };
                 const [left, right] = await picturePair({scene: name, details: scene.details});
-                const a = left.getContext('2d').getImageData(0,0,1024,1024).data;
-                const b = right.getContext('2d').getImageData(0,0,1024,1024).data;
-                const counts = scene.details.map(() => 0);
-                let outside = 0;
-                for(let y=0;y<1024;y++) for(let x=0;x<1024;x++) {
-                    const i=(y*1024+x)*4;
-                    if (Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]) < 30) continue;
-                    const detail = scene.details.findIndex(d =>
-                        Math.abs(x/10.24-d.x) <= d.rx+0.3 && Math.abs(y/10.24-d.y) <= d.ry+0.3);
-                    if (detail === -1) outside++;
-                    else counts[detail]++;
+                const original = pixels(left), combined = pixels(right);
+                const all = stats(original, combined, scene.details);
+                const details = [];
+                for (const detail of scene.details) {
+                    const [, single] = await picturePair({scene: name, details: [detail]});
+                    const isolated = stats(original, pixels(single), [detail]);
+                    // First-match attribution is ambiguous for overlapping regions.
+                    // Remove just this detail to measure its own contribution to a full board.
+                    const overlaps = scene.details.some(d => d.id !== detail.id &&
+                        Math.abs(d.x-detail.x) <= d.rx+detail.rx+0.6 &&
+                        Math.abs(d.y-detail.y) <= d.ry+detail.ry+0.6);
+                    let contribution;
+                    if (overlaps) {
+                        const [, without] = await picturePair({
+                            scene: name, details: scene.details.filter(d => d.id !== detail.id)
+                        });
+                        contribution = stats(pixels(without), combined, [detail]);
+                    } else {
+                        contribution = {count: stats(original, combined, [detail]).count, outside: 0};
+                    }
+                    details.push({id: detail.id, kind: detail.kind, isolated, contribution});
                 }
-                return {counts, outside};
+                return {all, details};
             }""",
             {"name": name, "scene": scene},
         )
-        assert result["outside"] == 0, (name, result)
-        assert min(result["counts"]) >= 100, (name, result)
+        if result["all"]["outside"]:
+            failures.append((name, "combined", result["all"]))
+        for detail in result["details"]:
+            if any(
+                detail[mode]["outside"] or detail[mode]["count"] < 100
+                for mode in ("isolated", "contribution")
+            ):
+                failures.append((name, detail))
+    assert not failures, failures

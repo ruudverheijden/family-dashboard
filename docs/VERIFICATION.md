@@ -2554,3 +2554,34 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   modulecontrole (43 modules) en `git diff --check` geslaagd.
   De gerichte Chromium-run strandde bij browserstart
   (`bootstrap_check_in: Permission denied (1100)`).
+
+## Releaseherstel 0.10.1 — 25 december 2026
+
+- Release 0.10.0 ([workflow 51820375012](https://github.com/ruudverheijden/family-dashboard/actions/runs/51820375012)):
+  versie-, backend- en containerchecks geslaagd. In alle drie browsers
+  faalde uitsluitend de Canvas-pixelproef voor Zoek de verschillen:
+  een ster in de onderwaterplaat viel volledig binnen de controlezone
+  van een kleurafwijking en kreeg daardoor nul pixels toegewezen.
+  Chromium: 175 geslaagd, één overgeslagen; Firefox: 172 geslaagd,
+  vier overgeslagen; WebKit: 171 geslaagd, vijf overgeslagen.
+  De tag en Docker Hub-publicatie zijn overgeslagen.
+- De ster is verplaatst naar de schatkist. Twee vergelijkbare
+  overlappende vormen in Ruimteavontuur zijn verplaatst naar de mouw
+  van de astronaut en de rover. Een regeltest voorkomt volledig
+  overlappende vormlocaties. De pixelproef controleert ieder detail
+  afzonderlijk en zijn eigen bijdrage aan het volledige plaatje,
+  behoudt de oorspronkelijke drempel van 100 pixels en is onderdeel
+  van de korte smoke-suite.
+- Lokaal: 225 backendtests geslaagd, vier overgeslagen; 38 Node-tests
+  geslaagd. Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis,
+  modulecontrole (43 modules) en `git diff --check` geslaagd.
+- Aanvullende lokale pixelcontrole met de gedecodeerde JPEG's en de
+  daadwerkelijke JavaScript-kleurfunctie: alle 120 individuele
+  wijzigingen en hun bijdrage aan de gecombineerde plaat gecontroleerd;
+  vormen en lokale vervangingen zijn benaderd in een in-memory
+  pixelbuffer. Minimaal 245 veranderde pixels per detail, geen pixels
+  buiten de afzonderlijke regio's (RGB-drempel 30).
+  Deze benadering is geen echte browser-Canvas-verificatie.
+- De gerichte Chromium-proef strandde opnieuw bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`). De bijgewerkte
+  Canvas-proef en publicatie moeten in GitHub Actions worden geverifieerd.
