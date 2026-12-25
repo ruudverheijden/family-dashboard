@@ -521,13 +521,24 @@ het oude stappenpakket mag het nieuwe plan niet overschrijven bij groeperen.
 
 `tests/test_games.py` controleert geïsoleerd de HTTP-contracten voor prijsbeheer,
 gereserveerde punten, gelijktijdige aankopen, verzoekdeduplicatie, prijs- en
-sessieversies, verstrijken, stoppen en het afronden van alle vier spellen.
+sessieversies, verstrijken, stoppen en het afronden van alle vijf spellen.
 `tests/e2e/test_games.py` controleert aankoop, hervatten na herladen, behoud van
 voortgang/eindtijd, visueel Dierenorkest, prijsbeheer, toegang vanuit kindmodus
 en de drie mobiele/tabletformaten. Aanvullende tests controleren behoud van andere
 instellingsconcepten bij het opslaan van een spelprijs en onzekere HTTP-antwoorden
-na een reeds verwerkte aankoop of zet. De Memory-test gebruikt een lokale fictieve
-Immich-server met zes testafbeeldingen; geen echte fotoaccounts of `.env`.
+na een reeds verwerkte aankoop of zet. De Memory-tests gebruiken een lokale fictieve
+Immich-server met zes of 24 testafbeeldingen; geen echte fotoaccounts of `.env`.
+De regel- en API-regressies voor Memory controleren 6, 8 en 10 paren,
+willekeurige fotokeuze met maximale afwisseling ten opzichte van de vorige
+sessie, hergebruik bij kleine albums, verborgen kaarten, voltooiing,
+ongeldige keuzes, ingetrokken foto's, hervatten en idempotente aankoop.
+De browserproeven controleren de moeilijkheidskeuze, uitgeschakelde niveaus,
+annuleren zonder kosten, de laadcontrole, een speelbord met 20 kaarten op
+390 × 664, 750 × 342 en 1920 × 1080, nieuwe foto's en hervatten.
+De stopproeven van alle vijf spellen controleren dat na bevestiging beide
+popups sluiten zonder eindscherm of restitutie. Zoek de verschillen test ook
+herstel van een onzeker stopantwoord; de pollingproef controleert een stop
+vanaf een ander scherm.
 
 ```sh
 .venv/bin/python -m pytest tests/test_games.py -q
@@ -545,6 +556,28 @@ sinds vóór de update openstaat. Open daarna **Spelletjes → Splitspalen** en
 controleer of de getalkeuze verschijnt vóór de aankoop.
 
 
+Voor Zoek de verschillen controleren de regeltests in
+`tests/unit/test_differences.py` de drie aantallen, willekeurige nieuwe thema's,
+alle 120 aanklikbare detailcentra, dubbele vondsten, fouten en drie hints.
+De API-proef controleert aankoopvalidatie, saldo, idempotente hints, hervatten,
+voltooien, de lokale illustratiebestanden en een volgend thema. De browserproef
+controleert annuleren, kiezen, gelijke plaatjes op vier schermformaten, hints,
+beide plaatjes als invoer, dubbele tikken, progressie, hervatten en voltooiing.
+Een Chromium-touchproef controleert echte aanrakingen, foutfeedback en de
+groene en oranje markeringen wanneer de tijd verstrijkt.
+Een afzonderlijke browserproef vergelijkt de echte canvaspixels van alle 120
+afwijkingen en controleert op onverwachte wijzigingen buiten de bedoelde
+regio's.
+
+```sh
+.venv/bin/python -m pytest tests/unit/test_differences.py tests/test_games.py -q
+.venv/bin/python -m pytest tests/e2e/test_games.py -k 'differences or difference_art' --browser chromium -q
+```
+
+Controleer op het fysieke wandtouchscreen ook de begrijpelijkheid van de
+verschillen, aanraakmarge en hints, en de gelijktijdige zichtbaarheid van beide
+afbeeldingen.
+
 De Dierenorkest-regressie gebruikt een gepauzeerde Playwright-klok om de
 3–2–1-overlay, de extra 1,5 seconde rust en het eerste oplichtende dier exact te
 controleren. Ze controleert ook dat de geluidsknop naast Stoppen staat op
@@ -560,13 +593,20 @@ De foutfeedbackregressie kiest bewust een verkeerd dier en controleert de
 foutoverlay gedurende 2 seconden, het juiste foutbestand bij geluid aan,
 stilte bij geluid uit, opnieuw aftellen, behoud van de ronde en het saldo,
 en het verdwijnen van de fout na een juiste keuze. Afzonderlijke browsertests
-decoderen alle vijf lokale WAV-bestanden, controleren duur/piekniveau en
+decoderen alle negen lokale WAV-bestanden, controleren duur/piekniveau en
 controleren dat een echte opname na inschakelen van geluid kan afspelen.
-De API-regressie controleert het vastleggen en wissen van `feedback`.
+De API-regressie controleert het vastleggen en wissen van `feedback`,
+dezelfde dierenselectie bij aankoopretry, zetten en statusverzoeken.
+De regeltest controleert willekeurige selecties van vier uit acht en
+compatibiliteit met bestaande sessies. Een aparte API-test controleert
+dat alle negen lokale WAV-bestanden worden geserveerd en geldige mono
+PCM-audio van 22.050 Hz bevatten, met de vereiste duur en piekniveau. De browserflow controleert de
+zichtbare vakjes per ronde, vinkjes na bevestigde zetten en het terugzetten
+van de vakjes bij een fout na gedeeltelijke voortgang.
 
 
 De volledige Dierenorkest-flow controleert de dierenviering op 390×664,
-750×342, 1920×1080 en 1080×1920: alleen na alle zes reeksen, alle vier de diersoorten in
+750×342, 1920×1080 en 1080×1920: alleen na alle zes reeksen, de vier bij aankoop gekozen diersoorten in
 42 vliegende icoontjes, daadwerkelijk zichtbare CSS-opacity, leesbare tekst,
 automatisch en handmatig sluiten, behoud na een laat sessieantwoord en de
 rustige variant bij minder beweging. De geluidstests verwachten standaard

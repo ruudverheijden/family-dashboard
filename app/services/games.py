@@ -7,7 +7,7 @@ import uuid
 
 from ..db import entities
 from ..errors import DomainError
-from ..games import GAMES, SESSION_SECONDS
+from ..games import GAMES, SESSION_SECONDS, memory
 from .points import point_balances
 
 
@@ -74,6 +74,35 @@ def record(db, request_id, fingerprint, result):
     return result
 
 
+def previous_memory_cards(db, member_id):
+    previous = db.execute(
+        "SELECT body FROM game_sessions WHERE member_id=? AND game_id='memory' "
+        "ORDER BY rowid DESC LIMIT 1",
+        (member_id,),
+    ).fetchone()
+    return json.loads(previous["body"])["cards"] if previous else []
+
+
+def memory_options(pairs, available_photos):
+    if pairs not in memory.PAIR_COUNTS:
+        raise DomainError(422, "Kies 6, 8 of 10 fotoparen.")
+    if len(available_photos) < pairs:
+        raise DomainError(409, f"Selecteer eerst een Immich-album met minstens {pairs} foto’s.")
+
+
+def prepare_memory(member_id, pairs, database, photos):
+    available_photos = photos.snapshot()
+    memory_options(pairs, available_photos)
+    with database.connect() as db:
+        if not any(m["id"] == member_id for m in entities(db, "members")):
+            raise DomainError(404, "Gezinslid niet gevonden.")
+        return {
+            "photo_ids": memory.select_photos(
+                available_photos, pairs, previous_memory_cards(db, member_id)
+            )
+        }
+
+
 def purchase(game_id, body, database, photos):
     if game_id not in GAMES:
         raise DomainError(404, "Spel niet gevonden.")
@@ -81,6 +110,15 @@ def purchase(game_id, body, database, photos):
         raise DomainError(422, "Herlaad het dashboard en open Splitspalen opnieuw.")
     if game_id != "splits" and body.total is not None:
         raise DomainError(422, "Een splitsgetal is alleen voor Splitspalen.")
+    if game_id == "differences" and body.difference_count not in (5, 7, 10):
+        raise DomainError(422, "Kies 5, 7 of 10 verschillen.")
+    if game_id != "differences" and body.difference_count is not None:
+        raise DomainError(422, "Dit aantal verschillen is alleen voor Zoek de verschillen.")
+    if game_id != "memory" and (body.memory_pairs is not None or body.memory_photo_ids is not None):
+        raise DomainError(422, "Deze fotokeuze is alleen voor Foto-memory.")
+    pairs = body.memory_pairs if body.memory_pairs is not None else 6
+    if game_id == "memory" and pairs not in memory.PAIR_COUNTS:
+        raise DomainError(422, "Kies 6, 8 of 10 fotoparen.")
     # Snapshot before the transaction: preserve photo-lock/database lock order.
     available_photos = photos.snapshot() if game_id == "memory" else []
     with database.connect() as db:
@@ -102,15 +140,37 @@ def purchase(game_id, body, database, photos):
         game = next(g for g in catalog(db) if g["id"] == game_id)
         if body.price != game["price"] or body.version != game["version"]:
             raise DomainError(409, "De spelprijs is gewijzigd. Kies het spel opnieuw.")
-        if game_id == "memory" and len(available_photos) < 6:
-            raise DomainError(409, "Selecteer eerst een Immich-album met minstens 6 foto’s.")
+        if game_id == "memory":
+            memory_options(pairs, available_photos)
         if point_balances(db)[body.member_id]["available"] < game["price"]:
             raise DomainError(409, "Je hebt nog niet genoeg beschikbare punten.")
-        board = (
-            GAMES[game_id].create(available_photos, total=body.total)
-            if body.total is not None
-            else GAMES[game_id].create(available_photos)
-        )
+        if game_id == "memory":
+            try:
+                board = memory.create(
+                    available_photos,
+                    pairs=pairs,
+                    previous_cards=previous_memory_cards(db, body.member_id),
+                    photo_ids=body.memory_photo_ids,
+                )
+            except ValueError:
+                raise DomainError(409, "De fotoselectie is gewijzigd. Kies het spel opnieuw.")
+        elif game_id == "differences":
+            previous_scene = db.execute(
+                "SELECT body FROM game_sessions WHERE member_id=? AND game_id=? "
+                "ORDER BY rowid DESC LIMIT 1",
+                (body.member_id, game_id),
+            ).fetchone()
+            board = GAMES[game_id].create(
+                available_photos,
+                count=body.difference_count,
+                previous_scene=json.loads(previous_scene["body"])["scene"]
+                if previous_scene
+                else None,
+            )
+        elif body.total is not None:
+            board = GAMES[game_id].create(available_photos, total=body.total)
+        else:
+            board = GAMES[game_id].create(available_photos)
         session_id = str(uuid.uuid4())
         db.execute(
             "INSERT INTO game_sessions VALUES (?,?,?,?,?,?,?,?)",

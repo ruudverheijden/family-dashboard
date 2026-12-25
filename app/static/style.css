@@ -4526,6 +4526,13 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+
+.memory-board[data-pairs="10"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(100%, 600px);
 }
 
 .memory-card {
@@ -4544,6 +4551,50 @@ dialog::backdrop {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+#game-dialog[data-game="memory"] #game-error:empty {
+  display: none;
+}
+
+@media (max-width: 620px),
+(max-height: 480px) {
+  #game-dialog[data-game="memory"] {
+    padding: 12px;
+  }
+
+  #game-dialog[data-game="memory"] .game-sound span {
+    display: none;
+  }
+}
+
+@media (min-width: 680px) and (max-height: 480px) and (orientation: landscape) {
+  #game-dialog[data-game="memory"] {
+    width: min(900px, calc(100vw - 24px));
+  }
+
+  #game-dialog[data-game="memory"] .game-header {
+    margin-bottom: 4px;
+  }
+
+  #game-dialog[data-game="memory"] #game-board p {
+    margin: 6px 0;
+  }
+
+  .memory-board[data-pairs="6"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: min(100%, 440px);
+  }
+
+  .memory-board[data-pairs="8"] {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    width: min(100%, 600px);
+  }
+
+  .memory-board[data-pairs="10"] {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    width: min(100%, 760px);
+  }
 }
 
 .animal-board {
@@ -4820,8 +4871,35 @@ dialog::backdrop {
   margin: 0;
 }
 
-.orchestra-instructions p+p {
+.orchestra-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   margin-top: 8px;
+}
+
+.orchestra-progress-slots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.orchestra-progress-slot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--green);
+  border-radius: 6px;
+  background: var(--surface);
+  color: #fff;
+  font-size: 17px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.orchestra-progress-slot.filled {
+  background: var(--green);
 }
 
 .orchestra-stage .animal-board {
@@ -4858,7 +4936,7 @@ dialog::backdrop {
     margin-bottom: 16px;
   }
 
-  .orchestra-instructions p+p {
+  .orchestra-progress {
     margin-top: 0;
   }
 
@@ -7080,5 +7158,251 @@ body {
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+/* Zoek de verschillen: equal-sized square pictures with responsive touch targets. */
+#differences-picker,
+#memory-picker {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(16px, 3vw, 28px);
+  overflow: auto;
+}
+
+.differences-choices,
+.memory-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.differences-choices button,
+.memory-choices button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 100px;
+  min-width: 0;
+  padding: 8px 4px;
+}
+
+.differences-choices strong {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.memory-choices strong {
+  font-size: clamp(16px, 4vw, 22px);
+  line-height: 1;
+}
+
+.differences-choices button[aria-pressed="true"],
+.memory-choices button[aria-pressed="true"] {
+  outline: 3px solid var(--accent);
+  background: var(--green-soft);
+}
+
+#game-dialog[data-game="differences"] {
+  width: min(1600px, calc(100vw - 24px));
+  padding: clamp(10px, 2vw, 24px);
+}
+
+#game-dialog[data-game="differences"] .game-header {
+  margin-bottom: 8px;
+}
+
+#game-dialog[data-game="differences"] #game-error:empty {
+  display: none;
+}
+
+.differences-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.differences-progress {
+  display: grid;
+  gap: 5px;
+}
+
+.difference-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.difference-slots span {
+  display: grid;
+  place-items: center;
+  width: clamp(18px, 2.4vw, 30px);
+  aspect-ratio: 1;
+  border: 2px solid var(--muted);
+  border-radius: 6px;
+  font-weight: 900;
+}
+
+.difference-slots span.filled {
+  color: white;
+  background: #24844b;
+  border-color: #24844b;
+}
+
+.difference-hint {
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.difference-instructions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 0.88rem;
+}
+
+.difference-retry[hidden] {
+  display: none;
+}
+
+.differences-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(5px, 1vw, 16px);
+  width: min(100%, max(240px, calc((100dvh - 205px) * 2)));
+  margin-inline: auto;
+}
+
+.difference-picture {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--green-soft);
+  cursor: crosshair;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.difference-picture canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.differences-pair:not(.ready) canvas,
+.differences-pair:not(.ready) .difference-marker {
+  visibility: hidden;
+}
+
+.difference-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: clamp(2px, 0.35vw, 5px) solid #35e46d;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #174c29, inset 0 0 0 1px #174c29;
+  pointer-events: none;
+}
+
+.difference-marker.found.new {
+  animation: difference-found 0.35s ease-out both;
+}
+
+.difference-marker.hint {
+  border: 4px dashed #fff550;
+  box-shadow: 0 0 0 2px #704d0b, 0 0 20px #fff550;
+  animation: difference-hint 0.7s ease-in-out infinite alternate;
+}
+
+.difference-marker.missed {
+  border-color: #ff9a32;
+  box-shadow: 0 0 0 1px #7f4210;
+}
+
+.difference-mistake {
+  position: absolute;
+  color: #ff4848;
+  font-size: clamp(30px, 5vw, 56px);
+  line-height: 1;
+  font-weight: 900;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 1px 3px #fff, 0 0 4px #fff;
+  pointer-events: none;
+}
+
+.difference-key-cursor {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12%;
+  aspect-ratio: 1;
+  border: 3px dashed white;
+  outline: 2px solid #222;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.difference-picture:focus-visible .difference-key-cursor {
+  display: block;
+}
+
+.difference-load,
+.differences-review {
+  text-align: center;
+}
+
+@keyframes difference-hint {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@keyframes difference-found {
+  from {
+    transform: translate(-50%, -50%) scale(1.25);
+    opacity: 0.5;
+  }
+
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 620px),
+(max-height: 480px) {
+  #game-dialog[data-game="differences"] .game-sound span {
+    display: none;
+  }
+
+  #game-dialog[data-game="differences"] .game-header h2 {
+    font-size: 1.05rem;
+  }
+
+  #game-dialog[data-game="differences"] .game-title-icon {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 520px) and (orientation: portrait) {
+  .differences-pair {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, max(180px, calc((100dvh - 225px) / 2)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .difference-marker.hint,
+  .difference-marker.found.new {
+    animation: none;
   }
 }

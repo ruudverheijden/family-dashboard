@@ -189,14 +189,37 @@ def test_orchestra_visual_sequence_and_single_session(dashboard, reduced_motion,
     expect(p.get_by_role("button", name="Geluid uitzetten", exact=True)).to_have_attribute(
         "aria-pressed", "true"
     )
-    names = ["Kikker", "Poes", "Hond", "Kuiken"]
+    catalog = {
+        "frog": ("Kikker", "🐸"),
+        "cat": ("Poes", "🐱"),
+        "dog": ("Hond", "🐶"),
+        "chick": ("Kuiken", "🐤"),
+        "cow": ("Koe", "🐮"),
+        "sheep": ("Schaap", "🐑"),
+        "duck": ("Eend", "🦆"),
+        "pig": ("Varken", "🐷"),
+    }
+    animal_ids = active(p, url)["board"]["animals"]
+    names = [catalog[animal][0] for animal in animal_ids]
+    expected_icons = {catalog[animal][1] for animal in animal_ids}
+    assert len(set(animal_ids)) == 4
+    buttons = p.locator("[data-animal]")
+    expect(buttons).to_have_count(4)
+    assert [button.get_attribute("aria-label") for button in buttons.all()] == names
+    slots = p.locator(".orchestra-progress-slot")
+    filled = slots.filter(has_text="✓")
     delayed_polls = []
     check_polling = reduced_motion != "reduce" and not close_manually
     for round_number in range(1, 7):
         session = active(p, url)
         assert session["board"]["round"] == round_number
+        assert session["board"]["animals"] == animal_ids
+        expect(slots).to_have_count(round_number)
+        expect(filled).to_have_count(0)
+        expect(p.locator(".orchestra-progress")).to_contain_text(f"0 van {round_number} aangeklikt")
         expect(p.locator(".routine-celebration")).to_have_count(0)
         p.clock.fast_forward(4600 + round_number * 800)
+        expect(p.locator(".orchestra-progress-slots")).to_be_in_viewport(ratio=1)
         for index, value in enumerate(session["board"]["sequence"]):
             if round_number == 6 and index == 5 and check_polling:
                 poll_url = f"**/api/game-sessions/{session['id']}"
@@ -207,6 +230,12 @@ def test_orchestra_visual_sequence_and_single_session(dashboard, reduced_motion,
             expect(button).to_be_enabled()
             with p.expect_response("**/actions"):
                 button.click()
+            if index < round_number - 1:
+                expect(filled).to_have_count(index + 1)
+                expect(slots.nth(index)).to_have_class("orchestra-progress-slot filled")
+                expect(p.locator(".orchestra-progress")).to_contain_text(
+                    f"{index + 1} van {round_number} aangeklikt"
+                )
     if check_polling:
         assert delayed_polls
         for route in delayed_polls:
@@ -222,8 +251,8 @@ def test_orchestra_visual_sequence_and_single_session(dashboard, reduced_motion,
         expect(celebration.locator("h2")).to_contain_text("Alex")
         icons = celebration.locator(".routine-celebration-icon").all_text_contents()
         assert len(icons) == 42
-        assert set(icons) == {"🐸", "🐱", "🐶", "🐤"}
-        assert_fullscreen_celebration(p, "orchestra", {"🐸", "🐱", "🐶", "🐤"})
+        assert set(icons) == expected_icons
+        assert_fullscreen_celebration(p, "orchestra", expected_icons)
         p.clock.resume()
         expect(celebration).to_have_css("opacity", "1")
         if close_manually:
@@ -242,14 +271,18 @@ def test_orchestra_visual_sequence_and_single_session(dashboard, reduced_motion,
 
 
 @pytest.fixture
-def immich_server():
+def immich_server(request):
+    photo_count = getattr(request, "param", 6)
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path.startswith("/api/albums/"):
                 body = json.dumps(
                     {
                         "albumName": "Fictief album",
-                        "assets": [{"id": f"photo-{i}", "type": "IMAGE"} for i in range(6)],
+                        "assets": [
+                            {"id": f"photo-{i}", "type": "IMAGE"} for i in range(photo_count)
+                        ],
                     }
                 ).encode()
                 mime = "application/json"
@@ -295,10 +328,15 @@ def test_memory_own_photos_and_preflight_failure(dashboard, immich_server):
     configure_photos(p, url, immich_server)
     p.route("**/api/photos/*", lambda route: route.fulfill(status=503, body="Unavailable"))
     p.locator('[data-buy-game="memory"]').click()
+    picker = p.locator("#memory-picker")
+    expect(picker.locator('[data-memory-pairs="8"]')).to_be_disabled()
+    expect(picker.locator('[data-memory-pairs="10"]')).to_be_disabled()
+    picker.locator("[data-memory-start]").click()
     expect(p.locator("#toast")).to_contain_text("geen punten afgeschreven")
     assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 30
     p.unroute("**/api/photos/*")
     p.locator('[data-buy-game="memory"]').click()
+    picker.locator("[data-memory-start]").click()
     expect(p.locator("#game-dialog")).to_be_visible()
     p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
     session_id = active(p, url)["id"]
@@ -335,6 +373,74 @@ def test_memory_own_photos_and_preflight_failure(dashboard, immich_server):
     p.get_by_role("button", name="Viering sluiten").click()
     expect(p.get_by_text("Goed gedaan! Je spel is klaar.")).to_be_visible()
     assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
+    p.get_by_role("button", name="Terug naar het dashboard").click()
+    p.clock.resume()
+    p.locator('[data-buy-game="memory"]').click()
+    picker.locator("[data-memory-start]").click()
+    expect(p.locator("#game-dialog")).to_be_visible()
+    p.get_by_role("button", name="Stoppen", exact=True).click()
+    p.get_by_role("button", name="Ja, stoppen", exact=True).click()
+    expect(p.locator("#game-dialog")).to_be_hidden()
+    expect(p.locator("#game-stop-confirmation")).to_be_hidden()
+    expect(p.locator("#game-done")).to_have_count(0)
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 20
+    assert p.request.get(url + "/api/state").json()["game_sessions"] == []
+
+
+@pytest.mark.parametrize("immich_server", [24], indirect=True)
+def test_memory_difficulty_fresh_photos_and_resume(dashboard, immich_server):
+    p = dashboard
+    url, member = prepare(p)
+    configure_photos(p, url, immich_server)
+    picker = p.locator("#memory-picker")
+    p.locator('[data-buy-game="memory"]').click()
+    picker.locator("[data-memory-cancel]").click()
+    expect(picker).to_have_count(0)
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 30
+
+    previous = set()
+    for pairs in (6, 8, 10):
+        p.locator('[data-buy-game="memory"]').click()
+        choice = picker.locator(f'[data-memory-pairs="{pairs}"]')
+        choice.click()
+        expect(choice).to_have_attribute("aria-pressed", "true")
+        with (
+            p.expect_response(lambda r: "/api/games/memory/photos?" in r.url) as prepared,
+            p.expect_response("**/api/games/memory/sessions") as bought,
+        ):
+            picker.locator("[data-memory-start]").click()
+        selected = prepared.value.json()["photo_ids"]
+        assert len(set(selected)) == pairs and not set(selected) & previous
+        assert bought.value.request.post_data_json["memory_photo_ids"] == selected
+        previous = set(selected)
+        expect(p.locator("[data-card]")).to_have_count(2 * pairs)
+        expect(p.locator("#game-board")).to_contain_text(f"0 van {pairs} paren gevonden")
+        if pairs == 10:
+            for width, height in ((390, 664), (750, 342), (1920, 1080)):
+                p.set_viewport_size({"width": width, "height": height})
+                expect(p.locator("[data-card]").last).to_be_in_viewport()
+                assert p.locator(".memory-board").evaluate(
+                    "el => el.scrollWidth <= el.clientWidth + 1"
+                )
+                assert p.locator("[data-card]").last.bounding_box()["width"] >= 48
+            with p.expect_response("**/actions"):
+                p.locator("[data-card]").last.click()
+            started = active(p, url)
+            assert started["board"]["cards"][-1] in selected
+            p.reload()
+            p.get_by_role("button", name="Spelletjes", exact=True).click()
+            p.locator(".game-profiles button").filter(has_text="Alex").click()
+            p.get_by_role("button", name="Verder spelen", exact=True).click()
+            expect(p.locator("[data-card]")).to_have_count(20)
+            expect(p.locator("[data-card]").last.locator("img")).to_have_attribute(
+                "src", f"/api/photos/{started['board']['cards'][-1]}"
+            )
+            assert active(p, url) == started
+        p.get_by_role("button", name="Stoppen", exact=True).click()
+        p.get_by_role("button", name="Ja, stoppen", exact=True).click()
+        expect(p.locator("#game-dialog")).to_be_hidden()
+        expect(p.locator('[data-buy-game="memory"]')).to_be_enabled()
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 15
 
 
 def test_game_price_admin_and_child_entry(dashboard):
@@ -356,8 +462,9 @@ def test_game_price_admin_and_child_entry(dashboard):
     expect(p.locator("#game-dialog")).to_be_visible()
     p.get_by_role("button", name="Stoppen", exact=True).click()
     p.get_by_role("button", name="Ja, stoppen", exact=True).click()
-    expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
-    p.get_by_role("button", name="Terug naar het dashboard").click()
+    expect(p.locator("#game-dialog")).to_be_hidden()
+    expect(p.locator("#game-stop-confirmation")).to_be_hidden()
+    expect(p.locator("#game-done")).to_have_count(0)
     p.get_by_role("button", name="Terug naar mijn dag").click()
     expect(p.get_by_role("heading", name="Hoi Alex!")).to_be_visible()
     assert p.request.get(url + "/api/state").json()["game_sessions"] == []
@@ -514,7 +621,9 @@ def test_orchestra_countdown_pause_and_header_sound_control(dashboard, size):
     expect(p.locator(".animal-cue")).to_have_count(1)
     p.get_by_role("button", name="Stoppen", exact=True).click()
     p.get_by_role("button", name="Ja, stoppen", exact=True).click()
-    expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
+    expect(p.locator("#game-dialog")).to_be_hidden()
+    expect(p.locator("#game-stop-confirmation")).to_be_hidden()
+    expect(p.locator("#game-done")).to_have_count(0)
     p.clock.run_for(5000)
     expect(p.locator(".orchestra-countdown")).to_have_count(0)
 
@@ -537,7 +646,8 @@ def test_orchestra_mistake_overlay_error_sound_and_retry(dashboard, sound_enable
     if not sound_enabled:
         p.get_by_role("button", name="Geluid uitzetten", exact=True).click()
     p.clock.fast_forward(6000)
-    first = active(p, url)["board"]["sequence"][0]
+    board = active(p, url)["board"]
+    first = board["sequence"][0]
     wrong = (first + 1) % 4
     with p.expect_response("**/actions"):
         p.locator(f'[data-animal="{wrong}"]').click()
@@ -548,7 +658,7 @@ def test_orchestra_mistake_overlay_error_sound_and_retry(dashboard, sound_enable
     expect(p.locator(".orchestra-countdown")).to_be_hidden()
     expect(p.locator('[data-animal="0"]')).to_be_disabled()
     played = p.evaluate("window.playedClips")
-    names = ["frog.wav", "cat.wav", "dog.wav", "chick.wav"]
+    names = [f"{animal}.wav" for animal in board["animals"]]
     assert played == ([names[first], names[wrong], "error.wav"] if sound_enabled else [])
     assert active(p, url)["board"]["round"] == 1
     assert active(p, url)["board"]["mistakes"] == 1
@@ -563,10 +673,26 @@ def test_orchestra_mistake_overlay_error_sound_and_retry(dashboard, sound_enable
         p.locator(f'[data-animal="{first}"]').click()
     expect(p.locator(".orchestra-feedback")).to_be_hidden()
     assert active(p, url)["board"]["feedback"] == ""
-    assert active(p, url)["board"]["round"] == 2
+    board = active(p, url)["board"]
+    assert board["round"] == 2
+    slots = p.locator(".orchestra-progress-slot")
+    expect(slots).to_have_count(2)
+    expect(slots.filter(has_text="✓")).to_have_count(0)
+    p.clock.fast_forward(7000)
+    with p.expect_response("**/actions"):
+        p.locator(f'[data-animal="{first}"]').click()
+    expect(slots.filter(has_text="✓")).to_have_count(1)
+    wrong_second = (board["sequence"][1] + 1) % 4
+    with p.expect_response("**/actions"):
+        p.locator(f'[data-animal="{wrong_second}"]').click()
+    expect(feedback).to_be_visible()
+    expect(slots.filter(has_text="✓")).to_have_count(0)
+    assert active(p, url)["board"]["animals"] == board["animals"]
     p.get_by_role("button", name="Stoppen", exact=True).click()
     p.get_by_role("button", name="Ja, stoppen", exact=True).click()
-    expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
+    expect(p.locator("#game-dialog")).to_be_hidden()
+    expect(p.locator("#game-stop-confirmation")).to_be_hidden()
+    expect(p.locator("#game-done")).to_have_count(0)
     p.clock.fast_forward(10000)
     expect(p.locator(".orchestra-feedback")).to_have_count(0)
 
@@ -576,7 +702,7 @@ def test_orchestra_local_audio_files_decode_in_browser(dashboard):
     result = p.evaluate("""async () => {
       const context = new AudioContext();
       try {
-        return await Promise.all(['frog', 'cat', 'dog', 'chick', 'error'].map(async name => {
+        return await Promise.all(['frog', 'cat', 'dog', 'chick', 'cow', 'sheep', 'duck', 'pig', 'error'].map(async name => {
           const response = await fetch(`/static/audio/orchestra/${name}.wav`);
           if (!response.ok) throw new Error(`Missing ${name}`);
           const buffer = await context.decodeAudioData(await response.arrayBuffer());
@@ -585,7 +711,7 @@ def test_orchestra_local_audio_files_decode_in_browser(dashboard):
         }));
       } finally { await context.close(); }
     }""")
-    assert len(result) == 5
+    assert len(result) == 9
     for clip in result:
         assert 0.25 < clip["duration"] < 0.8, clip
         assert 0.05 < clip["peak"] < 0.7, clip
@@ -612,12 +738,13 @@ def test_orchestra_recording_can_play_by_default(dashboard):
     expect(p.get_by_role("button", name="Geluid uitzetten", exact=True)).to_have_attribute(
         "aria-pressed", "true"
     )
-    first = active(p, url)["board"]["sequence"][0]
+    board = active(p, url)["board"]
+    first = board["sequence"][0]
     p.clock.fast_forward(4500)
     p.wait_for_function("() => window.audioResults.length > 0")
     results = p.evaluate("window.audioResults")
     assert results[0]["ok"], results
-    assert results[0]["src"].endswith(["frog.wav", "cat.wav", "dog.wav", "chick.wav"][first])
+    assert results[0]["src"].endswith(f"{board['animals'][first]}.wav")
     expect(p.locator("#orchestra-audio-notice")).to_be_empty()
     p.get_by_role("button", name="Geluid uitzetten", exact=True).click()
 
@@ -742,7 +869,9 @@ def test_splits_picker_touch_keypad_feedback_resume_and_completion(dashboard):
     expect(p.locator(f'[data-splits-row="{zero}"]')).to_have_class("splits-answer solved")
     p.get_by_role("button", name="Stoppen", exact=True).click()
     p.get_by_role("button", name="Ja, stoppen").click()
-    expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
+    expect(p.locator("#game-dialog")).to_be_hidden()
+    expect(p.locator("#game-stop-confirmation")).to_be_hidden()
+    expect(p.locator("#game-done")).to_have_count(0)
 
 
 def test_game_poll_is_single_and_stops_when_page_is_left(dashboard):
@@ -786,7 +915,18 @@ def test_game_poll_is_single_and_stops_when_page_is_left(dashboard):
     p.locator(".game-profiles button").filter(has_text="Alex").click()
     p.get_by_role("button", name="Verder spelen").click()
     expect(p.locator(".splits-roof")).to_have_text("1")
-    assert active(p, url)["status"] == "active"
+    current = active(p, url)
+    assert current["status"] == "active"
+    # Stop on another screen; the next poll must close the original dialog as well.
+    response = p.request.post(
+        url + f"/api/game-sessions/{current['id']}/actions",
+        headers=HEAD,
+        data={"request_id": str(uuid.uuid4()), "version": current["version"], "action": "stop"},
+    )
+    assert response.ok
+    p.clock.fast_forward(1000)
+    expect(p.locator("#game-dialog")).to_be_hidden()
+    expect(p.locator("#game-done")).to_have_count(0)
 
 
 @pytest.mark.smoke
@@ -878,3 +1018,179 @@ def test_game_celebration_recordings_decode_in_browser(dashboard):
     assert len(recordings) == 2
     for recording in recordings:
         assert recording["duration"] > 0 and recording["channels"] > 0, recording
+
+
+def test_differences_purchase_touch_hint_resume_and_completion(dashboard):
+    p = dashboard
+    p.set_viewport_size({"width": 1080, "height": 1920})
+    p.clock.install()
+    url, member = prepare(p)
+    p.locator('[data-buy-game="differences"]').click()
+    picker = p.locator("#differences-picker")
+    expect(picker).to_be_visible()
+    picker.locator("[data-differences-cancel]").click()
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 30
+    p.locator('[data-buy-game="differences"]').click()
+    picker.locator('[data-difference-count="7"]').click()
+    picker.locator("[data-differences-start]").click()
+    expect(p.locator(".differences-pair.ready")).to_be_visible()
+    initial = active(p, url)
+    assert len(initial["board"]["details"]) == 7
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
+    expect(p.locator(".difference-slots span")).to_have_count(7)
+    retry = p.locator(".difference-retry")
+    expect(retry).to_be_hidden()
+    frames = p.locator(".difference-picture")
+    for width, height in [(1080, 1920), (1920, 1080), (750, 342), (390, 664)]:
+        p.set_viewport_size({"width": width, "height": height})
+        left, right = [frames.nth(i).bounding_box() for i in range(2)]
+        assert abs(left["width"] - right["width"]) <= 1
+        assert abs(left["height"] - left["width"]) <= 1
+        assert right["x"] + right["width"] <= width
+        if width > 520:
+            assert left["x"] < right["x"] and left["y"] == right["y"]
+            expect(frames.nth(0)).to_be_in_viewport(ratio=1)
+            expect(frames.nth(1)).to_be_in_viewport(ratio=1)
+    p.set_viewport_size({"width": 1920, "height": 1080})
+    p.locator(".difference-hint").click()
+    expect(p.locator(".difference-marker.hint")).to_have_count(2)
+    expect(p.locator(".difference-hint")).to_contain_text("2/3")
+    expect(retry).to_be_hidden()
+    detail = initial["board"]["details"][0]
+
+    def tap(frame, d):
+        expect(p.locator(".differences-pair.ready")).to_be_visible()
+        box = frame.bounding_box()
+        frame.click(position={"x": box["width"] * d["x"] / 100, "y": box["height"] * d["y"] / 100})
+
+    def uncertain_response(route):
+        response = route.fetch()
+        assert response.ok
+        route.fulfill(status=503, json={"detail": "Tijdelijke verbindingsfout"})
+
+    p.route("**/api/game-sessions/*/actions", uncertain_response)
+    tap(frames.nth(1), detail)
+    expect(retry).to_be_visible()
+    expect(retry).to_be_enabled()
+    expect(p.locator(".difference-slots .filled")).to_have_count(0)
+    changed = active(p, url)
+    assert changed["board"]["found"] == [detail["id"]]
+    p.unroute("**/api/game-sessions/*/actions")
+    retry.click()
+    expect(p.locator(".difference-slots .filled")).to_have_count(1)
+    expect(p.locator(".difference-marker.found")).to_have_count(2)
+    expect(retry).to_be_hidden()
+    assert active(p, url)["version"] == changed["version"]
+    with p.expect_response(lambda response: response.url.endswith("/actions")):
+        tap(frames.nth(0), detail)
+    expect(p.locator(".difference-slots .filled")).to_have_count(1)
+    p.reload()
+    p.get_by_role("button", name="Spelletjes", exact=True).click()
+    p.locator(".game-profiles button").filter(has_text="Alex").click()
+    p.get_by_role("button", name="Verder spelen").click()
+    expect(p.locator(".differences-pair.ready")).to_be_visible()
+    expect(p.locator(".difference-slots .filled")).to_have_count(1)
+    resumed = active(p, url)
+    assert resumed["board"]["details"] == initial["board"]["details"]
+    assert resumed["expires_at"] == initial["expires_at"]
+    for i, detail in enumerate(initial["board"]["details"][1:], 2):
+        tap(frames.nth(i % 2), detail)
+        if i < 7:
+            expect(p.locator(".difference-slots .filled")).to_have_count(i)
+    expect(
+        p.locator('#game-celebration-dialog .routine-celebration[data-variant="differences"]')
+    ).to_be_visible()
+    p.get_by_role("button", name="Viering sluiten").click()
+    p.get_by_role("button", name="Terug naar het dashboard").click()
+    p.locator('[data-buy-game="differences"]').click()
+    picker.locator("[data-differences-start]").click()
+    expect(p.locator(".differences-pair.ready")).to_be_visible()
+    second = active(p, url)
+    p.route("**/api/game-sessions/*/actions", uncertain_response)
+    p.get_by_role("button", name="Stoppen", exact=True).click()
+    p.get_by_role("button", name="Ja, stoppen", exact=True).click()
+    expect(p.locator("#game-error")).to_contain_text("dezelfde zet opnieuw")
+    expect(p.locator("#game-dialog")).to_be_visible()
+    p.unroute("**/api/game-sessions/*/actions")
+    p.get_by_role("button", name="Stoppen", exact=True).click()
+    p.get_by_role("button", name="Ja, stoppen", exact=True).click()
+    expect(p.locator("#game-dialog")).to_be_hidden()
+    expect(p.locator("#game-stop-confirmation")).to_be_hidden()
+    expect(p.locator("#game-done")).to_have_count(0)
+    assert p.request.get(url + f"/api/game-sessions/{second['id']}").json()["status"] == "stopped"
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 20
+
+
+@pytest.mark.only_browser("chromium")
+@pytest.mark.browser_context_args(has_touch=True, viewport={"width": 1920, "height": 1080})
+def test_differences_touch_feedback_and_expired_review(dashboard):
+    p = dashboard
+    url, member = prepare(p)
+    p.clock.install()
+    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    p.locator('[data-buy-game="differences"]').tap()
+    p.locator("[data-differences-start]").tap()
+    expect(p.locator(".differences-pair.ready")).to_be_visible()
+    frame = p.locator(".difference-picture").first
+    initial = active(p, url)
+    box = frame.bounding_box()
+    # Find a guaranteed miss near a corner, within the picture's rounded edges.
+    for x, y in ((2, 2), (98, 2), (2, 98), (98, 98)):
+        if all(
+            ((x - d["x"]) / max(4.5, d["rx"] + 1.4)) ** 2
+            + ((y - d["y"]) / max(4.5, d["ry"] + 1.4)) ** 2
+            > 1.1
+            for d in initial["board"]["details"]
+        ):
+            break
+    else:
+        pytest.fail("No unmodified corner")
+    frame.tap(position={"x": box["width"] * x / 100, "y": box["height"] * y / 100})
+    expect(p.locator(".difference-mistake")).to_have_count(2)
+    expect(p.locator(".difference-slots .filled")).to_have_count(0)
+    expect(p.locator(".difference-retry")).to_be_hidden()
+    expect(p.locator(".differences-pair.ready")).to_be_visible()
+    first = initial["board"]["details"][0]
+    frame.tap(
+        position={
+            "x": box["width"] * first["x"] / 100,
+            "y": box["height"] * first["y"] / 100,
+        }
+    )
+    expect(p.locator(".difference-slots .filled")).to_have_count(1)
+    p.clock.fast_forward(181_000)
+    expect(p.locator(".differences-review")).to_contain_text("1 van de 5")
+    expect(p.locator(".differences-pair.ready")).to_be_visible()
+    expect(p.locator(".difference-marker.found")).to_have_count(2)
+    expect(p.locator(".difference-marker.missed")).to_have_count(8)
+    expect(p.locator("#game-celebration-dialog")).to_have_count(0)
+    assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
+
+
+def test_difference_art_changes_each_detail_without_extra_pixels(dashboard):
+    from app.games.difference_scenes import SCENES
+
+    # Exercise the actual locally bundled raster art and rendering in the browser.
+    for name, scene in SCENES.items():
+        result = dashboard.evaluate(
+            """async ({name, scene}) => {
+                const { picturePair } = await import('/static/js/games/difference-art.js');
+                const [left, right] = await picturePair({scene: name, details: scene.details});
+                const a = left.getContext('2d').getImageData(0,0,1024,1024).data;
+                const b = right.getContext('2d').getImageData(0,0,1024,1024).data;
+                const counts = scene.details.map(() => 0);
+                let outside = 0;
+                for(let y=0;y<1024;y++) for(let x=0;x<1024;x++) {
+                    const i=(y*1024+x)*4;
+                    if (Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]) < 30) continue;
+                    const detail = scene.details.findIndex(d =>
+                        Math.abs(x/10.24-d.x) <= d.rx+0.3 && Math.abs(y/10.24-d.y) <= d.ry+0.3);
+                    if (detail === -1) outside++;
+                    else counts[detail]++;
+                }
+                return {counts, outside};
+            }""",
+            {"name": name, "scene": scene},
+        )
+        assert result["outside"] == 0, (name, result)
+        assert min(result["counts"]) >= 100, (name, result)

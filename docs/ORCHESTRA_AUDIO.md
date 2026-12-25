@@ -2,7 +2,7 @@
 
 Het spel speelt onderstaande bestanden lokaal af vanuit
 `app/static/audio/orchestra/`. Tijdens het spelen wordt geen externe audiowebsite
-benaderd. Alle vier bronopnames zijn op 2 november 2026 op hun Freesound-pagina
+benaderd. De oorspronkelijke vier bronopnames zijn op 2 november 2026 op hun Freesound-pagina
 gecontroleerd als **CC0 1.0**: <https://creativecommons.org/publicdomain/zero/1.0/>.
 De bronvermelding hieronder blijft bij de bestanden bewaard.
 
@@ -13,7 +13,25 @@ De bronvermelding hieronder blijft bij de bestanden bewaard.
 | `dog.wav` | Single Dog Bark — kwahmah_02 | [Freesound 277058](https://freesound.org/people/kwahmah_02/sounds/277058/) |
 | `chick.wav` | Chick chirping — jsbarrett; opname van een drie weken oud kuiken | [Freesound 200331](https://freesound.org/people/jsbarrett/sounds/200331/) |
 
-Gedownloade openbare HQ-previews:
+Vier aanvullende opnames, op 25 december 2026 gecontroleerd als CC0 1.0:
+
+| Bestand | Opname en maker | Bronpagina |
+|---|---|---|
+| `cow.wav` | Moo 3 - Moo Moo the Cow — manofham | [Freesound 700380](https://freesound.org/people/manofham/sounds/700380/) |
+| `sheep.wav` | bah bala oveja/baa bleat sheep.WAV — SergioJbs | [Freesound 669872](https://freesound.org/people/SergioJbs/sounds/669872/) |
+| `duck.wav` | single quack from a duck — Mikes-MultiMedia; uit ducks1.wav van squashy555, eveneens CC0 | [Freesound 418509](https://freesound.org/people/Mikes-MultiMedia/sounds/418509/) |
+| `pig.wav` | oink.wav — krzpia | [Freesound 510974](https://freesound.org/people/krzpia/sounds/510974/) |
+
+De aanvullende bestanden komen uit de reeds ingekorte CC0-opnames in
+[ReadTheStupidText — bronvermelding](https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/STORE.md#dino-animal-recordings-slice-255),
+onder `src/Dino/DinoReader.App/Resources/Raw/animal-sounds/`. Ze zijn
+geconverteerd vanuit AAC naar hetzelfde WAV-formaat als de oorspronkelijke
+vier bestanden (mono, 22.050 Hz, 16-bit PCM), met dezelfde pieknormalisatie
+en fades. Om binnen 800 ms te blijven, is de koe versneld met factor 1,72,
+schaap en eend met 1,18, zonder toonhoogteverandering. Duur: koe 0,731 s,
+schaap 0,716 s, eend 0,707 s en varken 0,592 s.
+
+Gedownloade openbare HQ-previews van de oorspronkelijke vier dieren:
 
 - <https://cdn.freesound.org/previews/536/536759_1415754-hq.mp3>
 - <https://cdn.freesound.org/previews/813/813113_71257-hq.mp3>

@@ -4,15 +4,29 @@ export { stopAudio } from './orchestra-audio.js';
 
 export const titleIcon = '🎶';
 
-const animals = [
-  ['🐸', 'Kikker'],
-  ['🐱', 'Poes'],
-  ['🐶', 'Hond'],
-  ['🐤', 'Kuiken']
-];
+const animalCatalog = {
+  frog: ['🐸', 'Kikker'],
+  cat: ['🐱', 'Poes'],
+  dog: ['🐶', 'Hond'],
+  chick: ['🐤', 'Kuiken'],
+  cow: ['🐮', 'Koe'],
+  sheep: ['🐑', 'Schaap'],
+  duck: ['🦆', 'Eend'],
+  pig: ['🐷', 'Varken']
+};
+const originalAnimals = ['frog', 'cat', 'dog', 'chick'];
+const selectedAnimals = (board) => board.animals ?? originalAnimals;
+
 export function mount(root, board, move, sound) {
-  root.innerHTML = `<div class="orchestra-stage"><div class="orchestra-instructions"><p id="orchestra-message" aria-live="polite">${board.input.length ? 'Jouw beurt! Maak de reeks af.' : 'Kijk naar de dieren en onthoud de volgorde.'}</p><p>Reeks ${board.round} van 6 · ${board.input.length} dieren nagetikt</p></div><div class="animal-board">${animals.map(([emoji, name], i) => `<button class="animal-button secondary" data-game-control="animal-${i}" data-animal="${i}" aria-label="${name}"><span aria-hidden="true">${emoji}</span>${name}</button>`).join('')}</div><div class="orchestra-controls"><button class="secondary" id="orchestra-repeat" aria-label="Reeks opnieuw afspelen" title="Reeks opnieuw afspelen">${icon('routine')}<span>Opnieuw</span></button></div><p id="orchestra-audio-notice" class="muted" role="status"></p><div class="orchestra-countdown" role="status" aria-live="assertive" aria-atomic="true" hidden><span>Maak je klaar!</span><strong id="orchestra-countdown-number">3</strong></div><div class="orchestra-feedback" role="alert" aria-atomic="true" hidden><div><span class="orchestra-feedback-icon" aria-hidden="true">↺</span><h3>Oeps, die volgorde klopt niet.</h3><p>We proberen dezelfde reeks nog een keer.</p></div></div></div>`;
-  preloadAudio();
+  const animalIds = selectedAnimals(board);
+  const animals = animalIds.map((id) => animalCatalog[id]);
+  const progress = Array.from(
+    { length: board.round },
+    (_, i) =>
+      `<span class="orchestra-progress-slot${i < board.input.length ? ' filled' : ''}">${i < board.input.length ? '✓' : ''}</span>`
+  ).join('');
+  root.innerHTML = `<div class="orchestra-stage"><div class="orchestra-instructions"><p id="orchestra-message" aria-live="polite">${board.input.length ? 'Jouw beurt! Maak de reeks af.' : 'Kijk naar de dieren en onthoud de volgorde.'}</p><div class="orchestra-progress"><span>Reeks ${board.round} van 6 · ${board.input.length} van ${board.round} aangeklikt</span><span class="orchestra-progress-slots" aria-hidden="true">${progress}</span></div></div><div class="animal-board">${animals.map(([emoji, name], i) => `<button class="animal-button secondary" data-game-control="animal-${i}" data-animal="${i}" aria-label="${name}"><span aria-hidden="true">${emoji}</span>${name}</button>`).join('')}</div><div class="orchestra-controls"><button class="secondary" id="orchestra-repeat" aria-label="Reeks opnieuw afspelen" title="Reeks opnieuw afspelen">${icon('routine')}<span>Opnieuw</span></button></div><p id="orchestra-audio-notice" class="muted" role="status"></p><div class="orchestra-countdown" role="status" aria-live="assertive" aria-atomic="true" hidden><span>Maak je klaar!</span><strong id="orchestra-countdown-number">3</strong></div><div class="orchestra-feedback" role="alert" aria-atomic="true" hidden><div><span class="orchestra-feedback-icon" aria-hidden="true">↺</span><h3>Oeps, die volgorde klopt niet.</h3><p>We proberen dezelfde reeks nog een keer.</p></div></div></div>`;
+  preloadAudio(animalIds);
   const audioError = () => {
     if (root.isConnected)
       root.querySelector('#orchestra-audio-notice').textContent =
@@ -65,7 +79,7 @@ export function mount(root, board, move, sound) {
             if (cancelled) return;
             buttons[animal].classList.add('animal-cue');
             root.querySelector('#orchestra-message').textContent = animals[animal][1];
-            playAnimal(animal, sound, audioError);
+            playAnimal(animalIds[animal], sound, audioError);
           },
           start + i * 800
         )
@@ -90,7 +104,7 @@ export function mount(root, board, move, sound) {
   buttons.forEach(
     (b) =>
       (b.onclick = () => {
-        playAnimal(Number(b.dataset.animal), sound, audioError);
+        playAnimal(animalIds[Number(b.dataset.animal)], sound, audioError);
         move(Number(b.dataset.animal));
       })
   );
@@ -120,4 +134,8 @@ export function mount(root, board, move, sound) {
   };
 }
 
-export const celebrationVariant = { id: 'orchestra', icons: animals.map(([emoji]) => emoji) };
+export function celebrationVariantFor(board) {
+  return { id: 'orchestra', icons: selectedAnimals(board).map((id) => animalCatalog[id][0]) };
+}
+
+export const celebrationVariant = celebrationVariantFor({});

@@ -1,13 +1,19 @@
 """Isolated HTTP contracts for purchases, reservations and durable game sessions."""
 
+import io
 import json
 import time
 import uuid
+import wave
 from concurrent.futures import ThreadPoolExecutor
+from struct import iter_unpack
 
 import pytest
 from test_app import client as isolated_client
 from test_app import create
+
+from app.games import orchestra
+from app.games.difference_scenes import SCENES
 
 client = isolated_client
 
@@ -128,9 +134,12 @@ def test_expiry_is_server_enforced_and_retry_does_not_restart(client):
 
 def test_action_deduplication_stale_versions_and_orchestra_completion(client):
     member = funded_member(client)
-    response, _ = buy(client, member, "orchestra")
+    response, body = buy(client, member, "orchestra")
     session = response.json()
     initial = session.copy()
+    selected = session["board"]["animals"]
+    assert len(set(selected)) == 4
+    assert client.post("/api/games/orchestra/sessions", json=body).json() == session
     request_id = str(uuid.uuid4())
     session = move(client, session, session["board"]["sequence"][0], request_id=request_id).json()
     assert session["board"]["round"] == 2
@@ -149,8 +158,22 @@ def test_action_deduplication_stale_versions_and_orchestra_completion(client):
         for value in sequence:
             session = move(client, session, value).json()
             assert session["board"]["feedback"] == ""
+            assert session["board"]["animals"] == selected
+        assert client.get(f"/api/game-sessions/{session['id']}").json() == session
     assert session["status"] == "completed"
     assert buy(client, member, "orchestra")[0].status_code == 200
+
+
+def test_orchestra_all_local_sounds_are_served_as_short_pcm_wav_files(client):
+    for animal in (*orchestra.ANIMALS, "error"):
+        response = client.get(f"/static/audio/orchestra/{animal}.wav")
+        assert response.status_code == 200
+        with wave.open(io.BytesIO(response.content)) as clip:
+            assert (clip.getnchannels(), clip.getsampwidth(), clip.getframerate()) == (1, 2, 22050)
+            assert 0.25 < clip.getnframes() / clip.getframerate() < 0.8
+            samples = clip.readframes(clip.getnframes())
+            peak = max(abs(sample) for (sample,) in iter_unpack("<h", samples)) / 32768
+            assert 0.05 < peak < 0.7
 
 
 def test_memory_requires_photos_hides_cards_and_completes_one_board(client):
@@ -175,6 +198,81 @@ def test_memory_requires_photos_hides_cards_and_completes_one_board(client):
     assert len(session["board"]["matched"]) == 12
     assert move(client, session, 0).status_code == 409
     assert client.get("/api/state").json()["balances"][member]["available"] == 25
+
+
+@pytest.mark.parametrize("pairs", (6, 8, 10))
+def test_memory_preflight_selection_purchase_and_new_photos(client, pairs):
+    member = funded_member(client)
+    photos = client.app.state.runtime.photos
+    with photos.lock:
+        photos.assets = {str(i): {"id": str(i)} for i in range(25)}
+
+    def prepare(count):
+        return client.get("/api/games/memory/photos", params={"member_id": member, "pairs": count})
+
+    assert prepare(7).status_code == 422
+    for invalid in (7, 9, 12, True, "8"):
+        assert buy(client, member, "memory", memory_pairs=invalid)[0].status_code == 422
+    assert buy(client, member, "maze", memory_pairs=pairs)[0].status_code == 422
+    selected = prepare(pairs).json()["photo_ids"]
+    assert len(set(selected)) == pairs
+    for invalid_ids in ([selected[0]] * pairs, [*selected[:-1], "not-allowed"]):
+        assert (
+            buy(client, member, "memory", memory_pairs=pairs, memory_photo_ids=invalid_ids)[
+                0
+            ].status_code
+            == 409
+        )
+    with photos.lock:
+        removed = photos.assets.pop(selected[0])
+    assert (
+        buy(client, member, "memory", memory_pairs=pairs, memory_photo_ids=selected)[0].status_code
+        == 409
+    )
+    assert client.get("/api/state").json()["balances"][member]["available"] == 30
+    with photos.lock:
+        photos.assets[removed["id"]] = removed
+    response, body = buy(client, member, "memory", memory_pairs=pairs, memory_photo_ids=selected)
+    assert response.status_code == 200
+    session = response.json()
+    assert session["board"]["cards"] == [None] * (2 * pairs)
+    assert move(client, session, 2 * pairs).status_code == 422
+    session = move(client, session, 2 * pairs - 1).json()
+    assert session["board"]["cards"][-1] in selected
+    assert client.get(f"/api/game-sessions/{session['id']}").json() == session
+    assert client.post("/api/games/memory/sessions", json=body).json() == session
+    with client.app.state.runtime.database.connect() as db:
+        cards = json.loads(
+            db.execute("SELECT body FROM game_sessions WHERE id=?", (session["id"],)).fetchone()[0]
+        )["cards"]
+    assert sorted(cards) == sorted(selected * 2)
+    assert move(client, session, action="stop").json()["status"] == "stopped"
+    # A stale preflight from another screen must not cause the same photos to repeat.
+    assert (
+        buy(client, member, "memory", memory_pairs=pairs, memory_photo_ids=selected)[0].status_code
+        == 409
+    )
+    next_selection = prepare(pairs).json()["photo_ids"]
+    assert not set(selected) & set(next_selection)
+    response, _ = buy(client, member, "memory", memory_pairs=pairs, memory_photo_ids=next_selection)
+    assert response.status_code == 200
+    assert client.get("/api/state").json()["balances"][member]["available"] == 20
+
+
+def test_memory_disallows_levels_without_enough_photos(client):
+    member = funded_member(client)
+    photos = client.app.state.runtime.photos
+    with photos.lock:
+        photos.assets = {str(i): {"id": str(i)} for i in range(6)}
+    for pairs in (8, 10):
+        assert (
+            client.get(
+                "/api/games/memory/photos", params={"member_id": member, "pairs": pairs}
+            ).status_code
+            == 409
+        )
+        assert buy(client, member, "memory", memory_pairs=pairs)[0].status_code == 409
+    assert client.get("/api/state").json()["balances"][member]["available"] == 30
 
 
 def test_maze_is_solvable_and_completion_ends_session(client):
@@ -245,3 +343,40 @@ def test_splits_purchase_validation_retry_and_completion(client):
     assert session["status"] == "completed"
     assert client.post("/api/games/splits/sessions", json=body).json() == session
     assert client.get("/api/state").json()["balances"][member]["available"] == 25
+
+
+def test_differences_validated_purchase_hint_resume_and_next_scene(client):
+    member = funded_member(client)
+    for count in (None, 4, 6, 8, 11, True, "5"):
+        assert buy(client, member, "differences", difference_count=count)[0].status_code == 422
+    assert buy(client, member, "maze", difference_count=5)[0].status_code == 422
+    assert client.get("/api/state").json()["balances"][member]["available"] == 30
+    response, body = buy(client, member, "differences", difference_count=7)
+    assert response.status_code == 200
+    initial = response.json()
+    assert len(initial["board"]["details"]) == 7
+    for scene in SCENES:
+        asset = client.get(f"/static/images/differences/{scene}.jpg")
+        assert asset.status_code == 200
+        assert asset.headers["content-type"] == "image/jpeg"
+        assert asset.content.startswith(b"\xff\xd8")
+
+    request_id = str(uuid.uuid4())
+    session = move(client, initial, "hint", request_id=request_id).json()
+    assert session["board"]["hints_left"] == 2
+    assert session["board"]["found"] == []
+    assert move(client, initial, "hint", request_id=request_id).json() == session
+    assert client.post("/api/games/differences/sessions", json=body).json() == session
+    assert session["expires_at"] == initial["expires_at"]
+    assert client.get(f"/api/game-sessions/{session['id']}").json() == session
+    assert move(client, initial, "0:0").status_code == 409
+    session = move(client, session, "0:0").json()
+    assert session["board"]["feedback"] == "mistake"
+    for detail in initial["board"]["details"]:
+        value = f"{round(detail['x'] * 10)}:{round(detail['y'] * 10)}"
+        session = move(client, session, value).json()
+    assert session["status"] == "completed"
+    assert len(session["board"]["found"]) == 7
+    assert client.get("/api/state").json()["balances"][member]["available"] == 25
+    next_session = buy(client, member, "differences", difference_count=5)[0].json()
+    assert next_session["board"]["scene"] != initial["board"]["scene"]

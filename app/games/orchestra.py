@@ -6,9 +6,13 @@ TITLE = "Dierenorkest"
 DESCRIPTION = "Onthoud de dierenvolgorde. Haal 6 dieren, maximaal 3 minuten."
 ICON = "🐸"
 
+ORIGINAL_ANIMALS = ("frog", "cat", "dog", "chick")
+ANIMALS = (*ORIGINAL_ANIMALS, "cow", "sheep", "duck", "pig")
+
 
 def create(photos):
     return {
+        "animals": secrets.SystemRandom().sample(ANIMALS, 4),
         "sequence": [secrets.randbelow(4) for _ in range(6)],
         "round": 1,
         "input": [],
@@ -36,4 +40,9 @@ def play(board, value):
 
 
 def view(board):
-    return {**board, "sequence": board["sequence"][: board["round"]]}
+    # Sessions purchased before the animal pool was introduced retain their original order.
+    return {
+        **board,
+        "animals": board.get("animals", list(ORIGINAL_ANIMALS)),
+        "sequence": board["sequence"][: board["round"]],
+    }

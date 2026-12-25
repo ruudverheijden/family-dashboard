@@ -2453,3 +2453,104 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   geslaagd. Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis,
   modulecontrole (41 modules) en `git diff --check` geslaagd. De gewijzigde
   smoke-test is verzameld; browseracceptatie moet nog in CI plaatsvinden.
+
+## Dierenorkest: voortgangsvakjes en afwisselende dieren — 25 december 2026
+
+- De backend kiest vier unieke dieren uit acht bij aankoop. De selectie
+  blijft onderdeel van het sessiebord; bestaande sessies zonder selectie
+  behouden de oorspronkelijke vier dieren en hun positie. De renderer
+  toont één vakje per stap met een vinkje bij een bevestigde juiste tik;
+  foutfeedback en de volgende ronde herstellen de lege vakjes.
+- Backend: 208 geslaagd, vier overgeslagen, inclusief de nieuwe regeltests
+  en de bijgewerkte API-regressie. Na toevoeging van een afzonderlijke
+  test voor de lokale WAV-bestanden is de gerichte backendset opnieuw
+  uitgevoerd: 14 geslaagd. Alle 38 Node-tests geslaagd, inclusief de
+  feestanimatie met de gekozen dieren. Ruff, Python-, CSS- en
+  JavaScript-opmaak, JavaScript-syntaxis, modulecontrole (41 modules)
+  en `git diff --check` geslaagd.
+- De negen WAV-bestanden zijn ook direct met Python gedecodeerd: mono,
+  16-bit PCM, 22.050 Hz; alle duren tussen 0,25 en 0,8 seconde en hebben een
+  piekniveau tussen 0,05 en 0,7. De vier aanvullende CC0-bronnen en
+  bewerkingen staan in `ORCHESTRA_AUDIO.md`.
+- De gerichte Chromium-run strandde bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`); geen nieuwe
+  browserhandeling uitgevoerd. De 11 gerichte Dierenorkestgevallen zijn
+  verzameld. Visuele acceptatie, daadwerkelijke browserweergave en
+  beluisteren op het fysieke iiyama-scherm met Fully Kiosk blijven open.
+
+## Zoek de verschillen — 25 december 2026
+
+- Acht originele kinderillustraties (inclusief eenhoorn) zijn als lokale
+  1024 × 1024-JPEG's meegeleverd. Elke illustratie definieert vijftien
+  mogelijke verschillen. De server kiest 5, 7 of 10 details naar
+  moeilijkheid en bewaart de selectie en voortgang bij hervatten.
+- Backend: 216 geslaagd, vier overgeslagen. De tests controleren aankopen,
+  saldi, verzoekdeduplicatie, hintverbruik, de acht JPEG-responses, het
+  vermijden van herhaling van het vorige thema, voltooiing en alle 120
+  detailcentra in beide volgordes.
+- Node: 38 geslaagd, inclusief de nieuwe spelviering en de kerstvariant.
+  Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis,
+  modulecontrole (43 modules) en `git diff --check` geslaagd.
+- Aanvullende lokale afbeeldingscontrole: de acht JPEG's zijn gedecodeerd
+  en de daadwerkelijke JavaScript-kleurfunctie is uitgevoerd met een
+  in-memory pixelbuffer. Elk van de 103 kleurafwijkingen verandert
+  minstens 460 pixels (drempel 30 voor het totale RGB-verschil). Ook
+  gecombineerd per illustratie zijn er geen veranderde pixels buiten de
+  opgegeven regio's. Dit is geen Canvas- of browseracceptatie van de
+  overige 17 vormen en lokale vervangingen.
+- De gerichte Chromium-run strandde bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`); ook het binden van
+  een lokale testserverpoort is niet toegestaan in deze omgeving.
+  Negen browsergevallen zijn verzameld voor Chromium, Firefox en
+  WebKit (de afzonderlijke touchproef is alleen voor Chromium).
+  De browserflows, Canvas-vergelijking van alle details, review bij
+  verlopen tijd en daadwerkelijke visuele acceptatie op het iiyama-scherm
+  met Fully Kiosk blijven open.
+
+### Zichtbaarheid herstelknop Zoek de verschillen — 25 december 2026
+
+- De algemene knopstijl (`display: inline-flex`) overschreef de
+  standaardweergave van het HTML-attribuut `hidden`. De herstelknop is
+  nu expliciet verborgen zolang dat attribuut aanwezig is.
+- De bestaande Playwright-proeven controleren de verborgen knop bij
+  normaal spelen en een foute tik, zichtbaarheid bij een onzeker
+  serverantwoord en opnieuw verbergen na idempotent herstel.
+- CSS-opmaak, Ruff, Python-opmaak en `git diff --check` geslaagd.
+  Backend: 216 geslaagd, vier overgeslagen.
+  Beide gerichte Chromium-proeven strandden bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`).
+
+## Foto-memory: moeilijkheidsniveaus en afwisselende foto's — 25 december 2026
+
+- Makkelijk, Normaal en Moeilijk hebben respectievelijk 6, 8 en 10
+  fotoparen. De server selecteert willekeurig uit de toegestane foto's,
+  met zo weinig mogelijk hergebruik van het vorige Memory-spel van
+  het gezinslid. De browser controleert de voorbereide foto's vóór
+  aankoop; de server accepteert geen ingetrokken of verouderde keuze.
+- Backend: 224 geslaagd, vier overgeslagen, inclusief de nieuwe
+  regel- en API-tests voor de drie niveaus, afwisseling, kaartgrenzen,
+  voltooiing, kleine albums, saldo, hervatten en aankoopretry.
+  Alle 38 Node-tests, Ruff, Python-, CSS- en JavaScript-opmaak,
+  JavaScript-syntaxis, modulecontrole (43 modules) en `git diff --check`
+  geslaagd.
+- De gerichte Chromium-run strandde bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`), vóór uitvoering
+  van de spelhandelingen. Zes gerichte browsergevallen zijn verzameld voor
+  Chromium, Firefox en WebKit. De keuze-popup, het responsieve bord,
+  de browserlaadcontrole en fysieke bediening in Fully Kiosk moeten
+  nog visueel worden geverifieerd; geen echte Immich-installatie gebruikt.
+
+## Direct terugkeren na stoppen van een spel — 25 december 2026
+
+- De gezamenlijke sessiecoördinator sluit beide spelpopups zodra de server
+  de status `stopped` teruggeeft, ook bij hervatten, polling of herhaling
+  van een stopverzoek. De renderer, timers en geluid worden opgeruimd.
+  Eindschermen bij voltooiing en verlopen tijd blijven behouden.
+- De bestaande browserproeven zijn aangepast voor alle vijf spellen.
+  Aanvullende controles dekken een onzeker stopantwoord, een stop vanaf
+  een ander scherm en het behoud van de puntenafschrijving.
+- Backend: 216 geslaagd, vier overgeslagen; Node: 38 geslaagd. Ruff,
+  Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis,
+  modulecontrole (43 modules) en `git diff --check` geslaagd.
+  De gerichte Chromium-run strandde bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`).

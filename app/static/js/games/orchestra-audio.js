@@ -1,5 +1,4 @@
-/** Local CC0 recordings. One player prevents overlapping animal/error sounds. */
-const animalFiles = ['frog', 'cat', 'dog', 'chick'];
+/** Local animal sounds. One player prevents overlapping animal/error sounds. */
 const clips = new Map();
 let current = null;
 
@@ -13,7 +12,7 @@ function clip(name) {
   return clips.get(name);
 }
 
-export function preloadAudio() {
+export function preloadAudio(animalFiles) {
   for (const name of [...animalFiles, 'error']) clip(name);
 }
 
@@ -39,8 +38,8 @@ function play(name, enabled, onError) {
   }
 }
 
-export function playAnimal(index, enabled, onError) {
-  play(animalFiles[index], enabled, onError);
+export function playAnimal(name, enabled, onError) {
+  play(name, enabled, onError);
 }
 
 export function playError(enabled, onError) {

@@ -90,9 +90,11 @@ function close() {
   abortSync();
   games[session?.game_id]?.stopAudio?.();
   cleanup();
+  cleanup = () => {};
   clearInterval(timer);
   stopConfirmation.close();
   dialog.close();
+  dialog.replaceChildren();
   session = null;
   moveRetry = null;
   actions.refresh(true);
@@ -108,6 +110,11 @@ function draw(next) {
     session.version !== next.version ||
     session.status !== next.status;
   session = next;
+  // A confirmed stop needs no end screen, including stops on another device.
+  if (session.status === 'stopped') {
+    close();
+    return;
+  }
   if (!changed) return;
   const focused = dialog.contains(document.activeElement) ? document.activeElement : null;
   const focusKey = focused?.dataset.gameControl;
@@ -146,6 +153,11 @@ function draw(next) {
   } else {
     $('#game-board').innerHTML =
       `<div class="game-finish"><span aria-hidden="true">${session.status === 'completed' ? '🌟' : '👋'}</span><h3>${session.status === 'completed' ? 'Goed gedaan! Je spel is klaar.' : 'Je spelsessie is afgelopen.'}</h3><p>Bedankt voor het spelen!</p><button class="primary" id="game-done">Terug naar het dashboard</button></div>`;
+    if (session.status === 'expired' && games[session.game_id].review) {
+      const review = document.createElement('div');
+      $('#game-board').prepend(review);
+      cleanup = games[session.game_id].review(review, session.board);
+    }
     $('#game-done').onclick = close;
     clearInterval(timer);
     if (completedNow) {
@@ -153,7 +165,8 @@ function draw(next) {
       cleanup = celebrateGameCompletion(
         member?.name || 'topper',
         dialog,
-        games[session.game_id].celebrationVariant,
+        games[session.game_id].celebrationVariantFor?.(session.board) ??
+          games[session.game_id].celebrationVariant,
         () => soundEnabled
       );
     }
@@ -233,8 +246,9 @@ function open(next) {
   session = null;
   moveRetry = null;
   draw(next);
+  if (!session) return;
   dialog.showModal();
-  if (next.status === 'active')
+  if (session.status === 'active')
     timer = setInterval(() => {
       if (!session) return;
       const remaining = Math.max(0, Math.ceil(session.expires_at - Date.now() / 1000));
@@ -255,7 +269,10 @@ async function buy(id, button) {
   let body = purchaseRetries.get(key);
   try {
     if (!body && games[id].chooseOptions) {
-      const options = await games[id].chooseOptions(game.price);
+      const options = await games[id].chooseOptions(game.price, {
+        memberId,
+        photos: state.data.photos
+      });
       if (!options) return;
       body = {
         request_id: uuid(),
@@ -264,26 +281,6 @@ async function buy(id, button) {
         version: game.version,
         ...options
       };
-    }
-    // Verify selected photos load before spending points. No independent photo cache.
-    if (id === 'memory' && !body) {
-      try {
-        await Promise.all(
-          state.data.photos.slice(0, 6).map(async (p) => {
-            const response = await fetch(`/api/photos/${encodeURIComponent(p.id)}`);
-            if (!response.ok)
-              throw new Error(
-                'De foto’s laden niet. Controleer Immich; er zijn geen punten afgeschreven.'
-              );
-            const bitmap = await createImageBitmap(await response.blob());
-            bitmap.close();
-          })
-        );
-      } catch {
-        throw new Error(
-          'De foto’s laden niet. Controleer Immich; er zijn geen punten afgeschreven.'
-        );
-      }
     }
     body ||= {
       request_id: uuid(),

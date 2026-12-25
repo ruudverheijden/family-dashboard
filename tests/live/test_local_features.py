@@ -60,12 +60,25 @@ def test_local_features_without_replaced_data(live_page, live_app):
                 "price": game["price"],
                 "version": game["version"],
                 **({"total": 20} if game["id"] == "splits" else {}),
+                **({"difference_count": 5} if game["id"] == "differences" else {}),
             },
         )
         if game["id"] == "maze":
             finish_maze(api, session)
         elif game["id"] == "splits":
             finish_splits(api, session)
+        elif game["id"] == "differences":
+            for detail in session["board"]["details"]:
+                session = post(
+                    api,
+                    f"/api/game-sessions/{session['id']}/actions",
+                    {
+                        "version": session["version"],
+                        "action": "move",
+                        "value": f"{round(detail['x'] * 10)}:{round(detail['y'] * 10)}",
+                    },
+                )
+            assert session["status"] == "completed"
         else:
             finish_orchestra(api, session)
     grocery = entity(api, "groceries", {"name": "Melk"})

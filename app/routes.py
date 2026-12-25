@@ -282,6 +282,11 @@ def purchase_game(game_id: str, body: GamePurchaseInput, rt=Depends(runtime)):
     return games.purchase(game_id, body, rt.database, rt.photos)
 
 
+@router.get("/api/games/memory/photos")
+def prepare_memory(member_id: str, pairs: int, rt=Depends(runtime)):
+    return games.prepare_memory(member_id, pairs, rt.database, rt.photos)
+
+
 @router.get("/api/game-sessions/{session_id}")
 def get_game_session(session_id: str, rt=Depends(runtime)):
     return games.get_session(session_id, rt.database)

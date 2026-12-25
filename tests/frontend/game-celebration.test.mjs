@@ -10,7 +10,8 @@ test('all registered games have a distinct success theme, overridden by Christma
     memory: ['📸', '🖼️', '⭐', '🎉'],
     orchestra: ['🐸', '🐱', '🐶', '🐤'],
     maze: ['🐭', '🧀', '⭐', '🎉'],
-    splits: ['🔢', '⭐', '🎉', '➕']
+    splits: ['🔢', '⭐', '🎉', '➕'],
+    differences: ['🔍', '⭐', '🦄', '✨']
   };
   for (const [id, game] of Object.entries(games)) {
     const variant = game.celebrationVariant;
@@ -31,6 +32,15 @@ test('all registered games have a distinct success theme, overridden by Christma
       });
     }
   }
+});
+
+test('orchestra celebration uses the four animals selected for the session', () => {
+  const board = { animals: ['cow', 'chick', 'duck', 'pig'] };
+  assert.deepEqual(games.orchestra.celebrationVariantFor(board), {
+    id: 'orchestra',
+    icons: ['🐮', '🐤', '🦆', '🐷']
+  });
+  assert.deepEqual(games.orchestra.celebrationVariantFor({}), games.orchestra.celebrationVariant);
 });
 
 const { celebrateGameCompletion } = await import('../../app/static/js/games/celebration.js');

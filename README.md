@@ -684,7 +684,7 @@ De broncode is daarmee beschikbaar voor niet-commercieel gebruik; dit is geen on
 ## Spelletjes als puntenbeloning
 
 Het eigen hoofdtabblad **Spelletjes** bevat Foto-memory, Dierenorkest,
-Doolhofavontuur en Splitspalen. Ook vanuit de kindmodus is er een knop naar de spelletjes.
+Doolhofavontuur, Splitspalen en Zoek de verschillen. Ook vanuit de kindmodus is er een knop naar de spelletjes.
 Kies een gezinslid en tik op **Speel voor … punten**. Een aankoop schrijft de
 punten direct af; er is geen aparte oudergoedkeuring. Punten die al voor een
 gewone beloningsaanvraag gereserveerd zijn, kunnen niet worden uitgegeven.
@@ -692,12 +692,22 @@ gewone beloningsaanvraag gereserveerd zijn, kunnen niet worden uitgegeven.
 Kies onder **Beheer → Punten en beloningen → Spelprijzen** een spel om de
 prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan**. De prijs van een reeds gekochte sessie verandert niet.
 
-- **Foto-memory:** één bord met 6 fotoparen. Selecteer via Beheer minstens 6
-  beschikbare foto's in Immich-albums. Het spel gebruikt de eerste 6 foto's uit
-  de huidige selectie en schudt hun kaarten. De browser controleert vóór aankoop
-  of de foto's laden. Bij een laadfout wordt niet gekocht. Foto's blijven onder
-  de bestaande Immich-toegangscontrole vallen; er is geen aparte kopie of cache.
+- **Foto-memory:** kies vóór aankoop Makkelijk (6 paren, 12 kaarten), Normaal
+  (8 paren, 16 kaarten) of Moeilijk (10 paren, 20 kaarten). De server kiest
+  willekeurig foto's uit alle via Beheer geselecteerde Immich-albums, bij
+  voorkeur foto's die dat gezinslid in het vorige Memory-spel niet had.
+  Zijn er onvoldoende nieuwe foto's, dan worden alleen de benodigde
+  paren hergebruikt. Een niveau is alleen beschikbaar als er genoeg foto's zijn.
+  De browser controleert vóór aankoop of de gekozen foto's laden; bij een
+  laadfout wordt niet gekocht. Foto's blijven onder de bestaande
+  Immich-toegangscontrole vallen; er is geen aparte kopie of cache.
+  Prijs, sessieduur en hervatten zijn gelijk voor alle niveaus.
 - **Dierenorkest:** tik steeds een langere dierenreeks na, tot een reeks van 6.
+  Bij ieder nieuw spel worden vier verschillende dieren willekeurig gekozen uit
+  kikker, poes, hond, kuiken, koe, schaap, eend en varken. Dezelfde vier blijven
+  gedurende het hele spel zichtbaar. Naast het aantal aangeklikte dieren toont
+  één vakje per stap de voortgang: een juiste tik vult een vakje met een groen
+  vinkje. Bij een nieuwe ronde of fout zijn de vakjes weer leeg.
   Bij een fout verschijnt 2 seconden een vervaagde **Oeps**-overlay met een kort
   foutgeluid. Daarna volgen de aftelling en dezelfde reeks opnieuw, zonder
   strafpunten. De visuele aanwijzingen werken zonder geluid. Iedere ronde begint met een **3–2–1**-overlay
@@ -710,14 +720,26 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   De ruimere spelpopup heeft een 🎶-icoon bij de titel en extra ruimte tussen
   uitleg en dierenknoppen. De grote ronde pijlen bij **Opnieuw**, midden
   onderaan, herhalen de aanwijzingen. Na alle zes
-  reeksen volgt dezelfde feestanimatie als bij routines, met kikker, poes, hond
-  en kuiken als vliegende icoontjes (buiten de kerstmodus).
+  reeksen volgt dezelfde feestanimatie als bij routines, met de vier gekozen
+  dieren als vliegende icoontjes (buiten de kerstmodus). Herlaad het dashboard
+  in Fully Kiosk na een update zodat de nieuwe dierenselectie zichtbaar is.
 - **Doolhofavontuur:** breng de muis naar de kaas in één willekeurig doolhof,
   met de grote schermpijlen in kruisvorm of de pijltjestoetsen.
 - **Splitspalen:** kies vóór aankoop een totaal van 1 t/m 20. Vul rechts in de
   splitspaal het ontbrekende getal in met de cijfers 0–9, ⌫ om te wissen en het
   vinkje om te controleren. Ook antwoorden met twee cijfers zijn mogelijk.
   Er zijn maximaal zes unieke rijen; fouten kun je zonder straf opnieuw proberen.
+- **Zoek de verschillen:** kies vóór aankoop 5, 7 of 10 verschillen. Vergelijk
+  twee gelijk grote illustraties en tik een verschil in een van beide plaatjes
+  aan. Een groene cirkel verschijnt in beide plaatjes en vult één vakje met
+  een vinkje. Een fout kost geen extra punten. Je hebt drie hints per spel.
+  Acht lokaal meegeleverde kinderillustraties (waaronder een eenhoorn,
+  dinosaurussen, ruimtevaart en sprookjes) hebben elk vijftien mogelijke
+  afwijkingen. Elke nieuwe ronde kiest een ander thema dan je vorige spel
+  en een willekeurige combinatie van details. Op zeer smalle staande schermen
+  staan de plaatjes onder elkaar. Bij het verlopen van de tijd zie je de
+  gemiste verschillen in oranje. Herladen behoudt de afbeelding, gevonden
+  verschillen, resterende hints en eindtijd.
 
 Bij het voltooien van elk spel verschijnt een **schermvullende feestanimatie**
 met de naam van de speler en spelgebonden vliegende icoontjes. In de kerstmodus
@@ -729,7 +751,8 @@ scherm, zonder feestanimatie.
 
 Elke sessie eindigt bij het speldoel, bij bevestigd stoppen of na maximaal
 3 minuten. Bij **Stoppen** kies je in een popup voor **Verder spelen** of
-**Ja, stoppen**. De laatste 30 seconden verschijnt een aftelling. Stoppen geeft geen
+**Ja, stoppen**. Na bevestiging door de server sluit de spelpopup direct en
+keer je terug naar het dashboard. De laatste 30 seconden verschijnt een aftelling. Stoppen geeft geen
 punten terug. Per gezinslid is één lopende sessie toegestaan; een ander gezinslid
 kan op een ander scherm zijn eigen spel spelen. Herladen of een ander scherm
 opent via **Verder spelen** dezelfde voortgang en eindtijd. De tijd loopt door

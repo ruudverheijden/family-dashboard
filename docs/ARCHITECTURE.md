@@ -234,9 +234,17 @@ Mutaties behouden hun eigen idempotente retrymechanisme.
 
 Een foto-snapshot wordt vóór de databasetransactie opgehaald. Geen nieuwe
 upstream-aanvragen, cache of fotolock binnen de puntentransactie. De bestaande
-foto-API blijft de actuele albumrechten controleren. De browser controleert de
-zes foto's vóór aankoop; een latere upstreamstoring geeft geen automatische
-restitutie. Een profiel blijft een filter, zoals bij bestaande beloningen;
+foto-API blijft de actuele albumrechten controleren. Foto-memory gebruikt
+`GET /api/games/memory/photos` voor een willekeurige selectie van 6, 8 of 10
+unieke foto-ID's, bij voorkeur buiten het vorige Memory-bord van de speler.
+De browser decodeert precies deze foto's vóór aankoop en stuurt
+`memory_pairs` en `memory_photo_ids` mee in het aankoopverzoek. De service
+controleert opnieuw het aantal, de unieke toegestane ID's en de maximale
+afwisseling met de vorige sessie; de engine schudt de kaartposities en
+bewaart alleen het spelbord. De aankoopfingerprint bevat de gekozen opties;
+bestaande verzoeken zonder opties behouden hun oude fingerprint en het
+standaardaantal van zes paren. Een latere upstreamstoring geeft geen
+automatische restitutie. Een profiel blijft een filter, zoals bij bestaande beloningen;
 het is geen nieuwe authenticatiegrens.
 
 `static/js/games/index.js` bezit aankoopretry's, de spelerkeuze, de modal en
@@ -245,8 +253,10 @@ sessiecoördinatie. Private speltoestand komt niet in `state.js`. Renderers onde
 cleanupfunctie voor timers en eventlisteners. Alleen gewijzigde sessieversies
 bouwen het spel opnieuw op; dashboardpolling onderbreekt een spel niet. De
 server bewaart de voortgang; de browser voegt alleen presentatie, tonen en
-animaties toe. De modal sluit via expliciet stoppen of het eindscherm; Escape
-volgt dezelfde stopactie. De bestaande inactiviteitswissel raadpleegt
+animaties toe. De modal sluit direct zodra de server een gestopte sessie
+bevestigt (ook via polling), inclusief opruimen van de renderer, geluid en
+timers. Voltooiing of tijdsverloop toont het eindscherm. Escape volgt dezelfde
+stopactie. De bestaande inactiviteitswissel raadpleegt
 `isGameOpen()`.
 
 Een nieuw spel voegt een engine en renderer toe en registreert dezelfde ID in
@@ -268,8 +278,15 @@ De browser toont daarop 2 seconden foutfeedback vóór de nieuwe voorbereiding.
 Polling bouwt een ongewijzigde sessie niet opnieuw op en herhaalt daardoor
 het foutgeluid niet. Een volgende zet wist het vorige resultaat.
 
+Dierenorkest kiest bij aankoop vier verschillende dier-ID's uit acht en bewaart
+hun volgorde als `animals` in het serverbord. Reeksen blijven indices 0–3
+gebruiken; oude borden zonder `animals` gebruiken de oorspronkelijke vier
+dieren in de oorspronkelijke volgorde. Renderer, audio en feestanimatie
+gebruiken dezelfde sessieselectie. De visuele voortgang bestaat uit één vakje
+per stap, gevuld vanuit de bevestigde `input` in het serverbord.
+
 `games/orchestra-audio.js` bevat een private pool van lokale audio-elementen,
-met één tegelijk klinkend fragment. Opnames worden vooraf geladen en lopen
+met één tegelijk klinkend fragment. De gekozen vier opnames worden vooraf geladen en lopen
 bij gewone renderupdates door, zodat een snelle API-respons de dierenroep niet
 afbreekt. De optionele rendererhook `stopAudio()` wordt door de sessiecoördinator
 aangeroepen bij dempen, sessie-einde en sluiten. Audiofouten geven een melding;
@@ -284,6 +301,27 @@ De engine verwerkt scalaire zetten `rij:antwoord`; alleen juiste antwoorden
 worden opgeslagen. De renderer beheert conceptinvoer privé en gebruikt
 `number-pad.js`. Bij een onzeker HTTP-antwoord blijft de oorspronkelijke zet
 vaststaan tot dezelfde zet is bevestigd.
+
+Zoek de verschillen gebruikt `chooseOptions()` voor `difference_count` (5, 7
+of 10). Het veld is verplicht voor dit spel en onderdeel van de
+aankoopfingerprint. De service haalt in dezelfde aankooptransactie het laatst
+gekozen thema van het gezinslid op. De engine kiest een ander thema en
+selecteert details naar moeilijkheid; de catalogus in `difference_scenes.py`
+definieert vijftien afwijkingen per illustratie. Het sessiebord bevat de
+gekozen details, genormaliseerde posities, gevonden ID's, resterende hints en
+feedback. De engine valideert zetten `x:y` op een schaal van 0–1000 en de
+actie `hint`; opnieuw tikken op een gevonden detail telt niet mee.
+
+De acht originele, lokaal meegeleverde JPEG-illustraties staan onder
+`app/static/images/differences/`. `games/difference-art.js` bouwt uit één
+bronafbeelding twee 1024 × 1024-canvassen op, waarbij alleen de gekozen regio's
+van de tweede afbeelding worden aangepast. Kleur, extra vorm en lokale
+vervanging kunnen zo onafhankelijk per spel worden gecombineerd. Een cache
+met één afbeeldingspaar voorkomt herberekening bij voortgang, hints en polling.
+`games/differences.js` projecteert markeringen en invoer op de genormaliseerde
+posities en ruimt tijdelijke feedback op. De optionele rendererhook
+`review(root, board)` wordt bij een verlopen sessie gebruikt om nog gemiste
+details te tonen. De bronillustraties en het spel vragen geen externe dienst.
 
 Elke renderer exporteert een `celebrationVariant` met spel-ID en icoontjes.
 De sessiecoördinator roept `celebrateGameCompletion()` uit `games/celebration.js`

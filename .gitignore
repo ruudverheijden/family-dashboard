@@ -16,3 +16,6 @@ node_modules/
 
 *.sqlite
 *.sqlite3
+
+# Local original image-generation outputs
+generated_images/
