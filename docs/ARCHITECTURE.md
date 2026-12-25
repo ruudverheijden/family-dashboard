@@ -227,6 +227,10 @@ behouden. Aankoop, afschrijving, historie en verzoekdeduplicatie gebruiken één
 dezelfde transactie. Iedere aankoopretry leest de actuele sessie terug en start
 geen nieuw bord of nieuwe timer. Geldigheid wordt ook op de server gecontroleerd;
 verlopen records blijven bewaard maar tellen niet als actieve sessie.
+De spelcoördinator in `games/index.js` houdt maximaal één statusverzoek
+tegelijk actief en annuleert dit bij een zet, sluiten, verbergen of verlaten
+van het tabblad. Bij terugkeer hervat de intervalcontrole de statusverversing.
+Mutaties behouden hun eigen idempotente retrymechanisme.
 
 Een foto-snapshot wordt vóór de databasetransactie opgehaald. Geen nieuwe
 upstream-aanvragen, cache of fotolock binnen de puntentransactie. De bestaande

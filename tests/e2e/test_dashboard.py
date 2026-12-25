@@ -322,7 +322,9 @@ def test_analog_clock_and_agenda_toolbar_IM13(dashboard, size):
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     for button in p.locator(".dashboard-tab-buttons button:visible").all():
         expect(button).to_be_in_viewport(ratio=1)
-        assert button.evaluate("el => el.scrollWidth <= el.clientWidth")
+        bounds = button.bounding_box()
+        assert bounds["width"] >= 48 and bounds["height"] >= 48, button.inner_text()
+        assert button.evaluate("el => el.scrollWidth <= el.clientWidth"), button.inner_text()
 
     initial_hand_position = p.locator("#clock-second-hand").get_attribute("transform")
     p.clock.fast_forward(90_000)

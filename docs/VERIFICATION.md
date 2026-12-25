@@ -2415,3 +2415,24 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
 - De gerichte Chromium-run strandde opnieuw bij browserstart
   (`bootstrap_check_in: Permission denied (1100)`); de bijgewerkte
   browserproeven en fysieke acceptatie zijn nog niet uitgevoerd.
+
+## Releaseherstel 0.9.1 — 25 december 2026
+
+- Release 0.9.0 ([workflow 51647494365](https://github.com/ruudverheijden/family-dashboard/actions/runs/51647494365)):
+  versie-, backend- en containerchecks geslaagd. Publicatie geblokkeerd
+  door overlopende tekst op de boodschappenknop bij smalle viewports
+  (Chromium, Firefox en WebKit), een time-out in de timeraudioproef
+  (alle drie) en één WebKit-paginafout bij een Splitspalen-statusverzoek.
+- Navigatieknoppen verdelen beschikbare breedte naar tekstlengte. De
+  audiotestdouble wordt nu als init-script uitgevoerd in plaats van alleen
+  een ongebruikte functie te definiëren. Spelpolling overlapt niet en
+  annuleert leesverzoeken bij het verlaten van de pagina; nieuwe regressie
+  simuleert een nog lopend statusverzoek en terugkeer.
+- Lokaal: 205 backendtests geslaagd, vier overgeslagen; 37 Node-tests
+  geslaagd. Ruff, Python-, CSS- en JavaScript-opmaak, JavaScript-syntaxis,
+  modulecontrole (41 modules) en `git diff --check` geslaagd.
+- Gerichte Chromium-run strandde bij browserstart
+  (`bootstrap_check_in: Permission denied (1100)`); WebKit strandde eveneens
+  bij browserstart (Abort trap 6). 33 gerichte browsertestgevallen worden
+  verzameld voor de drie engines. De herstelde browserproeven en publicatie
+  moeten nog door GitHub Actions worden geverifieerd.

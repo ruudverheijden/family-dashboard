@@ -745,6 +745,50 @@ def test_splits_picker_touch_keypad_feedback_resume_and_completion(dashboard):
     expect(p.get_by_text("Je spelsessie is afgelopen.")).to_be_visible()
 
 
+def test_game_poll_is_single_and_stops_when_page_is_left(dashboard):
+    p = dashboard
+    p.clock.install()
+    url, _ = prepare(p)
+    p.locator('[data-buy-game="splits"]').click()
+    p.locator('[data-splits-total="1"]').click()
+    p.locator("[data-splits-start]").click()
+    expect(p.locator("#game-dialog")).to_be_visible()
+    # Hold a read-only request open without involving the real network. No
+    # second poll may start while it is pending, and pagehide must abort it.
+    p.evaluate(r"""() => {
+        const original = window.fetch;
+        window.gamePolls = [];
+        window.fetch = (url, options) => {
+            if (/^\/api\/game-sessions\/[^/]+$/.test(url)) {
+                window.gamePolls.push(options.signal);
+                return new Promise((resolve, reject) => {
+                    options.signal?.addEventListener('abort', () => {
+                        reject(new DOMException('Aborted', 'AbortError'));
+                    }, {once: true});
+                });
+            }
+            return original(url, options);
+        };
+    }""")
+    p.wait_for_function("() => window.gamePolls.length === 1")
+    p.clock.fast_forward(2000)
+    assert p.evaluate("window.gamePolls.length") == 1
+    p.evaluate("window.dispatchEvent(new Event('pagehide'))")
+    assert p.evaluate("window.gamePolls[0].aborted")
+    p.clock.fast_forward(2000)
+    assert p.evaluate("window.gamePolls.length") == 1
+    # Browser back/forward restoration should make polling usable again.
+    p.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    p.wait_for_function("() => window.gamePolls.length === 2")
+    expect(p.locator("#game-error")).to_be_empty()
+    p.reload()
+    p.get_by_role("button", name="Spelletjes", exact=True).click()
+    p.locator(".game-profiles button").filter(has_text="Alex").click()
+    p.get_by_role("button", name="Verder spelen").click()
+    expect(p.locator(".splits-roof")).to_have_text("1")
+    assert active(p, url)["status"] == "active"
+
+
 @pytest.mark.smoke
 @pytest.mark.parametrize("sound_enabled", [True, False])
 def test_christmas_game_celebration_and_sound(dashboard, sound_enabled):

@@ -142,13 +142,23 @@ autorisatie, invoervalidatie, atomische boeking, gereserveerd saldo,
 verouderde previews, gemengde plus- en minpuntenboekingen en idempotente herhaling.
 `.venv/bin/python -m pytest tests/e2e/test_timers.py tests/e2e/test_reminders.py -q`
 controleert de schermvullende bediening, minimaliseren, geluidssignalen met
-een audiotestdouble, afsluiten, herladen, profielselectie, individuele
+een audiotestdouble (geïnstalleerd vóór de eerste pointeractie; controle van
+het actieve exemplaar en het aantal start-, waarschuwing- en eindtonen),
+afsluiten, herladen, profielselectie, individuele
 voltooiing, ouderbevestiging van plus- en minpunten en bestaande geplande
 herinneringen. De timerproef voor de doeltimer hoort bij de korte browsersuite.
 Controleer aanvullend op het fysieke Fully Kiosk-scherm het geluid, de
 afleesbaarheid, slaap/hervatten en dat de menubalk bruikbaar blijft.
 
 ## Browserregressies
+
+De hoofdnavigatieproef in `tests/e2e/test_dashboard.py` controleert ook op
+320 en 390 pixels dat alle zichtbare knoppen volledig in beeld staan,
+minimaal 48 × 48 CSS-pixels meten en geen overlopende tekst hebben.
+De spelpollingproef in `tests/e2e/test_games.py` houdt een gesimuleerd
+statusverzoek open, controleert dat een tweede poll niet start en dat
+pagehide de poll annuleert; bij terugkeer en herladen blijft de sessie
+hervatbaar.
 
 De dashboardregressie in `tests/e2e/test_wall.py` controleert onafhankelijke
 paneelnavigatie, vergroten en terugkeren met hetzelfde HA-frame en dezelfde

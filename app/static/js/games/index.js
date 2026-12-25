@@ -17,6 +17,13 @@ let dialog,
   soundEnabled = true;
 let moveRetry = null;
 let purchasePending = false;
+let syncController = null;
+let pageActive = true;
+
+function abortSync() {
+  syncController?.abort();
+  syncController = null;
+}
 
 export function isGameOpen() {
   return purchasePending || Boolean(dialog?.open);
@@ -31,6 +38,17 @@ export function gamesView() {
 
 function ensureDialog() {
   if (dialog) return;
+  // Do not leave an old page's read-only polling request running during navigation.
+  window.addEventListener('pagehide', () => {
+    pageActive = false;
+    abortSync();
+  });
+  window.addEventListener('pageshow', () => {
+    pageActive = true;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) abortSync();
+  });
   dialog = document.createElement('dialog');
   dialog.id = 'game-dialog';
   dialog.setAttribute('aria-labelledby', 'game-title');
@@ -69,6 +87,7 @@ function stop() {
 }
 
 function close() {
+  abortSync();
   games[session?.game_id]?.stopAudio?.();
   cleanup();
   clearInterval(timer);
@@ -94,6 +113,7 @@ function draw(next) {
   const focusKey = focused?.dataset.gameControl;
   const focusId = focused?.id;
   if (session.status !== 'active') {
+    abortSync();
     stopConfirmation.close();
     games[session.game_id].stopAudio?.();
   }
@@ -158,6 +178,7 @@ async function send(action, value = null) {
   }
   if (action === 'move' && soundEnabled) prepareGameCelebrationSound();
   pending = true;
+  abortSync();
   moveRetry ||= { request_id: uuid(), version: session.version, action, value };
   try {
     const next = await api(`/api/game-sessions/${session.id}/actions`, {
@@ -181,17 +202,30 @@ async function send(action, value = null) {
 }
 
 async function sync(force = false) {
-  if (!session) return;
+  if (!session || !pageActive || document.hidden || (syncController && !force)) return;
+  abortSync();
+  const controller = new AbortController();
+  syncController = controller;
   const id = session.id;
   try {
-    const next = await api(`/api/game-sessions/${id}`);
-    if (session?.id === id && next.version >= session.version && (!pending || force)) draw(next);
+    const next = await api(`/api/game-sessions/${id}`, { signal: controller.signal });
+    if (
+      !controller.signal.aborted &&
+      session?.id === id &&
+      next.version >= session.version &&
+      (!pending || force)
+    )
+      draw(next);
   } catch (e) {
-    if ($('#game-error')) $('#game-error').textContent = e.message;
+    if (!controller.signal.aborted && session?.id === id && $('#game-error'))
+      $('#game-error').textContent = e.message;
+  } finally {
+    if (syncController === controller) syncController = null;
   }
 }
 
 function open(next) {
+  abortSync();
   ensureDialog();
   if (session) games[session.game_id].stopAudio?.();
   cleanup();

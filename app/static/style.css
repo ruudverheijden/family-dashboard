@@ -6449,15 +6449,26 @@ body {
   }
 
   .dashboard-nav .dashboard-tab-buttons button {
-    flex: 1 1 0;
-    min-width: 72px;
+    /* Allocate room by label length instead of forcing equal-width buttons. */
+    flex: 1 1 auto;
+    min-width: 48px;
     padding-inline: 2px;
     flex-direction: column;
     font-size: clamp(11px, 3.2vw, 14px);
   }
 
+  .dashboard-nav .dashboard-tab-buttons button>span:last-child {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .child-mode .dashboard-nav .dashboard-tab-buttons {
+    min-width: 0;
+  }
+
   .child-mode .dashboard-nav .dashboard-tab-buttons button {
-    min-width: 48px;
     font-size: 12px;
   }
 }
@@ -6465,10 +6476,6 @@ body {
 @media(max-width:330px) {
   .dashboard-nav .dashboard-tab-buttons {
     gap: 2px;
-  }
-
-  .dashboard-nav .dashboard-tab-buttons button {
-    min-width: 48px;
   }
 }
 

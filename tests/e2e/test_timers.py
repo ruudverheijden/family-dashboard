@@ -13,17 +13,23 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
     page = dashboard
     page.set_viewport_size({"width": 390, "height": 664})
     # Count the existing notification cues independently of audio hardware.
-    page.add_init_script("""() => {
+    page.add_init_script("""
         window.timerNotes = 0;
         window.AudioContext = class {
             state = 'running';
+            constructor() {
+                document.documentElement.dataset.timerNotes = '0';
+            }
             currentTime = 0;
             destination = {};
             createOscillator() {
                 return {
                     frequency: {setValueAtTime() {}},
                     connect() {return this;},
-                    start() {window.timerNotes++;},
+                    start() {
+                        window.timerNotes++;
+                        document.documentElement.dataset.timerNotes = String(window.timerNotes);
+                    },
                     stop() {}
                 };
             }
@@ -34,7 +40,7 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
                 };
             }
         };
-    }""")
+    """)
     page.reload()
     now = datetime.now(timezone.utc)
     page.clock.set_fixed_time(now)
@@ -42,6 +48,7 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
     dialog = page.locator("#family-timer")
     expect(nav).to_be_in_viewport(ratio=1)
     nav.click()
+    expect(page.locator("html")).to_have_attribute("data-timer-notes", "0")
     expect(dialog).to_be_visible()
     assert dialog.locator("[data-timer-minutes]").all_text_contents() == ["2", "3", "5", "10", "15"]
     expect(dialog.get_by_role("textbox")).to_have_count(0)
@@ -58,11 +65,11 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
             expect(control).to_be_in_viewport(ratio=1)
         assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
     page.set_viewport_size({"width": 390, "height": 664})
-    page.wait_for_function("() => window.timerNotes === 3")
+    expect(page.locator("html")).to_have_attribute("data-timer-notes", "3")
     page.clock.set_fixed_time(now + timedelta(seconds=60))
     expect(dialog.locator("#timer-remaining")).to_have_text("01:00")
     expect(dialog).to_have_attribute("data-phase", "urgent")
-    page.wait_for_function("() => window.timerNotes === 6")
+    expect(page.locator("html")).to_have_attribute("data-timer-notes", "6")
     dialog.get_by_role("button", name="Pauzeren").click()
     page.clock.set_fixed_time(now + timedelta(seconds=90))
     expect(dialog.locator("#timer-remaining")).to_have_text("01:00")
@@ -76,12 +83,12 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
     page.get_by_role("button", name="Boodschappen", exact=True).click()
     page.clock.set_fixed_time(now + timedelta(seconds=200))
     expect(nav).to_have_text("00:10")
-    page.wait_for_function("() => window.timerNotes === 9")
+    expect(page.locator("html")).to_have_attribute("data-timer-notes", "9")
     page.clock.set_fixed_time(now + timedelta(seconds=210))
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role("heading", name="De tijd is voorbij!")).to_be_visible()
     expect(dialog.locator(".timer-result-icon")).to_have_text("🙁")
-    page.wait_for_function("() => window.timerNotes === 13")
+    expect(page.locator("html")).to_have_attribute("data-timer-notes", "13")
     dialog.get_by_role("button", name="Sluiten").click()
     expect(nav).to_have_text("Timer")
     expect(dialog).to_be_hidden()
