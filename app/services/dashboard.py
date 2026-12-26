@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from ..db import entities, settings
 from ..errors import DomainError
+from .birthdays import events_and_notifications
 from .games import active_sessions, catalog
 from .planner import catch_up, materialize, read_runs, scheduled_members
 from .points import point_balances
@@ -62,7 +63,11 @@ def state(database, photos, day: str | None = None, period: str = "day"):
                 member["avatar_url"] = f"/member-avatar/{member['id']}/{member['version']}"
                 member["avatar"] = ""
         plans = {kind: entities(db, kind) for kind in ("tasks", "routines")}
+        birthday_events, birthday_notifications = events_and_notifications(
+            db, cfg, start_day, end_day, datetime.now(ZoneInfo(cfg["timezone"]))
+        )
         result = {
+            "birthday_notifications": birthday_notifications,
             "reminders": reminder_schedule(db, plans, datetime.now(ZoneInfo(cfg["timezone"]))),
             "day": day,
             "members": members,
@@ -71,7 +76,8 @@ def state(database, photos, day: str | None = None, period: str = "day"):
             "runs": read_runs(db, start_day.isoformat(), end_day.isoformat()),
             "events": [
                 e for r in db.execute("SELECT body FROM calendars") for e in json.loads(r[0])
-            ],
+            ]
+            + birthday_events,
             "status": statuses,
             "config": {
                 k: cfg[k]

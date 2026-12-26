@@ -5,6 +5,7 @@ const paths = {
   dashboard: '/beheer/dashboard',
   integrations: '/beheer/koppelingen',
   calendar: '/beheer/koppelingen/agenda',
+  contacts: '/beheer/koppelingen/contacten',
   home: '/beheer/koppelingen/home-assistant',
   immich: '/beheer/koppelingen/immich',
   device: '/beheer/dit-scherm',

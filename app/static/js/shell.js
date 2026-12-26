@@ -1,3 +1,4 @@
+import { renderBirthdayNotifications } from './birthdays.js';
 import { bindAgendaScroll } from './agenda-scroll.js';
 import { christmasCelebration, christmasStatus, updateChristmas } from './christmas.js';
 import { bindSavingsCard } from './savings.js';
@@ -105,6 +106,7 @@ export async function refresh(force = false) {
     $('#connection').classList.add('hidden');
     const serialized = JSON.stringify(fresh);
     state.data = fresh;
+    renderBirthdayNotifications(fresh.birthday_notifications);
     if (!state.day) state.day = fresh.day;
     renderRoutinePanel();
     if (serialized !== state.lastJSON || force || state.pendingRefresh) {

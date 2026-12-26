@@ -29,7 +29,7 @@ def init(data_dir=None):
     with connect(data_dir) as db:
         db.execute("PRAGMA journal_mode=WAL")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version > 3:
+        if version > 4:
             raise RuntimeError("Database is nieuwer dan deze applicatie")
         db.executescript("""
         CREATE TABLE IF NOT EXISTS entities (kind TEXT, id TEXT, version INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(kind,id));
@@ -90,8 +90,8 @@ def init(data_dir=None):
         CREATE INDEX IF NOT EXISTS game_sessions_active ON game_sessions(status, expires_at);
         CREATE INDEX IF NOT EXISTS history_entity ON history(kind, entity_id);
         CREATE INDEX IF NOT EXISTS point_transactions_related ON point_transactions(related_id);
-        PRAGMA user_version=3;
         """)
+        migrate_birthdays(db)
         db.execute(
             "INSERT OR IGNORE INTO settings VALUES (1,1,?)",
             (
@@ -120,6 +120,22 @@ def init(data_dir=None):
             db.execute("UPDATE settings SET body=? WHERE id=1", (json.dumps(stored),))
 
 
+def migrate_birthdays(db):
+    """Add the schema-4 tables, including on an isolated uploaded schema-3 backup."""
+    db.executescript("""
+        BEGIN IMMEDIATE;
+        CREATE TABLE IF NOT EXISTS birthday_contacts (
+            account_id TEXT NOT NULL, contact_id TEXT NOT NULL, since TEXT NOT NULL, body TEXT NOT NULL,
+            PRIMARY KEY(account_id,contact_id)
+        );
+        CREATE TABLE IF NOT EXISTS birthday_dismissals (
+            contact_id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY(contact_id,day)
+        );
+        PRAGMA user_version=4;
+        COMMIT;
+    """)
+
+
 def settings(db, include_paused=False):
     row = db.execute("SELECT * FROM settings WHERE id=1").fetchone()
     stored = json.loads(row["body"])
@@ -129,9 +145,21 @@ def settings(db, include_paused=False):
         location = db.execute("PRAGMA database_list").fetchone()[2]
         if location and (Path(location).parent / "integrations-paused").exists():
             stored.update(
-                caldav=[], immich_url="", immich_key="", albums=[], ha_url="", weather_enabled=False
+                caldav=[],
+                contact_accounts=[],
+                immich_url="",
+                immich_key="",
+                albums=[],
+                ha_url="",
+                weather_enabled=False,
             )
     return {
+        "contact_accounts": [],
+        "birthdays_in_calendar": True,
+        "birthday_notifications": True,
+        "birthday_show_age": True,
+        "birthday_notification_time": "07:00",
+        "birthday_excluded": [],
         "ha_dashboard": "/lovelace/0",
         "brand_title": "samen",
         "brand_subtitle": "een plek voor ons allemaal",

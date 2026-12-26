@@ -111,6 +111,9 @@ cameracompatibiliteit en extra CPU-belasting bij hogere detectieframerates.
 | AG-08 | P0 | Inloggegevens uitsluitend server-side gebruiken. | Gereed |
 | AG-10 | P0 | Het dashboard toont agenda-afspraken uitsluitend-lezen. Afspraken aanmaken, wijzigen of verwijderen via het dashboard en terugschrijven naar CalDAV vallen buiten scope. | Gereed |
 
+| AG-11 | P1 | Meerdere alleen-lezen Infomaniak/CardDAV- en Google Contacts-accounts kunnen gelijktijdig worden gekoppeld. Verjaardagen met bekende dag en maand worden samengevoegd op naam en datum, lokaal bewaard bij tijdelijke verbindingsproblemen en jaarlijks in de hele-dagrij getoond. Beheer kan contacten uitsluiten en agenda, leeftijd en meldtijd instellen. | Geïmplementeerd; provideracceptatie en browseracceptatie open |
+| AG-12 | P1 | Gezamenlijke verjaardagsmelding boven de dashboardpanelen, onafhankelijk van de geselecteerde agenda-datum. De melding blijft ook na de verjaardag zichtbaar tot afhandeling, die alle schermen delen en serverherstarts overleeft. Afhandeling verwijdert de agenda-afspraak niet; volgende jaren hebben eigen meldingen. | Geïmplementeerd; browseracceptatie open |
+
 Geen afzonderlijke ICS-import of leveranciersspecifieke agenda- en schoolkoppelingen.
 
 ## Slimme herinneringen

@@ -961,7 +961,7 @@ def test_v1_database_migrates_to_reward_ledger(tmp_path, monkeypatch):
         connection.execute("PRAGMA user_version=1")
     db.init()
     with db.connect() as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
         assert connection.execute(
             "SELECT name FROM sqlite_master WHERE name='point_transactions'"
         ).fetchone()

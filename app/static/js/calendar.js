@@ -337,6 +337,7 @@ export function timedEventsForDay(date, events = eventsFor(date)) {
   };
 }
 export function eventStyle(e) {
+  if (e.birthday) return '--event-color:#9673c5;--event-bg:#9673c52b';
   const m = person(e.member);
   return `--event-color:${esc(m?.color || '#839870')};--event-bg:${esc(m?.color || '#839870')}16`;
 }
@@ -357,7 +358,7 @@ export function eventTime(e) {
 }
 export function eventContents(e) {
   const m = person(e.member);
-  return `<time>${eventTime(e)}</time><strong>${esc(e.title)}</strong><small>${esc(m?.name || e.calendar || personName(e.member))}${e.location ? ' · ' + esc(e.location) : ''}</small>`;
+  return `<time>${eventTime(e)}</time><strong>${e.birthday ? '🎂 ' : ''}${esc(e.title)}</strong><small>${esc(m?.name || e.calendar || personName(e.member))}${e.location ? ' · ' + esc(e.location) : ''}</small>`;
 }
 export function eventCard(e, className = '') {
   const time = eventTime(e);

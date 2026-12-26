@@ -766,3 +766,14 @@ De stopregressies voor Woordenpret controleren annuleren, direct sluiten na
 bevestiging en een gelijktijdige voltooiing op een ander scherm. Een algemene
 doolhofregressie laat de clientklok verlopen terwijl de stopbevestiging onderweg
 is. In beide races mag geen eindscherm verschijnen.
+
+
+## Verjaardagen
+
+`tests/test_birthdays.py` gebruikt fictieve accounts en HTTP-transportfixtures
+voor CardDAV en Google. Controleer daarnaast de gezamenlijke agenda en
+afhandeling op twee schermen met
+`pytest tests/e2e/test_birthdays.py --browser chromium`. De browsertest gebruikt
+een geïsoleerde database met een synthetische jarige; echte accountautorisatie
+en providerinteroperabiliteit worden afzonderlijk gecontroleerd met een eigen
+testadresboek. Gebruik geen privécontacten in de automatische tests.

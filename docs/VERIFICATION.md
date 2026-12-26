@@ -2659,3 +2659,23 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   speltestbestanden zijn verzameld, inclusief drie nieuwe stopgevallen.
   Browseruitvoering blijft open vanwege de eerder vastgestelde lokale
   browser-/poortblokkade. Er is geen nieuwe testbranch of release gemaakt.
+
+## Verjaardagen uit meerdere contactbronnen — 26 december 2026
+
+- `./tools/test-local --no-browser` uitgevoerd op de gecombineerde lokale
+  werkmap: 263 Python-tests geslaagd, vier opt-in containertests overgeslagen,
+  41 Node-tests geslaagd. Ruff lint/format, CSS-format, Prettier, JavaScript-syntax,
+  koppeling van 47 browsermodules en `git diff --check` geslaagd.
+- Twaalf nieuwe backendtestgevallen controleren vCard-datums, ontdekking van
+  meerdere CardDAV-adresboeken, Google-tokenverversing en paginering met fictieve
+  HTTP-antwoorden, dubbele contacten, meldingstijd, schrikkeldag, gezamenlijke
+  idempotente afhandeling, herstart, uitsluiting, accountverwijdering,
+  foutbehoud, afwijzing van verouderde resultaten en credentialhergebruik,
+  volledige versus testback-ups en schema-3-import.
+- De nieuwe Chromium-regressie voor beheer, agenda en afhandeling op twee
+  schermen is verzameld (één geval). Uitvoering blijft open vanwege de
+  eenmalig geconstateerde browser-/poortblokkade. Er is geen echte
+  Infomaniak- of Google-accountautorisatie, containerbuild, fysieke
+  schermacceptatie, CI-run of publicatie uitgevoerd.
+- Lokale basis-SHA `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`.
+  De werkmap bevat ook bestaande wijzigingen; Git-schrijfrechten ontbreken.

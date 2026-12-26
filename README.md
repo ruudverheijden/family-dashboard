@@ -322,7 +322,7 @@ De standaardpoort luistert op de netwerkinterfaces van de Docker-host. Beperk in
 | Logo en teksten | Beheer → Dashboard | Titel, subtitel en gezinsfoto voor de header; foto’s worden verkleind in SQLite opgeslagen |
 | `COOKIE_SECURE` | `.env` | `true` bij uitsluitend HTTPS; standaard `false` voor lokaal HTTP |
 | `CACHE_MB` | `.env` | Bovengrens vervangbare fotocache; standaard 128 MB |
-| CalDAV, HA en Immich | Beheer → Koppelingen | Gezamenlijke instellingen, persistent in SQLite |
+| CalDAV, Contacten, HA en Immich | Beheer → Koppelingen | Gezamenlijke instellingen, persistent in SQLite |
 | Donkere modus, kerstmodus en fotoweergave | Beheer → Dit scherm | Alleen deze browser, in localStorage |
 
 De volumes `family-data` en `family-cache` bevatten respectievelijk database/configuratie en vervangbare foto’s. Compose geeft ze een projectprefix. Voor eigen opslagpaden kunnen de volumemounts worden gewijzigd; de container draait als UID/GID 10001 en moet daar kunnen schrijven. Gebruik een lokale schijf voor SQLite, geen databasebestand op SMB/NFS.
@@ -345,6 +345,74 @@ Open **Beheer → Koppelingen → Agenda → Account toevoegen**, vul een CalDAV
 Synchronisatie gebeurt bij het starten en daarna elke drie minuten (plus looptijd), of met **Nu synchroniseren**. Ook die knop respecteert voor CalDAV de minimumafstand van drie minuten tussen synchronisatiestarts. De app vervangt de lokale kopie pas nadat alle geselecteerde agenda’s van dat account succesvol zijn opgehaald. Wijzigingen en verwijderingen worden zo zonder extra kopieën verwerkt. Bij fouten blijft de vorige kopie staan en worden fout en laatste succesmoment getoond. Het venster loopt van 90 dagen terug tot ongeveer één jaar vooruit. Agenda’s daarbuiten worden niet geladen.
 
 Afspraken worden niet lokaal aangemaakt of gewijzigd; CalDAV blijft de bron. Raadpleeg de [python-caldav zoekdocumentatie](https://caldav.readthedocs.io/stable/caldav/collection.html) voor het gebruikte protocolpad. De gebruikte bibliotheek verwerkt herhalingen lokaal met `recurring-ical-events`.
+
+### Verjaardagen uit contacten
+
+Open **Beheer → Koppelingen → Contacten**. Voeg zoveel Infomaniak/CardDAV- en
+Google-accounts toe als nodig (maximaal 30). Alle toegankelijke adresboeken
+van ieder CardDAV-account en alle opgeslagen Google-contacten worden gelezen.
+Gebruik een rechtstreeks CardDAV-adresboekadres als je één specifieke lijst
+wilt koppelen. Contacten zonder geldige geboortedatum worden overgeslagen.
+
+**Infomaniak**
+
+Volg de [synchronisatiehandleiding van Infomaniak](https://www.infomaniak.com/nl/support/faq/1544/).
+Gebruik het serveradres `https://sync.infomaniak.com`, de daar getoonde
+gebruikersidentificatie (bijvoorbeeld AB12345) en een app-wachtwoord.
+
+**Google Contacts**
+
+Google gebruikt OAuth 2.0 met de People API. De installatie
+gebruikt een eigen OAuth-client; een gewoon Google- of app-wachtwoord volstaat
+hier niet. Eenmalige configuratie per Google Cloud-project:
+
+1. Maak een project in de [Google Cloud Console](https://console.cloud.google.com/)
+   en schakel de **People API** in.
+2. Configureer het OAuth-toestemmingsscherm en de scope
+   `https://www.googleapis.com/auth/contacts.readonly`. Voeg zo nodig je account
+   toe als testgebruiker. Voor een blijvende koppeling moet de OAuth-app buiten
+   de testmodus staan; refresh tokens van externe apps in testmodus kunnen na
+   zeven dagen verlopen. Google kan aanvullende verificatie of toestemming tonen.
+3. Maak een OAuth-client van het type **Web application**, met als toegestane
+   redirect-URI `https://developers.google.com/oauthplayground`.
+4. Open de [OAuth 2.0 Playground](https://developers.google.com/oauthplayground/),
+   open het tandwiel en kies **Use your own OAuth credentials**. Gebruik jouw
+   client-ID en clientgeheim. Kies de bovenstaande alleen-lezen contactenscope,
+   autoriseer met het gewenste Google-account en wissel de code in voor tokens.
+5. Plak het client-ID, clientgeheim en **refresh token** in Samen bij
+   **Google Contacts toevoegen**. Gebruik voor een tweede Google-account een
+   afzonderlijke autorisatie. Bewaar geheimen uitsluitend in beheer.
+
+Zie [Google People API](https://developers.google.com/people/api/rest/v1/people.connections/list/)
+en [OAuth 2.0](https://developers.google.com/identity/protocols/oauth2) voor de
+providervereisten. Samen haalt automatisch nieuwe access tokens op. Bij
+verlopen of ingetrokken toestemming kun je het refresh token vernieuwen.
+
+Sla de instellingen op en synchroniseer. Synchronisatie loopt vervolgens
+ongeveer iedere zes uur; druk op **Nu synchroniseren** voor een directe
+verversing. Iedere accountverversing publiceert atomair. Bij een verbindingsfout
+blijven eerder opgehaalde verjaardagen beschikbaar. Bij verwijderen of wijzigen
+van toegangsgegevens wordt de oude contactkopie ingetrokken.
+
+Per contact bewaart Samen lokaal alleen naam, geboortedatum en technische
+identificatie/afhandelingsinformatie. Dubbele namen met dezelfde dag en maand
+worden samengevoegd (hoofdletterongevoelig), met voorkeur voor een bekend
+geboortejaar. Bij gelijknamige personen met dezelfde verjaardag kan dit een
+dubbele match opleveren. Contacten kun je in beheer individueel uitsluiten.
+
+Verjaardagen staan in de rij **Hele dag** van de agenda. De melding verschijnt
+standaard om 07.00 uur in de ingestelde tijdzone. Afhandelen geldt voor het hele
+gezin en alle schermen; de afspraak blijft in de agenda staan. Gemiste meldingen
+vanaf de eerste succesvolle synchronisatie blijven zichtbaar tot afhandeling.
+Een nieuw kalenderjaar heeft een nieuwe melding. Op 29 februari geboren personen
+worden in niet-schrikkeljaren op 28 februari getoond. Agenda, melding, tijdstip
+en leeftijd zijn afzonderlijk instelbaar. Foto's en telefoonnummers worden niet
+opgeslagen en Samen verstuurt geen felicitaties.
+
+Volledige back-ups bevatten de contactkopie en OAuth-/CardDAV-geheimen.
+Testkopieën bevatten deze gegevens niet, ook niet met de agenda-optie.
+Na herstel van een volledige back-up blijven contacten gepauzeerd tot je de
+koppelingen hervat.
 
 ### Samen sparen
 
@@ -507,7 +575,7 @@ voor te bereiden of een export te maken. Kies uit twee onversleutelde varianten.
   van een installatie ook je eigen omgevings- en Compose-configuratie.
 
 Open **Een back-up herstellen**. Kies een beschikbare kopie of selecteer een
-SQLite-bestand van maximaal 100 MiB met schema 3. De server schrijft de upload
+SQLite-bestand van maximaal 100 MiB met schema 3 of 4. De server schrijft de upload
 naar tijdelijke privéopslag en ruimt die na afloop op. Stel bij gebruik van een
 reverse proxy de uploadlimiet voor `/api/admin/backups/inspect` en
 `/api/admin/backups/import` minstens even hoog in. De app controleert schema en
@@ -559,7 +627,7 @@ Het dashboard zelf behoudt zijn gewone gebruiker en verwijderde capabilities.
 
 Bij een installatie vanuit broncode: maak eerst een back-up. Vervang de broncode door de gewenste versie, bouw opnieuw met `BUILDX_GIT_INFO=false docker build -t family-dashboard:local .` en start met `DASHBOARD_IMAGE=family-dashboard:local docker compose up -d --pull never`. Zet voor latere beheeropdrachten ook `DASHBOARD_IMAGE=family-dashboard:local` in je lokale `.env`. Normale containervervanging behoudt de volumes. **`docker compose down -v` verwijdert gegevens** en hoort niet bij een update.
 
-Databaseschema: versie 3 via `PRAGMA user_version`; bestaande versie-1- en versie-2-databases krijgen bij starten automatisch ontbrekende tabellen voor punten, beloningsaanvragen, spelprijzen en spelsessies. De applicatie weigert een database met een nieuwere schemaversie. Downgraden na migraties gebeurt door herstel van een versiepassende back-up. Dependencyversies zijn vastgelegd in `requirements.txt`; de Python-basisimage is een onderhoudstag, nog niet op digest vastgezet.
+Databaseschema: versie 4 via `PRAGMA user_version`; schema 3 krijgt automatisch tabellen voor verjaardagen en afhandeling. Bestaande versie-1- en versie-2-databases krijgen bij starten automatisch ontbrekende tabellen voor punten, beloningsaanvragen, spelprijzen en spelsessies. De applicatie weigert een database met een nieuwere schemaversie. Downgraden na migraties gebeurt door herstel van een versiepassende back-up. Dependencyversies zijn vastgelegd in `requirements.txt`; de Python-basisimage is een onderhoudstag, nog niet op digest vastgezet.
 
 ### Lokaal starten
 

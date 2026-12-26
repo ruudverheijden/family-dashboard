@@ -1,3 +1,8 @@
+import {
+  birthdaySettings,
+  bindBirthdaySettings,
+  updateBirthdayContacts
+} from './birthday-settings.js';
 import { actions } from './actions.js';
 import { api } from './api.js';
 import { bindAdminForm, errorInForm, field } from './dialogs.js';
@@ -34,6 +39,7 @@ export function settingsMarkup(page, cfg) {
       </section>
       <section class="settings-section"><h3>Tijd</h3>${field('Tijdzone', 'timezone', cfg.timezone, 'text', 'required')}</section>
       ${weatherSettings(cfg)}`,
+    contacts: () => birthdaySettings(cfg),
     calendar: () => `<section class="settings-section"><h3>CalDAV</h3>
       <p>Alleen-lezen. Kies per account welke agenda’s je wilt tonen. Synchronisatie loopt elke drie minuten.</p>
       <div id="accounts">${cfg.caldav.map(accountMarkup).join('')}</div>
@@ -68,7 +74,7 @@ export function settingsMarkup(page, cfg) {
         : ''
     }
     ${
-      page === 'calendar' || page === 'immich'
+      page === 'calendar' || page === 'immich' || page === 'contacts'
         ? `<section class="settings-section"><h3>Synchronisatie</h3>
       <button type="button" id="sync-now" class="secondary">${icon('routine')}Nu synchroniseren</button>
     </section>`
@@ -98,11 +104,16 @@ export function integrationStatus(page, cfg, detailed = false) {
         : 'Nog niet bijgewerkt'
     );
   }
-  if (!cfg.caldav.length) return 'Geen accounts';
-  const statuses = cfg.caldav.map(({ id }) => state.data.status[`caldav:${id}`]);
+  const accounts = page === 'contacts' ? cfg.contact_accounts : cfg.caldav;
+  if (!accounts.length) return 'Geen accounts';
+  const prefix = page === 'contacts' ? 'contacts' : 'caldav';
+  const statuses = accounts.map(({ id }) => state.data.status[`${prefix}:${id}`]);
   if (detailed)
     return statuses
-      .map((status, i) => `Account ${i + 1} · ${esc(status?.message || 'Nog niet bijgewerkt')}`)
+      .map(
+        (status, i) =>
+          `${esc(accounts[i].name || `Account ${i + 1}`)} · ${esc(status?.message || 'Nog niet bijgewerkt')}`
+      )
       .join('<br>');
   if (statuses.every((status) => status?.ok)) return 'Bijgewerkt';
   return statuses.some((status) => status && !status.ok && status.message !== 'Nog niet bijgewerkt')
@@ -125,6 +136,8 @@ export function bindSettings(page, cfg) {
       weather_enabled: data.has('weather_enabled'),
       weather_location: weatherLocation()
     });
+  } else if (page === 'contacts') {
+    read = bindBirthdaySettings(cfg);
   } else if (page === 'calendar') {
     $('#add-account').onclick = () => {
       const accounts = $('#accounts');
@@ -166,6 +179,9 @@ export function bindSettings(page, cfg) {
     try {
       await api(`/api/admin/sync?service=${page}`, { method: 'POST' });
       await actions.refresh(true);
+      if (page === 'contacts') {
+        updateBirthdayContacts(cfg, await api('/api/admin/settings'), form);
+      }
     } finally {
       status.innerHTML = integrationStatus(page, cfg, true);
       syncButton.disabled = false;
@@ -195,6 +211,12 @@ export function bindSettings(page, cfg) {
     if (page === 'calendar') {
       cfg.caldav = changes.caldav.map(({ id }) => ({ id }));
       form.querySelectorAll('[name="caldav-pass"]').forEach((input) => {
+        input.value = '';
+      });
+    } else if (page === 'contacts') {
+      cfg.contact_accounts = changes.contact_accounts.map(({ id, name }) => ({ id, name }));
+      cfg.birthday_excluded = changes.birthday_excluded;
+      form.querySelectorAll('input[type="password"]').forEach((input) => {
         input.value = '';
       });
     } else if (page === 'immich') {

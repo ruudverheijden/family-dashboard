@@ -10,6 +10,7 @@ test('admin links round-trip to their category or detail page', () => {
     'dashboard',
     'integrations',
     'calendar',
+    'contacts',
     'home',
     'immich',
     'device',
@@ -21,6 +22,7 @@ test('admin links round-trip to their category or detail page', () => {
     assert.equal(adminPage(path), page);
     assert.equal(adminPage(path + '/'), page);
   }
+  assert.equal(adminPath('contacts'), '/beheer/koppelingen/contacten');
   assert.equal(adminPath('home'), '/beheer/koppelingen/home-assistant');
 });
 

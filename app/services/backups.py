@@ -227,7 +227,7 @@ def validate(path, work):
         incoming.row_factory = sqlite3.Row
         incoming.execute("PRAGMA trusted_schema=OFF")
         version = incoming.execute("PRAGMA user_version").fetchone()[0]
-        if version != 3:
+        if version not in (3, 4):
             raise ValueError("Niet-ondersteund databaseschema")
 
         def schema(connection):
@@ -238,7 +238,11 @@ def validate(path, work):
                 )
             }
 
-        if schema(incoming) != schema(expected):
+        expected_schema = schema(expected)
+        if version == 3:
+            for table in ("birthday_contacts", "birthday_dismissals"):
+                expected_schema.pop(table)
+        if schema(incoming) != expected_schema:
             raise ValueError("Onbekende database-indeling")
         if incoming.execute(
             "SELECT count(*) FROM sqlite_master WHERE type IN ('trigger','view')"
@@ -273,7 +277,7 @@ def validate(path, work):
             "status",
             "history",
             "game_sessions",
-        ):
+        ) + (("birthday_contacts",) if version == 4 else ()):
             for row in incoming.execute(f"SELECT body FROM {table}"):
                 json.loads(row[0])
         return {
@@ -285,7 +289,11 @@ def validate(path, work):
                 "SELECT count(*) FROM entities WHERE kind='tasks'"
             ).fetchone()[0],
             "integrations": bool(
-                cfg["caldav"] or cfg["immich_key"] or cfg["ha_url"] or cfg["weather_enabled"]
+                cfg["caldav"]
+                or cfg["contact_accounts"]
+                or cfg["immich_key"]
+                or cfg["ha_url"]
+                or cfg["weather_enabled"]
             ),
         }
 
@@ -325,6 +333,9 @@ def inspect_or_restore(runtime, source, confirm=False):
                 closing(sqlite3.connect(source)) as incoming,
                 closing(sqlite3.connect(runtime.database.data_dir / "family.db")) as target,
             ):
+                # Migrate the validated upload before touching the active database.
+                if summary["schema"] == 3:
+                    db.migrate_birthdays(incoming)
                 # SQLite cannot change the page size of a WAL destination.
                 # Repack only the uploaded copy, leaving the active database in WAL mode.
                 target_page_size = target.execute("PRAGMA page_size").fetchone()[0]
@@ -333,6 +344,7 @@ def inspect_or_restore(runtime, source, confirm=False):
                     incoming.execute(f"PRAGMA page_size={target_page_size}")
                     incoming.execute("VACUUM")
                 incoming.backup(target)
+            runtime.contacts.last_sync = None
         except BaseException:
             if not was_paused:
                 marker.unlink(missing_ok=True)
@@ -341,5 +353,5 @@ def inspect_or_restore(runtime, source, confirm=False):
         return {"ok": True}
     except (ValueError, KeyError, TypeError, sqlite3.Error) as error:
         raise DomainError(
-            422, "Ongeldige of niet-ondersteunde database. Gebruik een export van schema 3."
+            422, "Ongeldige of niet-ondersteunde database. Gebruik een export van schema 3 of 4."
         ) from error

@@ -33,7 +33,7 @@ from .schemas import (
     TimerPointsInput,
 )
 from .security import BACKUP_IMPORT_PATH, BACKUP_INSPECT_PATH
-from .services import backups, dashboard, entities, games, rewards, savings
+from .services import backups, birthdays, dashboard, entities, games, rewards, savings
 from .services import settings as configuration
 from .services.points import adjust_points, apply_timer_penalty, apply_timer_points
 from .validation import _uuid
@@ -61,6 +61,11 @@ def logout(request: Request, response: Response, rt=Depends(runtime)):
 @router.get("/api/state")
 def state(day: str | None = None, period: str = "day", rt=Depends(runtime)):
     return dashboard.state(rt.database, rt.photos, day, period)
+
+
+@router.post("/api/birthdays/{contact_id}/{day}/dismiss")
+def dismiss_birthday(contact_id: str, day: date, rt=Depends(runtime)):
+    return birthdays.dismiss(rt.database, contact_id, day)
 
 
 @router.post("/api/entities/{kind}")
@@ -232,13 +237,21 @@ def discover(service: str, body: dict, rt=Depends(runtime)):
 
 
 @router.post("/api/admin/sync", dependencies=[Depends(admin)])
-async def sync(service: Literal["calendar", "immich"] | None = None, rt=Depends(runtime)):
+async def sync(
+    service: Literal["calendar", "immich", "contacts"] | None = None, rt=Depends(runtime)
+):
     if service == "calendar":
         await complete_thread(rt.calendars.sync)
     elif service == "immich":
         await complete_thread(rt.photos.sync)
+    elif service == "contacts":
+        await complete_thread(lambda: rt.contacts.sync(force=True))
     else:
-        await asyncio.gather(complete_thread(rt.calendars.sync), complete_thread(rt.photos.sync))
+        await asyncio.gather(
+            complete_thread(rt.calendars.sync),
+            complete_thread(rt.photos.sync),
+            complete_thread(lambda: rt.contacts.sync(force=True)),
+        )
     return {"ok": True}
 
 
@@ -360,6 +373,7 @@ async def import_database(request: Request, rt=Depends(runtime)):
 def resume_integrations(rt=Depends(runtime)):
     (rt.database.data_dir / "integrations-paused").unlink(missing_ok=True)
     rt.calendars.last_sync = None
+    rt.contacts.last_sync = None
     return {"ok": True}
 
 

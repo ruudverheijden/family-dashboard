@@ -408,3 +408,26 @@ de tijdelijke upload vóór vervanging de paginagrootte van de actieve database.
 Een marker `DATA_DIR/integrations-paused` blijft
 buiten de database behouden. `db.settings` maskeert daarmee effectieve koppelingen.
 Beheer kan de oorspronkelijke instellingen bekijken en de pauze expliciet opheffen.
+
+
+## Verjaardagen en contactkoppelingen
+
+`integrations/contacts.py` leest CardDAV via PROPFIND/REPORT en Google Contacts
+via de People API met een OAuth-refresh token. Beide gebruiken eenzelfde lokale
+normalisatie. De contactplanner heeft een eigen synchronisatieslot en verwerkt
+elk account afzonderlijk. De scheduler controleert elke drie minuten of de
+zesuurstermijn is verstreken; configuratiewijzigingen en handmatig vernieuwen
+kunnen eerder verversen. Netwerkverkeer vindt buiten de transactie plaats.
+Publicatie controleert de configuratieversie; verwijderen of wijzigen van een
+account trekt de bijbehorende contactkopie en status in.
+
+Schema 4 bevat `birthday_contacts` (per account, genormaliseerde identiteit en
+eerste waarneming) en `birthday_dismissals` (identiteit en kalenderdatum). De
+aggregatie in `services/birthdays.py` genereert jaarlijks terugkerende
+hele-dagafspraken in het opgevraagde bereik en open meldingen volgens de
+werkelijke dag in de dashboardtijdzone. Afhandeling is idempotent en gedeeld.
+De normale dashboardpolling houdt de afzonderlijke banner in
+`js/birthdays.js` actueel. De beheerpagina gebruikt de bestaande
+versiebeveiligde instellingentransactie. OAuth-tokens en wachtwoorden zijn
+alleen server-side beschikbaar. Volledige back-ups bewaren gegevens en
+instellingen; testkopieën laten ze weg. Oudere schema-3-back-ups kunnen nog worden geïmporteerd en migreren naar schema 4.

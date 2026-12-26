@@ -13,11 +13,18 @@ from ..errors import DomainError
 from ..integrations import common as integrations
 from ..integrations.weather import location
 from ..validation import _uuid, text_field
+from . import birthdays
 
 
 def get_settings(database):
     with database.connect() as db:
         cfg = settings(db, include_paused=True)
+        cfg["birthday_contacts"] = birthdays.contacts(db, cfg)
+    for account in cfg["contact_accounts"]:
+        for key in ("password", "client_secret", "refresh_token"):
+            if key in account:
+                account.pop(key)
+        account["configured"] = True
     cfg["immich_configured"] = bool(cfg.pop("immich_key", ""))
     for a in cfg["caldav"]:
         a["configured"] = bool(a.pop("password", ""))
@@ -99,6 +106,7 @@ def save_settings(body: dict, database, photos):
                 not isinstance(a, str) or not _uuid(a) for a in cfg["albums"]
             ):
                 raise ValueError("Ongeldige albumselectie.")
+            cfg.update(birthdays.configure(body, old))
             cfg["caldav"] = []
             seen = set()
             old_accounts = {a["id"]: a for a in old["caldav"]}
@@ -132,6 +140,7 @@ def save_settings(body: dict, database, photos):
             raise DomainError(
                 422, "Controleer adressen, tijdzone, albumselectie, wisseltijd en accounts."
             )
+        birthdays.invalidate(db, old, cfg)
         keep = {a["id"] + ":" + c["url"] for a in cfg["caldav"] for c in a["calendars"]}
         for row in db.execute("SELECT id FROM calendars").fetchall():
             if row[0] not in keep:

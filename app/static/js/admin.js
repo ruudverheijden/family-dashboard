@@ -30,6 +30,7 @@ const sections = [
 ];
 const integrations = [
   ['calendar', 'Agenda', 'calendar', 'CalDAV-accounts en getoonde agenda’s'],
+  ['contacts', 'Contacten', 'people', 'Adresboeken en verjaardagen'],
   ['home', 'Home Assistant', 'home', 'Dashboardadres en -pad'],
   ['immich', 'Immich', 'image', 'Albums en wisseltijd']
 ];

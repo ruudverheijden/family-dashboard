@@ -46,7 +46,7 @@ def start(runtime):
 
     return [asyncio.create_task(guarded(daily_backup, 60))] + [
         asyncio.create_task(guarded(job))
-        for job in (planner, runtime.calendars.sync, runtime.photos.sync)
+        for job in (planner, runtime.calendars.sync, runtime.photos.sync, runtime.contacts.sync)
     ]
 
 
