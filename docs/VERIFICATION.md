@@ -2679,3 +2679,23 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   schermacceptatie, CI-run of publicatie uitgevoerd.
 - Lokale basis-SHA `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`.
   De werkmap bevat ook bestaande wijzigingen; Git-schrijfrechten ontbreken.
+
+## Zoek de verschillen — rasteruitlijning — 26 december 2026
+
+- De renderer bewerkt kleurverschillen en lokale vervangingen op het volledige
+  1024 × 1024-pixelraster met vaste rijlengte; gekopieerde gebieden worden
+  rechtstreeks met de oorspronkelijke bron gemengd. De Node-regressie met
+  een positieafhankelijk testraster controleert uitlijning, volledige
+  dekking, randgevallen, behoud van ongemodificeerde pixels en bronbehoud.
+- `npm ci --ignore-scripts` en `./tools/test-local --no-browser` geslaagd:
+  263 Python-tests, vier opt-in containertests overgeslagen, 42 Node-tests;
+  alle lint-, opmaak-, syntaxis- en modulechecks geslaagd (47 modules).
+  `git diff --check` geslaagd.
+- De drie gerichte Chromium-gevallen zijn verzameld, inclusief de uitgebreide
+  controle op kleur- en transparantieartefacten op alle acht illustraties.
+  De eenmalige browser-/poortprobe was geblokkeerd; de browsergevallen en
+  daadwerkelijke weergave op Android/Fully Kiosk zijn niet uitgevoerd.
+  De gemelde zwarte balkjes zijn lokaal niet visueel gereproduceerd.
+- Lokale basis-SHA `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`.
+  Er zijn bestaande werkmapwijzigingen en geen Git-schrijfrechten; geen
+  commit, CI-run of publicatie uitgevoerd.

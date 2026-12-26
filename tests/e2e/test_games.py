@@ -1147,15 +1147,25 @@ def test_difference_art_changes_each_detail_without_extra_pixels(dashboard):
                 const pixels = canvas => canvas.getContext('2d').getImageData(0,0,1024,1024).data;
                 const inside = (x, y, d) =>
                     Math.abs(x/10.24-d.x) <= d.rx+0.3 && Math.abs(y/10.24-d.y) <= d.ry+0.3;
-                const stats = (a, b, allowed) => {
-                    let count = 0, outside = 0;
+                const stats = (a, b, allowed, checkTint = false) => {
+                    let count = 0, outside = 0, artifacts = 0;
+                    const tint = checkTint && allowed[0].kind === "tint";
                     for(let y=0;y<1024;y++) for(let x=0;x<1024;x++) {
                         const i=(y*1024+x)*4;
+                        // A hue shift blends only within the original RGB range; it
+                        // cannot introduce a black/transparent bar or shifted pixel colors.
+                        if (b[i+3] !== 255) artifacts++;
+                        else if (tint) {
+                            const min = Math.min(a[i], a[i+1], a[i+2]);
+                            const max = Math.max(a[i], a[i+1], a[i+2]);
+                            if (Math.min(b[i], b[i+1], b[i+2]) < min-1 ||
+                                Math.max(b[i], b[i+1], b[i+2]) > max+1) artifacts++;
+                        }
                         if (Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]) < 30) continue;
                         if (allowed.some(d => inside(x, y, d))) count++;
                         else outside++;
                     }
-                    return {count, outside};
+                    return {count, outside, artifacts};
                 };
                 const [left, right] = await picturePair({scene: name, details: scene.details});
                 const original = pixels(left), combined = pixels(right);
@@ -1163,7 +1173,7 @@ def test_difference_art_changes_each_detail_without_extra_pixels(dashboard):
                 const details = [];
                 for (const detail of scene.details) {
                     const [, single] = await picturePair({scene: name, details: [detail]});
-                    const isolated = stats(original, pixels(single), [detail]);
+                    const isolated = stats(original, pixels(single), [detail], true);
                     // First-match attribution is ambiguous for overlapping regions.
                     // Remove just this detail to measure its own contribution to a full board.
                     const overlaps = scene.details.some(d => d.id !== detail.id &&
@@ -1176,7 +1186,7 @@ def test_difference_art_changes_each_detail_without_extra_pixels(dashboard):
                         });
                         contribution = stats(pixels(without), combined, [detail]);
                     } else {
-                        contribution = {count: stats(original, combined, [detail]).count, outside: 0};
+                        contribution = {count: stats(original, combined, [detail]).count, outside: 0, artifacts: 0};
                     }
                     details.push({id: detail.id, kind: detail.kind, isolated, contribution});
                 }
@@ -1184,11 +1194,11 @@ def test_difference_art_changes_each_detail_without_extra_pixels(dashboard):
             }""",
             {"name": name, "scene": scene},
         )
-        if result["all"]["outside"]:
+        if result["all"]["outside"] or result["all"]["artifacts"]:
             failures.append((name, "combined", result["all"]))
         for detail in result["details"]:
             if any(
-                detail[mode]["outside"] or detail[mode]["count"] < 100
+                detail[mode]["outside"] or detail[mode]["artifacts"] or detail[mode]["count"] < 100
                 for mode in ("isolated", "contribution")
             ):
                 failures.append((name, detail))

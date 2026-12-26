@@ -587,7 +587,12 @@ de proef het volledige plaatje met hetzelfde plaatje zonder het betrokken
 detail, zodat iedere afwijking aan haar eigen pixels wordt toegerekend. De
 zichtbaarheidsdrempel van minstens 100 gewijzigde pixels blijft gelden, evenals
 de controle op onverwachte wijzigingen buiten de bedoelde regio's. Alle
-afwijkingen en thema's worden gerapporteerd als er fouten zijn.
+afwijkingen en thema's worden gerapporteerd als er fouten zijn. De proef
+controleert ook volledige ondoorzichtigheid en het toegestane RGB-bereik
+van afzonderlijke kleurverschillen. De Node-regressie
+`tests/frontend/difference-art.test.mjs` controleert de volledige rastertransfers,
+pixeluitlijning, kleurverschillen met oneven breedte en aan de afbeeldingsrand,
+en lokale vervanging vanuit de onbewerkte bron.
 
 ```sh
 .venv/bin/python -m pytest tests/unit/test_differences.py tests/test_games.py -q

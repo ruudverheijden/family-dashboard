@@ -319,8 +319,11 @@ actie `hint`; opnieuw tikken op een gevonden detail telt niet mee.
 De acht originele, lokaal meegeleverde JPEG-illustraties staan onder
 `app/static/images/differences/`. `games/difference-art.js` bouwt uit één
 bronafbeelding twee 1024 × 1024-canvassen op, waarbij alleen de gekozen regio's
-van de tweede afbeelding worden aangepast. Kleur, extra vorm en lokale
-vervanging kunnen zo onafhankelijk per spel worden gecombineerd. Een cache
+van de tweede afbeelding worden aangepast. Kleur en lokale vervanging
+bewerken een volledig, vast uitgelijnd RGBA-raster op de oorspronkelijke
+pixelposities, zonder kleine pixelbuffers terug te plaatsen. Lokale
+vervanging mengt de onbewerkte bron met een zachte elliptische rand.
+Extra vormen worden in de bestaande detailvolgorde getekend. Een cache
 met één afbeeldingspaar voorkomt herberekening bij voortgang, hints en polling.
 `games/differences.js` projecteert markeringen en invoer op de genormaliseerde
 posities en ruimt tijdelijke feedback op. De optionele rendererhook
