@@ -2738,3 +2738,17 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
 - Lokale basis-SHA `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`; de bron-WAVs
   zijn niet genegeerd door Git, de lokale afspeelkopie wel. Geen commit gemaakt;
   Git-schrijfrechten ontbreken. Geen extra ElevenLabs-credits verbruikt.
+
+## Release 0.12.2 — Firefox-afronding — 27 december 2026
+
+- CI-run `52095821489` op commit `88a15b527348a0df559059ba0a3f2dd5b7352d4b`:
+  backend, container, Chromium en WebKit geslaagd. Firefox: 181 geslaagd,
+  vijf overgeslagen en één fout in `test_analog_clock_and_agenda_toolbar_IM13`
+  (1440 × 1000). Het verschil was 8,000122 CSS-pixels bij een ingestelde gap
+  van 8. De bestaande rechthoek-tolerantie van 0,001 CSS-pixel geldt nu ook
+  voor die grens; de product-CSS en de nominale eis blijven ongewijzigd.
+- `./tools/test-local --no-browser` geslaagd: 267 Python-tests, vier opt-in
+  containertests overgeslagen, 42 Node-tests en alle opmaak-, lint-, syntaxis-
+  en modulechecks geslaagd. Vijf gerichte Firefox-gevallen verzameld.
+  Eenmalige lokale browser-/poortprobe geblokkeerd; daadwerkelijke browser-
+  uitvoering van de correctie blijft een CI-controle. Geen tests verwijderd.

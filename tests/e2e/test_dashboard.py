@@ -11,8 +11,9 @@ from browser_helpers import audio_count, expect_audio, install_audio_probe
 from conftest import add_member, admin_page, grocery, login, save, section
 from playwright.sync_api import expect
 
-# Bounding rectangles can report 48 CSS pixels as 47.99997 in Firefox.
-MIN_TOUCH_TARGET = 48 - 0.001
+# Firefox can report fractional CSS pixels just above or below their exact value.
+CSS_RECT_EPSILON = 0.001
+MIN_TOUCH_TARGET = 48 - CSS_RECT_EPSILON
 
 
 def assert_touch_targets(page):
@@ -313,7 +314,8 @@ def test_analog_clock_and_agenda_toolbar_IM13(dashboard, size):
     clock_box = clock.bounding_box()
     date_box = p.locator("#calendar-date").bounding_box()
     assert date_box["height"] == pytest.approx(clock_box["height"], abs=1)
-    assert 0 <= date_box["x"] - clock_box["x"] - clock_box["width"] <= 8
+    gap = date_box["x"] - clock_box["x"] - clock_box["width"]
+    assert -CSS_RECT_EPSILON <= gap <= 8 + CSS_RECT_EPSILON
     assert date_box["width"] <= 74
     date_line = p.locator("#calendar-date-full").bounding_box()
     weekday_line = p.locator("#calendar-date-compact").bounding_box()
