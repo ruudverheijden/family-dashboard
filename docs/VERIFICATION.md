@@ -2699,3 +2699,42 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
 - Lokale basis-SHA `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`.
   Er zijn bestaande werkmapwijzigingen en geen Git-schrijfrechten; geen
   commit, CI-run of publicatie uitgevoerd.
+
+## Woordenpret — Marleen-stempakket — 26 december 2026
+
+- ElevenLabs rapporteerde een succesvolle generatie van Marleen
+  (`KhYneopLIEaUSIqd0XIG`, Multilingual v2): één begininstructie (32 credits)
+  en de 118 woorden plus drie instructies (961 credits). De geretourneerde
+  133 woordtijdcodes van de lange opname matchen de catalogus volledig.
+- `./tools/test-local --no-browser` op de gecombineerde werkmap: 266 Python-tests
+  geslaagd, vier opt-in containertests overgeslagen, 42 Node-tests geslaagd;
+  Ruff lint/format, CSS-format, Prettier, JavaScript-syntax en de koppeling
+  van 47 browsermodules geslaagd. De regressies controleren de tijdcodes,
+  knipgrenzen en toepassing van een compleet stempakket met fictieve WAVs.
+- De netwerkblokkade verhindert lokale overdracht van de ElevenLabs-MP3's.
+  Echte import, inhoudelijke uitspraak-/knipcontrole, containerbuild, Fully
+  Kiosk, CI en publicatie zijn niet uitgevoerd. Zonder het geïmporteerde
+  stempakket blijft de huidige eSpeak-terugval in werking. De 14 fonetische
+  beginklanken blijven vooralsnog eSpeak-opnames.
+- Lokale basis-SHA `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`; bestaande
+  wijzigingen behouden, geen Git-schrijfrechten, geen commit gemaakt.
+
+## Woordenpret — Marleen-audio geïmporteerd — 27 december 2026
+
+- Beide door de gebruiker aangeleverde originele MP3's met ffprobe gecontroleerd:
+  65,294512 en 1,811156 seconden, conform de ElevenLabs-tijdcodes. De echte
+  offline import is geslaagd: 122 WAVs (118 woorden, vier instructies),
+  24 kHz mono/16-bit, totaal 3.920.024 bytes. Alle catalogusnamen aanwezig,
+  geen stille fragmenten en geen samples op digitale clippinggrens. De
+  122 lokale afspeelbestanden komen byte voor byte overeen met het stempakket.
+- `./tools/test-local --no-browser` geslaagd op de gecombineerde werkmap:
+  267 Python-tests (vier opt-in containertests overgeslagen), 42 Node-tests;
+  Ruff lint/format, CSS-format, Prettier, JavaScript-syntax en de koppeling
+  van 47 browsermodules geslaagd. `git diff --check` geslaagd.
+  Nieuwe regressie controleert de echte meegeleverde WAV-bestanden.
+- Werkelijke uitspraak en knipgrenzen nog niet auditief gecontroleerd; geen
+  browseracceptatie, containerbuild, CI-run of publicatie uitgevoerd. De 14
+  losse letterklanken worden in de Docker-build nog door eSpeak NG gemaakt.
+- Lokale basis-SHA `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`; de bron-WAVs
+  zijn niet genegeerd door Git, de lokale afspeelkopie wel. Geen commit gemaakt;
+  Git-schrijfrechten ontbreken. Geen extra ElevenLabs-credits verbruikt.

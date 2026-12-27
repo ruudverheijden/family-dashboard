@@ -344,9 +344,13 @@ houden de bestaande eindtijdcontrole. Er is geen databaseschemamigratie nodig.
 
 `games/words-audio.js` speelt lokale WAV-opnames achter elkaar, waarbij een nieuwe
 vraag de vorige gekozen woordopname kan laten uitklinken. Dempen, stoppen en
-sluiten ruimen de wachtrij op. `app.games.word_audio` maakt de opnames tijdens
-de Docker-build met eSpeak NG (Nederlandse stem en expliciete fonemen);
-de synthesizer wordt daarna uit de image verwijderd. Zonder gegenereerde
+sluiten ruimen de wachtrij op. `app.games.word_audio` kopieert een volledig
+geïmporteerd lokaal Marleen-stempakket (`app/games/marleen_audio/`) tijdens de
+Docker-build naar dezelfde WAV-paden. De eenmalige offline import knipt de 122
+woorden en instructies uit twee ElevenLabs-opnames met vastgelegde tijdcodes;
+een incompleet stempakket wordt afgewezen. Losse beginklanken en, als er geen
+stempakket is, de overige opnames worden met eSpeak NG gegenereerd. De
+synthesizer wordt daarna uit de image verwijderd. Zonder gegenereerde
 bestanden is lokaal uitgesproken Nederlands via een apparaatstem optioneel.
 Een geïsoleerde klank wordt nooit vervangen door een uitgesproken letternaam.
 

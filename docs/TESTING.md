@@ -763,9 +763,16 @@ gebruikt de virtuele klok voor een sessie zonder aftelling en controleert
 viering, touchdoelen en gesimuleerde lokale audio. Dit is geen fysieke
 uitspraak- of audioproef. Controleer op Fully Kiosk bij een gebouwde image
 ook de Nederlandse uitspraak (vooral losse klanken), luidsprekers, afbeeldingen
-en de zichtbaarheid van de knoppen. De buildgenereerder valideert de WAV-headers;
-lokaal kun je met eSpeak NG de bestanden maken via
-`python -m app.games.word_audio`.
+en de zichtbaarheid van de knoppen. `tests/unit/test_word_audio.py` controleert
+het bereik van de Marleen-tijdcodes, het splitsen zonder een aangrenzend woord
+mee te nemen, de lokale stempakketvoorkeur en de behouden fonetische opnames.
+De test controleert ook dat alle meegeleverde Marleen-WAVs geldig, niet stil
+en compleet zijn.
+De buildgenereerder valideert de WAV-headers; zie README voor de eenmalige
+import van de originele Marleen-opnames. Lokaal kun je met eSpeak NG de
+bestanden maken via `python -m app.games.word_audio`. Beluister na import de
+losse woorden en instructies op knipartefacten; tijdcodes en gesimuleerde audio
+zijn geen bewijs van correcte uitspraak.
 
 De stopregressies voor Woordenpret controleren annuleren, direct sluiten na
 bevestiging en een gelijktijdige voltooiing op een ander scherm. Een algemene

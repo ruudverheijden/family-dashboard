@@ -1,0 +1,508 @@
+{
+  "voice_id": "KhYneopLIEaUSIqd0XIG",
+  "voice_name": "Marleen - Warm and Professional",
+  "model_id": "eleven_multilingual_v2",
+  "attribution": "Speech generated with elevenlabs.io (non-commercial use only)",
+  "sources": {
+    "master": {
+      "generation_id": "8vlOE8P8jplhKNmDnl6R",
+      "duration_seconds": 65.29451247165532,
+      "clips": {
+        "word-aap": {
+          "start": 0,
+          "end": 0.337
+        },
+        "word-maan": {
+          "start": 0.418,
+          "end": 0.94
+        },
+        "word-haan": {
+          "start": 1.149,
+          "end": 1.591
+        },
+        "word-kraan": {
+          "start": 1.8,
+          "end": 2.322
+        },
+        "word-zwaan": {
+          "start": 2.496,
+          "end": 2.995
+        },
+        "word-kat": {
+          "start": 3.437,
+          "end": 3.808
+        },
+        "word-rat": {
+          "start": 3.924,
+          "end": 4.249
+        },
+        "word-bad": {
+          "start": 4.296,
+          "end": 4.807
+        },
+        "word-pet": {
+          "start": 5.085,
+          "end": 5.48
+        },
+        "word-bed": {
+          "start": 5.538,
+          "end": 5.968
+        },
+        "word-fiets": {
+          "start": 6.037,
+          "end": 6.385
+        },
+        "word-muis": {
+          "start": 6.467,
+          "end": 6.827
+        },
+        "word-huis": {
+          "start": 6.873,
+          "end": 7.187
+        },
+        "word-vis": {
+          "start": 7.233,
+          "end": 7.523
+        },
+        "word-boek": {
+          "start": 7.57,
+          "end": 7.976
+        },
+        "word-koek": {
+          "start": 8.255,
+          "end": 8.568
+        },
+        "word-broek": {
+          "start": 8.591,
+          "end": 8.928
+        },
+        "word-roos": {
+          "start": 8.986,
+          "end": 9.485
+        },
+        "word-doos": {
+          "start": 9.555,
+          "end": 9.95
+        },
+        "word-boot": {
+          "start": 9.996,
+          "end": 10.437
+        },
+        "word-noot": {
+          "start": 10.507,
+          "end": 10.925
+        },
+        "word-brood": {
+          "start": 10.96,
+          "end": 11.529
+        },
+        "word-peer": {
+          "start": 11.854,
+          "end": 12.167
+        },
+        "word-beer": {
+          "start": 12.202,
+          "end": 12.481
+        },
+        "word-veer": {
+          "start": 12.504,
+          "end": 12.806
+        },
+        "word-meer": {
+          "start": 12.841,
+          "end": 13.084
+        },
+        "word-boom": {
+          "start": 13.108,
+          "end": 13.537
+        },
+        "word-zon": {
+          "start": 13.781,
+          "end": 14.06
+        },
+        "word-ton": {
+          "start": 14.106,
+          "end": 14.338
+        },
+        "word-bel": {
+          "start": 14.362,
+          "end": 14.605
+        },
+        "word-spel": {
+          "start": 14.629,
+          "end": 14.988
+        },
+        "word-bal": {
+          "start": 15.012,
+          "end": 15.302
+        },
+        "word-jurk": {
+          "start": 15.36,
+          "end": 15.662
+        },
+        "word-vork": {
+          "start": 15.697,
+          "end": 16.033
+        },
+        "word-bus": {
+          "start": 16.057,
+          "end": 16.266
+        },
+        "word-kus": {
+          "start": 16.347,
+          "end": 16.614
+        },
+        "word-mug": {
+          "start": 16.649,
+          "end": 16.881
+        },
+        "word-brug": {
+          "start": 16.904,
+          "end": 17.16
+        },
+        "word-ster": {
+          "start": 17.183,
+          "end": 17.484
+        },
+        "word-deur": {
+          "start": 17.508,
+          "end": 17.798
+        },
+        "word-vuur": {
+          "start": 17.833,
+          "end": 18.169
+        },
+        "word-bij": {
+          "start": 18.193,
+          "end": 18.634
+        },
+        "word-ei": {
+          "start": 18.808,
+          "end": 19.156
+        },
+        "word-haai": {
+          "start": 19.191,
+          "end": 19.586
+        },
+        "word-koe": {
+          "start": 19.621,
+          "end": 19.969
+        },
+        "word-schoen": {
+          "start": 20.41,
+          "end": 20.828
+        },
+        "word-stoel": {
+          "start": 20.944,
+          "end": 21.351
+        },
+        "word-taart": {
+          "start": 21.397,
+          "end": 21.908
+        },
+        "word-bezem": {
+          "start": 22.186,
+          "end": 22.662
+        },
+        "word-appel": {
+          "start": 22.697,
+          "end": 23.22
+        },
+        "word-banaan": {
+          "start": 23.464,
+          "end": 23.963
+        },
+        "word-citroen": {
+          "start": 24.009,
+          "end": 24.636
+        },
+        "word-druif": {
+          "start": 24.961,
+          "end": 25.484
+        },
+        "word-aardbei": {
+          "start": 25.565,
+          "end": 26.134
+        },
+        "word-kers": {
+          "start": 26.192,
+          "end": 26.738
+        },
+        "word-wortel": {
+          "start": 26.796,
+          "end": 27.248
+        },
+        "word-maïs": {
+          "start": 27.365,
+          "end": 27.887
+        },
+        "word-tomaat": {
+          "start": 27.91,
+          "end": 28.491
+        },
+        "word-kaas": {
+          "start": 28.549,
+          "end": 29.118
+        },
+        "word-pizza": {
+          "start": 29.327,
+          "end": 29.884
+        },
+        "word-ijs": {
+          "start": 30.035,
+          "end": 30.58
+        },
+        "word-hond": {
+          "start": 30.615,
+          "end": 31.091
+        },
+        "word-poes": {
+          "start": 31.416,
+          "end": 31.881
+        },
+        "word-leeuw": {
+          "start": 31.997,
+          "end": 32.392
+        },
+        "word-tijger": {
+          "start": 32.543,
+          "end": 33.1
+        },
+        "word-olifant": {
+          "start": 33.251,
+          "end": 33.97
+        },
+        "word-giraffe": {
+          "start": 34.144,
+          "end": 34.783
+        },
+        "word-zebra": {
+          "start": 34.957,
+          "end": 35.445
+        },
+        "word-konijn": {
+          "start": 35.503,
+          "end": 35.955
+        },
+        "word-slak": {
+          "start": 36.002,
+          "end": 36.49
+        },
+        "word-vlinder": {
+          "start": 36.571,
+          "end": 37.105
+        },
+        "word-mier": {
+          "start": 37.256,
+          "end": 37.604
+        },
+        "word-eend": {
+          "start": 37.651,
+          "end": 37.987
+        },
+        "word-uil": {
+          "start": 38.045,
+          "end": 38.312
+        },
+        "word-kip": {
+          "start": 38.347,
+          "end": 38.707
+        },
+        "word-dolfijn": {
+          "start": 38.835,
+          "end": 39.462
+        },
+        "word-walvis": {
+          "start": 39.578,
+          "end": 39.996
+        },
+        "word-krab": {
+          "start": 40.042,
+          "end": 40.298
+        },
+        "word-slang": {
+          "start": 40.321,
+          "end": 40.82
+        },
+        "word-schildpad": {
+          "start": 41.099,
+          "end": 41.563
+        },
+        "word-schaap": {
+          "start": 41.586,
+          "end": 42.062
+        },
+        "word-varken": {
+          "start": 42.271,
+          "end": 42.689
+        },
+        "word-paard": {
+          "start": 42.84,
+          "end": 43.154
+        },
+        "word-geit": {
+          "start": 43.177,
+          "end": 43.618
+        },
+        "word-trein": {
+          "start": 43.897,
+          "end": 44.21
+        },
+        "word-auto": {
+          "start": 44.233,
+          "end": 44.524
+        },
+        "word-raket": {
+          "start": 44.582,
+          "end": 44.884
+        },
+        "word-vliegtuig": {
+          "start": 44.907,
+          "end": 45.371
+        },
+        "word-tractor": {
+          "start": 45.394,
+          "end": 45.766
+        },
+        "word-lamp": {
+          "start": 45.812,
+          "end": 46.103
+        },
+        "word-slot": {
+          "start": 46.126,
+          "end": 46.451
+        },
+        "word-sleutel": {
+          "start": 46.474,
+          "end": 46.88
+        },
+        "word-klok": {
+          "start": 46.915,
+          "end": 47.194
+        },
+        "word-bril": {
+          "start": 47.229,
+          "end": 47.623
+        },
+        "word-hoed": {
+          "start": 48.007,
+          "end": 48.355
+        },
+        "word-sok": {
+          "start": 48.506,
+          "end": 48.97
+        },
+        "word-ring": {
+          "start": 49.179,
+          "end": 49.539
+        },
+        "word-kam": {
+          "start": 49.818,
+          "end": 50.154
+        },
+        "word-tand": {
+          "start": 50.433,
+          "end": 50.932
+        },
+        "word-oog": {
+          "start": 51.257,
+          "end": 51.652
+        },
+        "word-oor": {
+          "start": 51.896,
+          "end": 52.233
+        },
+        "word-neus": {
+          "start": 52.36,
+          "end": 52.651
+        },
+        "word-hand": {
+          "start": 52.685,
+          "end": 52.999
+        },
+        "word-voet": {
+          "start": 53.069,
+          "end": 53.394
+        },
+        "word-mond": {
+          "start": 53.452,
+          "end": 53.765
+        },
+        "word-bloem": {
+          "start": 53.8,
+          "end": 54.102
+        },
+        "word-paddenstoel": {
+          "start": 54.148,
+          "end": 54.787
+        },
+        "word-wolk": {
+          "start": 54.833,
+          "end": 55.216
+        },
+        "word-regen": {
+          "start": 55.332,
+          "end": 55.75
+        },
+        "word-sneeuw": {
+          "start": 55.797,
+          "end": 56.261
+        },
+        "word-berg": {
+          "start": 56.702,
+          "end": 57.109
+        },
+        "word-vlag": {
+          "start": 57.178,
+          "end": 57.527
+        },
+        "word-pen": {
+          "start": 57.608,
+          "end": 57.945
+        },
+        "word-pot": {
+          "start": 58.003,
+          "end": 58.351
+        },
+        "word-web": {
+          "start": 58.386,
+          "end": 58.769
+        },
+        "word-trom": {
+          "start": 58.839,
+          "end": 59.245
+        },
+        "word-fluit": {
+          "start": 59.361,
+          "end": 59.872
+        },
+        "word-schaar": {
+          "start": 60.197,
+          "end": 60.685
+        },
+        "rhyme": {
+          "start": 61.195,
+          "end": 61.962
+        },
+        "missing": {
+          "start": 62.345,
+          "end": 64.179
+        },
+        "build": {
+          "start": 64.26,
+          "end": 65.294
+        }
+      }
+    },
+    "begin": {
+      "generation_id": "mxMsbbKcoQdvdLXXp3vo",
+      "duration_seconds": 1.811156462585034,
+      "clips": {
+        "begin": {
+          "start": 0,
+          "end": 1.811
+        }
+      }
+    }
+  }
+}

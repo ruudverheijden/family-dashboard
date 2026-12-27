@@ -810,7 +810,7 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   staan de plaatjes onder elkaar. Bij het verlopen van de tijd zie je de
   gemiste verschillen in oranje. Herladen behoudt de afbeelding, gevonden
   verschillen, resterende hints en eindtijd.
-- **Woordenpret:** kies uit beginklanken en rijmen (groep 2), de ontbrekende
+- **Woordenpret (spraak: elevenlabs.io):** kies uit beginklanken en rijmen (groep 2), de ontbrekende
   letter of klankgroep en een woord maken (groep 3). Los tien willekeurige
   opdrachten op met 118 herkenbare pictogrammen. De letters worden klein
   getoond; lettercombinaties zoals aa, oe, ie, ui en eu zijn één tegel.
@@ -818,12 +818,23 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   afzonderlijk beluisteren. Twee verkeerde keuzes geven een visuele hint,
   zonder strafpunten. De sterren vullen zich per juiste opdracht. De sessie
   heeft geen tijdslimiet en blijft bij herladen beschikbaar. Een nieuw spel
-  gebruikt zo veel mogelijk andere woorden. De Docker-image genereert bij de
-  bouw lokale Nederlandse WAV-bestanden met eSpeak NG. Voor een lokale
-  checkout met eSpeak NG in PATH maak je dezelfde bestanden met
-  `python -m app.games.word_audio`. Zonder die bestanden gebruikt de browser
+  gebruikt zo veel mogelijk andere woorden. De Docker-image gebruikt de meegeleverde
+  lokale Nederlandse WAV-opnames van Marleen (Speech generated with elevenlabs.io; uitsluitend niet-commercieel gebruik).
+  De 14 geïsoleerde beginklanken blijven fonetische eSpeak NG-opnames, zodat een
+  letter niet als alfabetnaam wordt uitgesproken. Zonder geïmporteerd stempakket
+  genereert de build ook de woorden en instructies met eSpeak NG als terugval.
+  Voor een lokale checkout met eSpeak NG in PATH maak je de bestanden met
+  `python -m app.games.word_audio`. Zonder de WAV-bestanden gebruikt de browser
   indien beschikbaar een lokale Nederlandse stem voor woorden en instructies.
-  Voor geïsoleerde letterklanken zijn de gegenereerde opnames vereist.
+
+  Voor het opnieuw maken van het stempakket importeert de beheerder de twee
+  oorspronkelijke Marleen-MP3's eenmalig met
+  ffmpeg in PATH: `python -m app.games.word_audio --import-marleen MASTER.mp3 BEGIN.mp3`.
+  Dit splitst de opnames op de vastgelegde woordgrenzen en bewaart de 122
+  WAV-bestanden in `app/games/marleen_audio/` (opnemen in Git na controle van
+  de gebruiksrechten) plus een lokale afspeelkopie. De import vereist geen
+  ElevenLabs-API-sleutel; de opdracht gebruikt geen netwerk. De catalogus en
+  tijdcodes staan in `app/games/word_catalog.py` en `app/games/marleen_alignment.json`.
 
 Bij het voltooien van elk spel verschijnt een **schermvullende feestanimatie**
 met de naam van de speler en spelgebonden vliegende icoontjes. In de kerstmodus

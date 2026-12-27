@@ -1,0 +1,87 @@
+"""Marleen imports are complete and do not replace phonemes with letter names."""
+
+import json
+import wave
+from pathlib import Path
+
+import pytest
+
+from app.games import word_audio
+
+
+def write_wav(path, data, rate=1000):
+    with wave.open(str(path), "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(2)
+        clip.setframerate(rate)
+        clip.writeframes(data)
+
+
+def test_marleen_alignment_matches_catalog():
+    manifest = json.loads(word_audio.MARLEEN_ALIGNMENT.read_text())
+    names = []
+    for source in manifest["sources"].values():
+        previous_end = 0
+        for name, bounds in source["clips"].items():
+            assert previous_end <= bounds["start"] < bounds["end"] <= source["duration_seconds"]
+            names.append(name)
+            previous_end = bounds["end"]
+    assert len(names) == len(set(names))
+    assert set(names) == set(word_audio.spoken_recordings())
+
+
+def test_shipped_marleen_voice_pack_is_complete_and_audible():
+    paths = list(word_audio.MARLEEN_SOURCE.glob("*.wav"))
+    assert {path.stem for path in paths} == set(word_audio.spoken_recordings())
+    word_audio.validate_voice_pack(word_audio.MARLEEN_SOURCE)
+    for path in paths:
+        with wave.open(str(path)) as clip:
+            assert clip.getframerate() == word_audio.SAMPLE_RATE
+            assert any(clip.readframes(clip.getnframes())), path.name
+
+
+def test_split_keeps_neighbouring_words_out(tmp_path):
+    decoded = tmp_path / "source.wav"
+    first, second = b"\x01\x00", b"\x02\x00"
+    write_wav(decoded, first * 400 + b"\0\0" * 200 + second * 400)
+    alignment = {
+        "duration_seconds": 1,
+        "clips": {"word-a": {"start": 0, "end": 0.4}, "word-b": {"start": 0.6, "end": 1}},
+    }
+    word_audio.split_recording(decoded, alignment, tmp_path)
+    for name, expected, other in (("word-a", first, second), ("word-b", second, first)):
+        with wave.open(str(tmp_path / f"{name}.wav")) as clip:
+            data = clip.readframes(clip.getnframes())
+        assert data[::2].count(expected[0]) == 400
+        assert other[0] not in data[::2]
+    alignment["duration_seconds"] = 2
+    with pytest.raises(ValueError, match="duration"):
+        word_audio.split_recording(decoded, alignment, tmp_path)
+
+
+def test_generated_voice_pack_uses_marleen_only_for_spoken_text(tmp_path, monkeypatch):
+    source = tmp_path / "marleen"
+    source.mkdir()
+    for name in word_audio.spoken_recordings():
+        write_wav(source / f"{name}.wav", b"\x01\x00" * 100)
+    generated = []
+
+    def synthesize(args, *, check):
+        assert check
+        path = Path(args[args.index("-w") + 1])
+        generated.append((path.stem, args[-1]))
+        write_wav(path, b"\x02\x00" * 100)
+
+    monkeypatch.setattr(word_audio.subprocess, "run", synthesize)
+    output = tmp_path / "output"
+    word_audio.generate(output, source)
+    assert set(generated) == {
+        (name, speech)
+        for name, speech in word_audio.recordings().items()
+        if name.startswith("sound-")
+    }
+    for name in word_audio.spoken_recordings():
+        assert (output / f"{name}.wav").read_bytes() == (source / f"{name}.wav").read_bytes()
+    (source / "begin.wav").unlink()
+    with pytest.raises(FileNotFoundError):
+        word_audio.generate(output, source)
