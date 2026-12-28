@@ -462,13 +462,14 @@ sluiten en de taak of stap in de gezinsweergave heropenen.
 ### Kerstmodus
 
 Onder **Beheer → Dit scherm → Kerstmodus** kies je **Uit**, **Automatisch**
-of **Aan**. Standaard staat deze op Automatisch, actief van 6 tot en met
-26 december in de ingestelde tijdzone. De keuze wordt per browser bewaard.
+of **Aan**. Standaard staat deze op Automatisch, actief van 6 december tot en met
+6 januari in de ingestelde tijdzone. De keuze wordt per browser bewaard.
 Op brede schermen krijgt het logo een getekende kerstmuts en verschijnt rechts
 een besneeuwde dennentak met besjes. Bij het openen van het dashboard of het
 inschakelen van de kerstmodus dwarrelen er ongeveer acht seconden sneeuwvlokken.
 De ondertitel telt af naar kerst. Op 25 en 26 december verschijnt een kerstgroet.
-Bij handmatig inschakelen buiten december verschijnt “Kerstsfeer in huis”.
+Vanaf 27 december tot en met 6 januari verschijnt “Kerstsfeer in huis”.
+Die ondertitel verschijnt ook bij handmatig inschakelen buiten december.
 In de agenda krijgen 24, 25 en 26 december een ster, dennenboom en belletjes.
 
 In Kindmodus hangt iedere voltooide routinestap een bal in de boom. Na de

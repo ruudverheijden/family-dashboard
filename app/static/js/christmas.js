@@ -17,7 +17,8 @@ export const christmasCelebration = {
 
 export function christmasStatus(day, mode = 'auto') {
   const [, month, date] = day.split('-').map(Number);
-  const active = mode === 'on' || (mode === 'auto' && month === 12 && date >= 6 && date <= 26);
+  const inSeason = (month === 12 && date >= 6) || (month === 1 && date <= 6);
+  const active = mode === 'on' || (mode === 'auto' && inSeason);
   let caption = 'Kerstsfeer in huis';
   if (month === 12 && date < 24) caption = `Nog ${25 - date} nachtjes tot kerst`;
   if (month === 12 && date === 24) caption = 'Morgen is het kerst!';

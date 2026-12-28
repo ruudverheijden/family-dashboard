@@ -11,12 +11,15 @@ const { state } = await import('../../app/static/js/state.js');
 test('automatic season boundaries and festive captions across years', () => {
   for (const year of [2026, 2027, 2028]) {
     for (const [date, active] of [
-      ['01-01', false],
+      ['01-01', true],
+      ['01-06', true],
+      ['01-07', false],
       ['11-30', false],
       ['12-05', false],
       ['12-06', true],
       ['12-26', true],
-      ['12-27', false]
+      ['12-27', true],
+      ['12-31', true]
     ]) {
       assert.equal(christmasStatus(`${year}-${date}`).active, active);
     }
@@ -25,6 +28,7 @@ test('automatic season boundaries and festive captions across years', () => {
   assert.equal(christmasStatus('2026-12-24').caption, 'Morgen is het kerst!');
   assert.equal(christmasStatus('2026-12-25').caption, 'Fijne kerst!');
   assert.equal(christmasStatus('2026-12-26').caption, 'Fijne kerst!');
+  assert.equal(christmasStatus('2027-01-06').caption, 'Kerstsfeer in huis');
   assert.equal(christmasStatus('2026-07-12', 'on').active, true);
   assert.equal(christmasStatus('2026-12-25', 'off').active, false);
 });
