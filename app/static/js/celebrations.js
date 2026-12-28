@@ -27,7 +27,7 @@ export function prepareCompletionSound() {
 export function playCompletionSound() {
   playNotes([659.25, 830.61, 987.77]);
 }
-export function playNotes(notes, spacing = 0.09) {
+export function playNotes(notes, spacing = 0.09, peak = 0.07) {
   if (!completionAudio || completionAudio.state !== 'running') return;
   try {
     const start = completionAudio.currentTime;
@@ -38,7 +38,7 @@ export function playNotes(notes, spacing = 0.09) {
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(frequency, noteStart);
       gain.gain.setValueAtTime(0.0001, noteStart);
-      gain.gain.exponentialRampToValueAtTime(0.07, noteStart + 0.015);
+      gain.gain.exponentialRampToValueAtTime(peak, noteStart + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.22);
       oscillator.connect(gain).connect(completionAudio.destination);
       oscillator.start(noteStart);

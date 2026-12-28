@@ -7,14 +7,14 @@ export function formatCountdown(seconds) {
   return [Math.floor(left / 60), left % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
-// Reuse the existing reminder notification sounds for both kinds of countdown.
-export function playCountdownSignal(phase) {
+export function playCountdownSignal(phase, peak) {
   playNotes(
     [
       [523, 659, 784],
       [880, 880, 880],
       [523, 659, 784, 1047]
     ][phase],
-    0.19
+    0.19,
+    peak
   );
 }

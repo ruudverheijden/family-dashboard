@@ -2752,3 +2752,136 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   en modulechecks geslaagd. Vijf gerichte Firefox-gevallen verzameld.
   Eenmalige lokale browser-/poortprobe geblokkeerd; daadwerkelijke browser-
   uitvoering van de correctie blijft een CI-controle. Geen tests verwijderd.
+
+## Spelvensters in de onderste schermhelft (GAME-13) — 28 december 2026
+
+- `./tools/test-local --no-browser` geslaagd op de werkmap met de aanwezige
+  lokale wijzigingen: 267 Python-tests geslaagd, vier opt-in containertests
+  overgeslagen en 43 Node-tests geslaagd. Lint, opmaak, JavaScript-syntaxis,
+  koppeling van 47 browsermodules en `git diff --check` geslaagd.
+- Voor Chromium zijn 34 gevallen uit `test_games.py` en `test_words.py`
+  verzameld. De lokale Chromium-/poortprobe was geblokkeerd. Automatische
+  goedkeuring weigerde overdracht van de bronwijzigingen naar GitHub voor
+  een testbranch vóór de expliciete toestemming hieronder.
+- Lokale basis-SHA `88a15b527348a0df559059ba0a3f2dd5b7352d4b`.
+- Na toestemming is de spelwijziging afzonderlijk naar de CI-testbranch
+  gestuurd. Run `52346288185` op `e9f13deea20890b40828b22fdde986a9e3675c30`:
+  code- en containercontroles geslaagd. Volledige Chromium-suite: 183
+  geslaagd, één overgeslagen en drie fouten in nieuwe zichtbaarheidstoetsen.
+  De traces en screenshots toonden de bediening aan de scrollrand; de
+  gemeten zichtbare fractie was 0,996–0,998. De vervolgcommit laat de
+  bediening eerst naar het midden scrollen en behoudt de eis van volledige
+  zichtbaarheid.
+- [CI-run 52348608892](https://github.com/ruudverheijden/family-dashboard/actions/runs/52348608892)
+  op `3902373122167a62704261f6e7d4dde7be3a0a9d` geslaagd. Volledige
+  Chromium-suite: 186 geslaagd en één overgeslagen. Codecontroles,
+  containerbuild en healthcheck geslaagd. Browseracceptatie op Firefox,
+  WebKit en het fysieke wandtouchscreen staat open.
+
+## Geluid van handmatige timers (TIMER-02) — 28 december 2026
+
+- `./tools/test-local --no-browser` op de gecombineerde werkmap: 267
+  Python-tests geslaagd, één fout en vier opt-in containertests overgeslagen.
+  De fout zit in `test_all_scene_catalog_entries_have_fifteen_valid_details`:
+  de bestaande lokale test verwacht meer illustraties dan de catalogus bevat.
+  De drie gerichte timer-API-tests, 43 Node-tests en de lint-, opmaak-,
+  syntaxis- en modulechecks zijn geslaagd.
+- Een afzonderlijke Node-proef met een Web Audio-testdouble bevestigde de
+  piekversterking van 0,21 voor de timerpingels en 0,07 voor de standaardtonen,
+  plus het laden en starten van beide lokale routinefragmenten via de gedeelde
+  audiofuncties. Zes Chromium-tests voor timers en herinneringen verzameld.
+- De lokale browser-/poortprobe was geblokkeerd. Automatische goedkeuring
+  weigerde overdracht van bestanden naar GitHub voor de CI-testbranch. Er is
+  geen CI-run gestart. Browseracceptatie en hoorbaarheid op het fysieke
+  scherm blijven open. Lokale basis-SHA `88a15b527348a0df559059ba0a3f2dd5b7352d4b`.
+
+- Na expliciete toestemming draaide [CI-run 52349991873](https://github.com/ruudverheijden/family-dashboard/actions/runs/52349991873)
+  op `codex/timer-geluid`, commit `d8c89012220bb44b7e6a5543616271d25cce1d0c`.
+  De commit bevat drie JavaScript-bestanden en twee testbestanden voor het
+  timergeluid. De volledige Chromium-suite gaf 186 geslaagde tests en één
+  overgeslagen test. Backend gaf 267 geslaagde tests en vier overgeslagen
+  tests. Lint, opmaak, modulecontrole, containerbuild en healthcheck slaagden.
+  De lokale hercontrole op de gecombineerde werkmap gaf 268 geslaagde
+  Python-tests en vier overgeslagen tests, met alle overige checks groen.
+  Hoorbaarheid op het fysieke scherm blijft een apparaatcheck.
+
+## Woordenpret — duidelijkere beginklanken — 28 december 2026
+
+- De 14 lokale beginklankbestanden zijn opnieuw aangemaakt met
+  `.venv/bin/python -m app.games.word_audio`, zonder eSpeak NG of extra
+  ElevenLabs-credits. De fragmentgrenzen zijn gekozen op basis van de
+  golfvormen en spectrogrammen van de bestaande Marleen-WAVs.
+- De gerichte woordspel- en audiotests: 10 geslaagd. De regressie controleert
+  dat het volledige Marleen-pakket zonder synthesizer wordt verwerkt, de
+  bestaande woorden en instructies byte-identiek blijven, en de klanken
+  hoorbare niveaus, twee herhalingen, stilte en geen clipping hebben.
+- `./tools/test-local --no-browser` op de gecombineerde werkboom: 267 Python-
+  tests geslaagd, 4 containerchecks overgeslagen en 1 fout in de gelijktijdig
+  gewijzigde catalogustest voor Zoek de verschillen (verschillende aantallen
+  scènes). Ruff, CSS-/JS-opmaak, frontendchecks (43 tests) en de modulecheck
+  (47 modules) geslaagd.
+- Er is geen fysieke luistertest gedaan; het herkennen van de klanken door
+  kinderen en afspelen op het Fully Kiosk-wandscherm blijven open.
+
+## Zoek de verschillen — tien nieuwe illustraties — 28 december 2026
+
+- De tien nieuwe 1024 × 1024-JPEG's zijn gedecodeerd en via de bestaande
+  spel-API-proef opvraagbaar, samen met de acht eerdere illustraties.
+  De regeltests controleren alle 270 detailcentra in beide volgordes.
+- Een aanvullende lokale pixelproef gebruikte de productie-JavaScript-renderer
+  en een native Canvas-implementatie onder Node. Voor alle achttien thema's
+  zijn de afzonderlijke en gecombineerde afwijkingen gecontroleerd op
+  zichtbaarheid en wijzigingen buiten de bedoelde gebieden. Elke nieuwe
+  afwijking veranderde minstens 353 pixels bij beide metingen.
+- `npm ci --ignore-scripts` en `./tools/test-local --no-browser` geslaagd.
+  268 Python-tests en 43 Node-tests geslaagd, vier opt-in containertests
+  overgeslagen. Lint, opmaak, JavaScript-syntaxis en alle 47 modulekoppelingen
+  zijn gecontroleerd. `git diff --check` geslaagd.
+- De drie gerichte Chromium-proeven zijn verzameld. De eenmalige browser- en
+  poortprobe was geblokkeerd of niet beschikbaar. Browseracceptatie, CI en
+  publicatie zijn open. Lokale basis-SHA
+  `88a15b527348a0df559059ba0a3f2dd5b7352d4b`.
+
+## Kerstmodus tot en met 6 januari — 28 december 2026
+
+- `./tools/test-local --no-browser` uitgevoerd op de gecombineerde werkmap.
+  Alle 43 Node-tests en de lint-, opmaak-, syntaxis- en modulechecks slaagden.
+  Python rapporteerde 266 geslaagde tests, vier overgeslagen containertests
+  en één fout in `test_all_scene_catalog_entries_have_fifteen_valid_details`
+  bij de afzonderlijke wijzigingen aan de catalogusverwachting van Zoek de
+  verschillen. De lokale Chromium-/poortprobe was geblokkeerd.
+- [CI-run 52346249720](https://github.com/ruudverheijden/family-dashboard/actions/runs/52346249720)
+  op testbranch `codex/kerstmodus-6-januari`, commit
+  `5c7bd5f53b1d80272729977c49bd4842b2797748` vanaf lokale basis
+  `88a15b527348a0df559059ba0a3f2dd5b7352d4b`. De volledige Chromium-suite
+  slaagde met 186 geslaagde en één overgeslagen test. De regressie controleert
+  dat de kerstmodus actief blijft op 6 januari en op 7 januari om middernacht
+  in de dashboardtijdzone uitschakelt. In CI slaagden ook 267 Python-tests
+  (vier overgeslagen), de statische controles, containerbuild en healthcheck.
+  Firefox, WebKit en het fysieke scherm zijn voor deze wijziging niet getest.
+
+## Zoek de verschillen — Chromium op testbranch — 28 december 2026
+
+- [CI-run 52350311956](https://github.com/ruudverheijden/family-dashboard/actions/runs/52350311956)
+  op `codex/zoek-de-verschillen-illustraties`, commit
+  `264a3ade89de66027bb007a6464713225ed1aace` vanaf de geverifieerde
+  GitHub-basis `ff5769b37f68387fad8f29f3d785ffd31927e861`.
+- De volledige Chromium-suite rapporteerde 186 geslaagde en één overgeslagen
+  test. Het JUnit-rapport bevestigt dat alle drie de proeven voor Zoek de
+  verschillen slaagden, inclusief aanraakbediening, hints, hervatten,
+  tijdsverloop en de canvascontrole van 270 afwijkingen. De overgeslagen
+  proef geldt alleen voor Firefox.
+- Ook de backendtests (267 geslaagd, vier overgeslagen), statische controles,
+  containerbuild en healthcheck zijn geslaagd. Firefox, WebKit en het fysieke
+  scherm zijn voor deze wijziging niet getest. De publicatiestap was
+  overgeslagen.
+
+## Releasekandidaat 0.12.3 — 28 december 2026
+
+- `./tools/test-local --no-browser` op de gecombineerde release-inhoud:
+  268 Python-tests en 43 Node-tests geslaagd, vier opt-in containertests
+  overgeslagen. Versiecontrole, Ruff, CSS- en JavaScript-opmaak,
+  JavaScript-syntaxis en koppeling van 47 browsermodules geslaagd.
+- De lokale Chromium- en poortprobe was geblokkeerd of niet beschikbaar.
+  De volledige browsermatrix en containercontrole zijn onderdeel van de
+  releasepipeline. Hoorbaarheid op het fysieke wandtouchscreen is niet getest.

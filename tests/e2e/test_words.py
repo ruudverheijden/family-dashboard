@@ -3,7 +3,7 @@
 import pytest
 from browser_helpers import install_audio_probe, pause_clock
 from playwright.sync_api import expect
-from test_games import active, assert_fullscreen_celebration, prepare
+from test_games import active, assert_fullscreen_celebration, assert_lower_half, prepare
 
 from app.games import words
 from app.games.word_catalog import SPELLING
@@ -47,6 +47,7 @@ def test_words_levels_hints_audio_and_completion(dashboard, level):
     url, member = prepare(page, christmas="on" if level == 4 else "off")
     page.locator('[data-buy-game="words"]').click()
     picker = page.locator("#words-picker")
+    assert_lower_half(picker)
     expect(picker.locator("[data-word-level]")).to_have_count(4)
     picker.get_by_role("button", name="Annuleren").click()
     assert page.request.get(url + "/api/state").json()["balances"][member]["available"] == 30
@@ -79,6 +80,7 @@ def test_words_levels_hints_audio_and_completion(dashboard, level):
     assert page.evaluate("window.wordAudio.length") == before
     for width, height in [(390, 664), (750, 342), (1920, 1080)]:
         page.set_viewport_size({"width": width, "height": height})
+        assert_lower_half(dialog)
         for button in dialog.locator("[data-word-answer]").all():
             size = button.bounding_box()
             assert size["width"] >= 48 and size["height"] >= 48

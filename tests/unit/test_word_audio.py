@@ -1,6 +1,8 @@
 """Marleen imports are complete and do not replace phonemes with letter names."""
 
 import json
+import shutil
+import struct
 import wave
 from pathlib import Path
 
@@ -59,11 +61,46 @@ def test_split_keeps_neighbouring_words_out(tmp_path):
         word_audio.split_recording(decoded, alignment, tmp_path)
 
 
-def test_generated_voice_pack_uses_marleen_only_for_spoken_text(tmp_path, monkeypatch):
+def test_generated_voice_pack_uses_marleen_for_words_and_all_onsets(tmp_path, monkeypatch):
     source = tmp_path / "marleen"
-    source.mkdir()
+    shutil.copytree(word_audio.MARLEEN_SOURCE, source)
+
+    def unexpected_synthesis(*args, **kwargs):
+        pytest.fail("The complete Marleen voice pack must not use a synthetic voice")
+
+    monkeypatch.setattr(word_audio.subprocess, "run", unexpected_synthesis)
+    output = tmp_path / "output"
+    word_audio.generate(output, source)
+    assert {path.stem for path in output.glob("*.wav")} == set(word_audio.recordings())
     for name in word_audio.spoken_recordings():
-        write_wav(source / f"{name}.wav", b"\x01\x00" * 100)
+        assert (output / f"{name}.wav").read_bytes() == (source / f"{name}.wav").read_bytes()
+
+    assert set(word_audio.ONSET_WINDOWS) == set(word_audio.BEGIN_WORDS)
+    for onset, (word, start, end) in word_audio.ONSET_WINDOWS.items():
+        assert word in word_audio.BEGIN_WORDS[onset]
+        with wave.open(str(output / f"sound-{onset}.wav")) as clip:
+            rate = clip.getframerate()
+            assert rate == word_audio.SAMPLE_RATE
+            frames = clip.getnframes()
+            samples = struct.unpack(f"<{frames}h", clip.readframes(frames))
+        length = round(end * rate / 1000) - round(start * rate / 1000)
+        first = rate // 10
+        second = first + length + rate * 3 // 10
+        sound = samples[first : first + length]
+        assert sound == samples[second : second + length]
+        assert 8000 <= max(map(abs, sound)) <= 26000
+        assert sound[0] == sound[-1] == 0
+        assert not any(samples[:first])
+        assert not any(samples[first + length : second])
+        assert not any(samples[second + length :])
+        assert frames >= rate * 0.7
+
+    (source / "begin.wav").unlink()
+    with pytest.raises(FileNotFoundError):
+        word_audio.generate(output, source)
+
+
+def test_missing_voice_pack_retains_phonetic_espeak_fallback(tmp_path, monkeypatch):
     generated = []
 
     def synthesize(args, *, check):
@@ -73,15 +110,5 @@ def test_generated_voice_pack_uses_marleen_only_for_spoken_text(tmp_path, monkey
         write_wav(path, b"\x02\x00" * 100)
 
     monkeypatch.setattr(word_audio.subprocess, "run", synthesize)
-    output = tmp_path / "output"
-    word_audio.generate(output, source)
-    assert set(generated) == {
-        (name, speech)
-        for name, speech in word_audio.recordings().items()
-        if name.startswith("sound-")
-    }
-    for name in word_audio.spoken_recordings():
-        assert (output / f"{name}.wav").read_bytes() == (source / f"{name}.wav").read_bytes()
-    (source / "begin.wav").unlink()
-    with pytest.raises(FileNotFoundError):
-        word_audio.generate(output, source)
+    word_audio.generate(tmp_path / "output", tmp_path / "absent")
+    assert dict(generated) == word_audio.recordings()

@@ -60,7 +60,7 @@ Status betekent:
 | UI-14 | P0 | Het gedeelde Android-touchscreen toont het dashboard fullscreen, zonder blijvend zichtbare adresbalk, tabbladen, Android-statusbalk of navigatiebalk tijdens normale bediening. Fullscreen mag door de browser/app of apparaatconfiguratie worden verzorgd. Het dashboard blijft ook in een gewone browser werken. PERF-01–PERF-04 gelden in de gekozen fullscreenconfiguratie. | Open: Fully Kiosk is in gebruik. Fysieke fullscreenacceptatie en prestatiemeting staan nog open. |
 | UI-15 | P0 | Camerabewegingsdetectie kan het gedeelde scherm activeren en een actieve screensaver sluiten. De detectie draait lokaal op het Android-apparaat via de gekozen kiosk-app met een compatibele camera. PERF-01–PERF-04 blijven gelden met detectie ingeschakeld. | Open: camera, Android-compatibiliteit, detectie en prestatie-impact fysiek te verifiëren |
 | UI-16 | P1 | Een portretweergave toont bovenin Immich of het ingestelde Home Assistant-iframe over de volle breedte, met horizontale tabs in de bovenbalk om te wisselen. Op smalle schermen tonen de tabs alleen pictogrammen met toegankelijke namen. Eronder blijft de kalender met Dag, 3 dagen en Week zichtbaar, inclusief behoud van datum en scrollpositie. Zonder opgeslagen agendavoorkeur is 3 dagen de standaard. De startweergave is per browser instelbaar. | Geïmplementeerd; fysieke schermacceptatie open |
-| UI-17 | P1 | Kerstmodus is per browser instelbaar als Uit, Automatisch (standaard) of Aan. Automatisch geldt van 6 t/m 26 december volgens de ingestelde tijdzone, inclusief omschakelen van een open dashboard. Op brede schermen toont de header een getekende kerstmuts en een besneeuwde dennentak met korte sneeuwanimatie bij inschakelen. De ondertitel toont een afteller/kerstgroet. De agenda toont een ster, dennenboom en belletjes bij 24, 25 en 26 december. In kindmodus volgt een kerstboom de opgeslagen routinestappen met een bal per voltooide stap en een piek bij voltooiing. Alleen nieuwe ballen bewegen kort. Sneeuw en ballen respecteren verminderde beweging. Gesloten Foto-memorykaarten tonen dezelfde getekende cadeauverpakking. Bij voltooiing van een volledige routine in kindmodus toont de viering kersticoontjes en speelt het lokale kerstmanfragment ‘ho ho ho’. | Geïmplementeerd; browsermatrix geslaagd, fysieke acceptatie open |
+| UI-17 | P1 | Kerstmodus is per browser instelbaar als Uit, Automatisch (standaard) of Aan. Automatisch geldt van 6 december t/m 6 januari volgens de ingestelde tijdzone, inclusief omschakelen van een open dashboard. Op brede schermen toont de header een getekende kerstmuts en een besneeuwde dennentak met korte sneeuwanimatie bij inschakelen. De ondertitel toont een afteller/kerstgroet. De agenda toont een ster, dennenboom en belletjes bij 24, 25 en 26 december. In kindmodus volgt een kerstboom de opgeslagen routinestappen met een bal per voltooide stap en een piek bij voltooiing. Alleen nieuwe ballen bewegen kort. Sneeuw en ballen respecteren verminderde beweging. Gesloten Foto-memorykaarten tonen dezelfde getekende cadeauverpakking. Bij voltooiing van een volledige routine in kindmodus toont de viering kersticoontjes en speelt het lokale kerstmanfragment ‘ho ho ho’. | Geïmplementeerd; browseracceptatie van de verlengde periode en fysieke acceptatie open |
 
 Referentieprofiel volgens de [actuele iiyama-productspecificaties](https://iiyama.com/gb_en/products/prolite-tw2223as-b3p/), geraadpleegd op 4 december 2026:
 
@@ -123,28 +123,32 @@ Geen afzonderlijke ICS-import of leveranciersspecifieke agenda- en schoolkoppeli
 ## Handmatige timers
 
 **TIMER-01 (P1)** Vanuit de onderste navigatie is in ouder- en kindmodus één
-handmatige timer per geopend tabblad mogelijk. De drie typen zijn Doeltimer,
-Speeltimer (speelgoedicoon) en Gewone timer. Er is geen naamveld of geluidsknop.
+handmatige timer per geopend tabblad mogelijk. De twee typen zijn Doeltimer
+en Gewone timer. Er is geen naamveld of geluidsknop.
 Snelkeuzes zijn 2, 3, 5, 10 en 15 minuten; plus/min maakt 1–180 minuten
 mogelijk. Nul, één of meerdere kinderen zijn selecteerbaar via hun
-profielfoto, met vinkje en rand bij selectie. In kindmodus is het actieve
-kind voorgeselecteerd; eigen favorieten zijn niet nodig.
+profielfoto, met vinkje en rand bij selectie. Bij het openen van de
+doeltimerinstellingen of het wisselen naar Doeltimer zijn alle kinderen
+voorgeselecteerd, ook in kindmodus. Bij de gewone timer is in kindmodus
+het actieve kind voorgeselecteerd. Eigen favorieten zijn niet nodig.
 
 **TIMER-02 (P1)** Start toont de schermvullende klok met ring en resterende
 tijd. Minimaliseren behoudt de lopende klok in de menubalk. Pauzeren,
 hervatten, één minuut verlengen en stoppen zijn mogelijk. Bij een doeltimer
-wordt de klok rood in de laatste minuut, bij een speeltimer oranje en bij een
-gewone timer blijft de kleur gelijk. Alle typen hebben start- en eindsignalen;
-doel- en speeltimers ook een waarschuwing op één minuut en tien seconden.
+wordt de klok rood in de laatste minuut en bij een gewone timer blijft de
+kleur gelijk. Beide timers starten met een luider signaal dan de geplande
+herinneringen. De doeltimer waarschuwt op hetzelfde volume bij één minuut
+en tien seconden. Bij afloop spelen beide timers het routinevoltooiingsgeluid,
+met de kerstvariant in kerstmodus.
 Bij een doeltimer zonder kinderen verschijnt bij verlopen tijd een verdrietige
 smiley; bij eerder afronden via Klaar! een vrolijke. Bij geselecteerde kinderen
 blijven hun profielfoto's tijdens het aftellen zichtbaar; individueel afvinken
 is mogelijk en de timer stopt zodra iedereen klaar is (met beoordeling
-indien punten zijn ingesteld). Bij de
-andere typen verschijnt een neutrale klok.
+indien punten zijn ingesteld). Bij de gewone timer verschijnt een neutrale klok.
 De eindmelding blijft staan totdat die wordt gesloten; annuleren blijft
 zonder eindmelding. Opnieuw laden van hetzelfde tabblad herstelt de actieve
-of gepauzeerde timer en reeds gegeven waarschuwingen; de timer is niet
+of gepauzeerde timer en reeds gegeven waarschuwingen. Een eerder opgeslagen
+speeltimer gaat verder als gewone timer met dezelfde resterende tijd. De timer is niet
 serverbreed en heeft geen pushmelding bij een gesloten browser.
 Routineherinneringen behouden hun bestaande gedrag en delen de aftel- en
 signaalhulpen met de handmatige timer.
@@ -416,5 +420,6 @@ Onderstaande eisen voegen het afzonderlijke spelletjesonderdeel toe.
 | GAME-08 | P0 | Touchbediening, eindscherm, bij spellen met tijdslimiet alleen laatste 30 seconden aftellen, geluid standaard aan met een dempknop en geen inactiviteitswissel tijdens spelen. | Deels: touchgeometrie en eindschermen getest; aftelling, inactiviteit en fysieke bediening handmatig open |
 | GAME-09 | P0 | Splitspalen: keuze 1–20 vóór aankoop; maximaal zes unieke willekeurige getallen links en invulcellen rechts. Een groot cijfertoetsenbord ondersteunt 0–9, wissen, bevestigen en twee cijfers. Juiste antwoorden blijven staan, fouten kunnen zonder strafpunten opnieuw; de bestaande prijs, sessieduur en hervatfunctie blijven gelden. | Geïmplementeerd; browseracceptatie open |
 | GAME-10 | P0 | Alle spellen tonen uitsluitend bij voltooiing een schermvullende viering boven beide dashboardpanelen en de spelpopup, met de naam van de speler, eigen spelicoontjes (ook Doolhofavontuur en Foto-memory) en het bestaande voltooiingsgeluid. Kerstmodus vervangt de icoontjes en het geluid door kersticoontjes en de kerstman. Geluid dempen en minder beweging blijven werken. De viering sluit na 4,6 seconden, met Verder of Escape; focus keert terug naar het eindscherm. | Geïmplementeerd; browseracceptatie open |
-| GAME-11 | P0 | Zoek de verschillen: kies vóór aankoop 5, 7 of 10 verschillen; acht lokale kinderillustraties waaronder een eenhoorn met elk vijftien mogelijke afwijkingen. Kies per sessie een willekeurig thema dat afwijkt van het vorige en een willekeurige detailcombinatie. Toon gelijk grote plaatjes naast elkaar (onder elkaar op zeer smalle staande schermen), zonder onbedoelde pixelverschuivingen of zwarte stroken bij afwijkingen; tik op beide plaatjes, markeer juiste vondsten in beide, vul zichtbare voortgangsvakjes, geef korte foutfeedback zonder strafpunten, bied maximaal drie hints en toon gemiste verschillen bij tijdsverloop. Server valideert zetten en bewaart bord, voortgang, hints en eindtijd; bestaande prijs-, hervat- en vieringsregels gelden. | Geïmplementeerd; regel-, API- en Node-tests geslaagd, browseracceptatie open |
-| GAME-12 | P0 | Woordenpret voor groep 2 en 3: vier niveaus (beginklank, rijm, ontbrekende letter/klankgroep, woord maken), tien willekeurige unieke opdrachten per sessie, minstens honderd herkenbare pictogrammen, kleine letters en lettercombinaties als tegels, gesproken opdrachten en herhaal-/luisterknoppen, visuele sterren, hint na twee fouten, geen tijdsdruk of strafpunten. Server bewaart voortgang en vorige woordkeuze; de bestaande prijs-, hervat-, stop- en vieringsregels gelden. Nederlandse WAV-bestanden worden bij de imagebouw lokaal voorbereid; woorden en instructies gebruiken het meegeleverde Marleen-stempakket, losse beginklanken blijven fonetische opnames. | Geïmplementeerd; fysieke audio-, browser- en containeracceptatie open |
+| GAME-11 | P0 | Zoek de verschillen: kies vóór aankoop 5, 7 of 10 verschillen; achttien lokale kinderillustraties waaronder een eenhoorn met elk vijftien mogelijke afwijkingen. Kies per sessie een willekeurig thema dat afwijkt van het vorige en een willekeurige detailcombinatie. Toon gelijk grote plaatjes naast elkaar (onder elkaar op zeer smalle staande schermen), zonder onbedoelde pixelverschuivingen of zwarte stroken bij afwijkingen; tik op beide plaatjes, markeer juiste vondsten in beide, vul zichtbare voortgangsvakjes, geef korte foutfeedback zonder strafpunten, bied maximaal drie hints en toon gemiste verschillen bij tijdsverloop. Server valideert zetten en bewaart bord, voortgang, hints en eindtijd; bestaande prijs-, hervat- en vieringsregels gelden. | Geïmplementeerd; regel-, API- en Node-tests en Chromium-browseracceptatie geslaagd |
+| GAME-12 | P0 | Woordenpret voor groep 2 en 3: vier niveaus (beginklank, rijm, ontbrekende letter/klankgroep, woord maken), tien willekeurige unieke opdrachten per sessie, minstens honderd herkenbare pictogrammen, kleine letters en lettercombinaties als tegels, gesproken opdrachten en herhaal-/luisterknoppen, visuele sterren, hint na twee fouten, geen tijdsdruk of strafpunten. Server bewaart voortgang en vorige woordkeuze; de bestaande prijs-, hervat-, stop- en vieringsregels gelden. Nederlandse WAV-bestanden worden bij de imagebouw lokaal voorbereid; woorden en instructies gebruiken het meegeleverde Marleen-stempakket; de 14 beginklanken worden uit diezelfde opnames geknipt, op hoorbaar volume gebracht en tweemaal uitgesproken met een pauze. | Geïmplementeerd; fysieke audio-, browser- en containeracceptatie open |
+| GAME-13 | P0 | Spelvensters, spelkeuzes, eindschermen en de stopbevestiging passen in de onderste helft van het scherm. Het dashboard blijft erboven vervaagd. Inhoud kan binnen het venster scrollen. De viering vult het scherm volgens GAME-10. | Chromium geslaagd; Firefox, WebKit en fysieke bediening open |

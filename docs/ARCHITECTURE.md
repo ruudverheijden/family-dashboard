@@ -316,7 +316,7 @@ gekozen details, genormaliseerde posities, gevonden ID's, resterende hints en
 feedback. De engine valideert zetten `x:y` op een schaal van 0–1000 en de
 actie `hint`; opnieuw tikken op een gevonden detail telt niet mee.
 
-De acht originele, lokaal meegeleverde JPEG-illustraties staan onder
+De achttien originele, lokaal meegeleverde JPEG-illustraties staan onder
 `app/static/images/differences/`. `games/difference-art.js` bouwt uit één
 bronafbeelding twee 1024 × 1024-canvassen op, waarbij alleen de gekozen regio's
 van de tweede afbeelding worden aangepast. Kleur en lokale vervanging
@@ -348,9 +348,11 @@ sluiten ruimen de wachtrij op. `app.games.word_audio` kopieert een volledig
 geïmporteerd lokaal Marleen-stempakket (`app/games/marleen_audio/`) tijdens de
 Docker-build naar dezelfde WAV-paden. De eenmalige offline import knipt de 122
 woorden en instructies uit twee ElevenLabs-opnames met vastgelegde tijdcodes;
-een incompleet stempakket wordt afgewezen. Losse beginklanken en, als er geen
-stempakket is, de overige opnames worden met eSpeak NG gegenereerd. De
-synthesizer wordt daarna uit de image verwijderd. Zonder gegenereerde
+een incompleet stempakket wordt afgewezen. De 14 fonetische beginklanken worden
+uit vaste tijdvensters in de Marleen-WAVs afgeleid, genormaliseerd met een korte
+faderand en tweemaal afgespeeld met een pauze. Alleen als het stempakket ontbreekt
+worden alle opnames met eSpeak NG gegenereerd. De synthesizer wordt daarna uit
+de image verwijderd. Zonder gegenereerde
 bestanden is lokaal uitgesproken Nederlands via een apparaatstem optioneel.
 Een geïsoleerde klank wordt nooit vervangen door een uitgesproken letternaam.
 

@@ -4490,11 +4490,24 @@ dialog::backdrop {
   outline: 3px solid var(--accent, #d66b4f);
 }
 
+#game-dialog,
+#game-stop-confirmation,
+#memory-picker,
+#splits-picker,
+#differences-picker,
+#words-picker {
+  position: fixed;
+  inset: 50dvh 0 0;
+  margin: auto;
+  height: fit-content;
+  max-height: calc(50dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 #game-dialog {
   width: min(680px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 20px;
-  overflow: auto;
+  padding: clamp(12px, 3vw, 20px);
 }
 
 .game-header h2 {
@@ -4526,13 +4539,13 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  width: min(100%, 520px);
+  width: min(100%, 520px, max(216px, calc(50dvh - 155px)));
   margin: 0 auto;
 }
 
 .memory-board[data-pairs="10"] {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: min(100%, 600px);
+  width: min(100%, 600px, max(272px, calc((50dvh - 155px) * 1.25)));
 }
 
 .memory-card {
@@ -4622,11 +4635,24 @@ dialog::backdrop {
   color: #30281b;
 }
 
+#game-board:has(> .maze-board) {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) auto;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+#game-board:has(> .maze-board)>p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .maze-board {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  max-width: 360px;
-  margin: 12px auto;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  width: min(100%, max(126px, calc(50dvh - 115px)));
+  margin: 0 auto;
   background: #fff8e6;
 }
 
@@ -4634,7 +4660,8 @@ dialog::backdrop {
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  font-size: clamp(16px, 4vw, 30px);
+  font-size: clamp(12px, min(4vw, 3dvh), 30px);
+  line-height: 1;
 }
 
 .maze-cell.wall {
@@ -4647,9 +4674,9 @@ dialog::backdrop {
     ". up ."
     "left . right"
     ". down .";
-  grid-template-columns: repeat(3, 56px);
+  grid-template-columns: repeat(3, clamp(48px, 7vw, 56px));
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .maze-controls button {
@@ -4844,7 +4871,6 @@ dialog::backdrop {
 
 #game-dialog[data-game="orchestra"] {
   width: min(840px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
   padding: clamp(24px, 4vw, 40px);
 }
 
@@ -4918,9 +4944,9 @@ dialog::backdrop {
   display: none;
 }
 
-@media (min-width: 600px) and (max-height: 480px) {
+@media (min-width: 360px) and (max-height: 1100px) {
   #game-dialog[data-game="orchestra"] {
-    padding: 16px 24px;
+    padding: clamp(12px, 2vw, 24px);
   }
 
   #game-dialog[data-game="orchestra"] .game-header {
@@ -4942,11 +4968,12 @@ dialog::backdrop {
 
   .orchestra-stage .animal-board {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: clamp(6px, 1vw, 12px);
   }
 
   .orchestra-stage .animal-button {
     min-height: 88px;
+    padding-inline: 4px;
   }
 
   .orchestra-stage .animal-button span {
@@ -4956,6 +4983,25 @@ dialog::backdrop {
 
   .orchestra-controls {
     margin-top: 16px;
+  }
+}
+
+@media (max-height: 480px) {
+
+  .orchestra-countdown,
+  .orchestra-feedback {
+    gap: 4px;
+    padding: 48px 8px 4px;
+  }
+
+  .orchestra-countdown strong,
+  .orchestra-feedback-icon {
+    font-size: 40px;
+  }
+
+  .orchestra-feedback h3,
+  .orchestra-feedback p {
+    margin: 4px 0;
   }
 }
 
@@ -6240,9 +6286,7 @@ body {
 /* Splitspalen: shared touch keypad and an original split-tower layout. */
 #splits-picker {
   width: min(500px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
   padding: clamp(16px, 4vw, 28px);
-  overflow: auto;
 }
 
 #splits-picker h2 {
@@ -6574,20 +6618,12 @@ body {
   --timer-color: #b83236;
 }
 
-#family-timer[data-phase="warning"] {
-  --timer-color: #a45b0d;
-}
-
 :root[data-theme="dark"] #family-timer {
   --timer-color: #a9d2b5;
 }
 
 :root[data-theme="dark"] #family-timer[data-phase="urgent"] {
   --timer-color: #ff9a94;
-}
-
-:root[data-theme="dark"] #family-timer[data-phase="warning"] {
-  --timer-color: #ffc276;
 }
 
 .timer-setup-body,
@@ -6608,7 +6644,7 @@ body {
 }
 
 .timer-type-options {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .timer-type-options button {
@@ -7165,9 +7201,7 @@ body {
 #differences-picker,
 #memory-picker {
   width: min(520px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
   padding: clamp(16px, 3vw, 28px);
-  overflow: auto;
 }
 
 .differences-choices,
@@ -7274,7 +7308,7 @@ body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(5px, 1vw, 16px);
-  width: min(100%, max(240px, calc((100dvh - 205px) * 2)));
+  width: min(100%, max(240px, calc((50dvh - 205px) * 2)));
   margin-inline: auto;
 }
 
@@ -7410,8 +7444,6 @@ body {
 /* Woordenpret: large pictograms, grapheme tiles and a quiet progress display. */
 #words-picker {
   width: min(660px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  overflow: auto;
   padding: clamp(16px, 4vw, 28px);
 }
 
@@ -7450,7 +7482,6 @@ body {
 
 #game-dialog[data-game="words"] {
   width: min(780px, calc(100vw - 20px));
-  max-height: calc(100dvh - 20px);
 }
 
 #game-dialog[data-game="words"] #game-error:empty,

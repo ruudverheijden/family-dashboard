@@ -49,10 +49,14 @@ def test_automatic_season_follows_configured_midnight(dashboard):
         page.clock.set_fixed_time(datetime(2026, 12, day, 12, tzinfo=timezone.utc))
         page.clock.run_for(1000)
         expect(page.locator("#brand-caption")).to_have_text(caption)
-    page.clock.set_fixed_time(datetime(2026, 12, 26, 23, 0, 0, tzinfo=timezone.utc))
+    page.clock.set_fixed_time(datetime(2027, 1, 6, 22, 59, 59, tzinfo=timezone.utc))
+    page.clock.run_for(1000)
+    expect(page.locator("html")).to_have_class("christmas")
+    expect(page.locator("#brand-caption")).to_have_text("Kerstsfeer in huis")
+    page.clock.set_fixed_time(datetime(2027, 1, 6, 23, 0, 0, tzinfo=timezone.utc))
     page.clock.run_for(1000)
     expect(page.locator("html")).not_to_have_class("christmas")
-    expect(page.locator("#brand-caption")).not_to_have_text("Fijne kerst!")
+    expect(page.locator("#brand-caption")).not_to_have_text("Kerstsfeer in huis")
 
 
 def test_screen_preference_persists_and_memory_unwraps_photos(dashboard):

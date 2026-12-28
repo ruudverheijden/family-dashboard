@@ -312,7 +312,7 @@ function deviceMarkup() {
       <label class="check-label"><input type="checkbox" name="dark" ${state.darkMode ? 'checked' : ''}>Donkere modus</label>
       <label>Kerstmodus<select name="christmas">${[
         ['off', 'Uit'],
-        ['auto', 'Automatisch · 6 t/m 26 december'],
+        ['auto', 'Automatisch · 6 december t/m 6 januari'],
         ['on', 'Aan']
       ]
         .map(

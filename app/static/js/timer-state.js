@@ -1,6 +1,6 @@
 import { remainingSeconds } from './countdown.js';
 
-export const timerTypes = ['goal', 'play', 'regular'];
+export const timerTypes = ['goal', 'regular'];
 export const timerMinutes = [2, 3, 5, 10, 15];
 export const maxTimerMinutes = 180;
 export const maxTimerPoints = 10;
@@ -22,7 +22,7 @@ export function createTimer(type, minutes, memberIds, now, points, id) {
     end: now + duration,
     paused: null,
     // At one minute the start cue replaces the first warning.
-    stage: type !== 'regular' && duration <= 60000 ? 1 : 0,
+    stage: type === 'goal' && duration <= 60000 ? 1 : 0,
     result: null
   };
 }
@@ -219,6 +219,13 @@ export function validTimer(timer) {
 }
 
 export function restoreTimer(value, newId) {
+  if (value?.type === 'play') {
+    value = {
+      ...value,
+      type: 'regular',
+      stage: [1, 2].includes(value.stage) ? 0 : value.stage
+    };
+  }
   if (validTimer(value)) return value;
   // Keep the original penalty-only rules for a timer already started before the update.
   if (value && Number.isInteger(value.penalty) && Array.isArray(value.deductions)) {

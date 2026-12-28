@@ -21,10 +21,12 @@ test('all registered games have a distinct success theme, overridden by Christma
     assert.equal(celebrationVariant(variant, '2026-07-12', 'auto'), variant);
     assert.equal(celebrationVariant(variant, '2026-12-25', 'off'), variant);
     assert.equal(celebrationVariant(variant, '2026-12-05', 'auto'), variant);
-    assert.equal(celebrationVariant(variant, '2026-12-27', 'auto'), variant);
+    assert.equal(celebrationVariant(variant, '2027-01-07', 'auto'), variant);
     for (const [date, mode] of [
       ['2026-12-06', 'auto'],
       ['2026-12-26', 'auto'],
+      ['2026-12-27', 'auto'],
+      ['2027-01-06', 'auto'],
       ['2026-07-12', 'on']
     ]) {
       assert.deepEqual(celebrationVariant(variant, date, mode), {

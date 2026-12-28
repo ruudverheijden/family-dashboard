@@ -1,13 +1,16 @@
 """Prepare offline Dutch speech clips, preferring imported Marleen recordings.
 
 Import ElevenLabs speech once on the development machine with ffmpeg. Docker
-then copies the recorded WAVs and uses eSpeak NG only for missing voice packs
-or isolated phonemes. No network or speech service is used at play time.
+then copies the recorded WAVs and derives clear, repeated onset sounds from
+those recordings. eSpeak NG is only used when the voice pack is absent.
+No network or speech service is used at play time.
 """
 
 import argparse
 import json
+import math
 import shutil
+import struct
 import subprocess
 import tempfile
 import wave
@@ -24,6 +27,27 @@ PROMPTS = {
 MARLEEN_SOURCE = Path(__file__).with_name("marleen_audio")
 MARLEEN_ALIGNMENT = Path(__file__).with_name("marleen_alignment.json")
 SAMPLE_RATE = 24000
+
+# Millisecond windows identified in the shipped Marleen WAVs by inspecting
+# their waveforms and spectrograms. Keep the consonant release and a little
+# of the vowel transition for stops: a bare burst is very hard to recognize.
+# These are phonetic cues, not spoken alphabet names or full answer words.
+ONSET_WINDOWS = {
+    "b": ("bus", 55, 116),
+    "d": ("doos", 95, 158),
+    "f": ("fiets", 55, 152),
+    "h": ("haan", 125, 195),
+    "k": ("kus", 100, 158),
+    "l": ("lamp", 49, 109),
+    "m": ("muis", 50, 110),
+    "n": ("noot", 55, 140),
+    "p": ("pet", 176, 230),
+    "r": ("ring", 96, 176),
+    "s": ("sok", 90, 224),
+    "t": ("taart", 111, 170),
+    "v": ("vis", 53, 143),
+    "z": ("zon", 120, 210),
+}
 
 
 def spoken_recordings():
@@ -117,11 +141,53 @@ def import_marleen(master, begin, destination=MARLEEN_SOURCE):
         output.rename(destination)
 
 
+def write_onset(source, target, onset):
+    """Render two audible repetitions of a real Dutch consonant, with a pause."""
+    word, start_ms, end_ms = ONSET_WINDOWS[onset]
+    with wave.open(str(source / f"word-{word}.wav")) as clip:
+        rate = clip.getframerate()
+        start = round(start_ms * rate / 1000)
+        end = round(end_ms * rate / 1000)
+        if not (0 <= start < end <= clip.getnframes()):
+            raise ValueError(f"Invalid Marleen onset window: {onset}")
+        clip.setpos(start)
+        samples = struct.unpack(f"<{end - start}h", clip.readframes(end - start))
+
+    peak = max(map(abs, samples))
+    rms = math.sqrt(sum(sample * sample for sample in samples) / len(samples))
+    if not rms:
+        raise ValueError(f"Silent Marleen onset: {onset}")
+
+    # Bring even soft fricatives to an audible level without clipping loud
+    # stops. A 5 ms fade avoids clicks at the manually selected boundaries.
+    gain = min(3200 / rms, 26000 / peak)
+    fade = max(1, round(rate * 0.005))
+    normalized = [
+        round(sample * gain * min(1, i / fade, (len(samples) - 1 - i) / fade))
+        for i, sample in enumerate(samples)
+    ]
+    sound = struct.pack(f"<{len(normalized)}h", *normalized)
+    silence = b"\0\0"
+    with wave.open(str(target), "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(2)
+        clip.setframerate(rate)
+        clip.writeframes(
+            silence * (rate // 10)
+            + sound
+            + silence * (rate * 3 // 10)
+            + sound
+            + silence * (rate // 5)
+        )
+
+
 def copy_voice_pack(source, directory):
     validate_voice_pack(source)
     directory.mkdir(parents=True, exist_ok=True)
     for name in spoken_recordings():
         shutil.copyfile(source / f"{name}.wav", directory / f"{name}.wav")
+    for onset in BEGIN_WORDS:
+        write_onset(source, directory / f"sound-{onset}.wav", onset)
 
 
 def generate(directory, source=MARLEEN_SOURCE):
@@ -129,10 +195,9 @@ def generate(directory, source=MARLEEN_SOURCE):
     use_marleen = source.is_dir()
     if use_marleen:
         copy_voice_pack(source, directory)
-    spoken = spoken_recordings()
     for name, speech in recordings().items():
         target = directory / f"{name}.wav"
-        if not (use_marleen and name in spoken):
+        if not use_marleen:
             subprocess.run(
                 ["espeak-ng", "-v", "nl", "-s", "130", "-w", str(target), speech],
                 check=True,

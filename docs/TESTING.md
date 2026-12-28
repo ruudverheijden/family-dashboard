@@ -158,7 +158,8 @@ verouderde previews, gemengde plus- en minpuntenboekingen en idempotente herhali
 `.venv/bin/python -m pytest tests/e2e/test_timers.py tests/e2e/test_reminders.py -q`
 controleert de schermvullende bediening, minimaliseren, geluidssignalen met
 een audiotestdouble (geïnstalleerd vóór de eerste pointeractie; controle van
-het actieve exemplaar en het aantal start-, waarschuwing- en eindtonen),
+het aantal start- en waarschuwingstonen, de piekversterking en het afspelen
+van het routinegeluid bij afloop, inclusief de kerstvariant na herladen),
 afsluiten, herladen, profielselectie, individuele
 voltooiing, ouderbevestiging van plus- en minpunten en bestaande geplande
 herinneringen. De timerproef voor de doeltimer hoort bij de korte browsersuite.
@@ -573,7 +574,7 @@ controleer of de getalkeuze verschijnt vóór de aankoop.
 
 Voor Zoek de verschillen controleren de regeltests in
 `tests/unit/test_differences.py` de drie aantallen, willekeurige nieuwe thema's,
-alle 120 aanklikbare detailcentra, aparte locaties voor toegevoegde vormen,
+alle 270 aanklikbare detailcentra, aparte locaties voor toegevoegde vormen,
 dubbele vondsten, fouten en drie hints.
 De API-proef controleert aankoopvalidatie, saldo, idempotente hints, hervatten,
 voltooien, de lokale illustratiebestanden en een volgend thema. De browserproef
@@ -581,7 +582,7 @@ controleert annuleren, kiezen, gelijke plaatjes op vier schermformaten, hints,
 beide plaatjes als invoer, dubbele tikken, progressie, hervatten en voltooiing.
 Een Chromium-touchproef controleert echte aanrakingen, foutfeedback en de
 groene en oranje markeringen wanneer de tijd verstrijkt.
-Een afzonderlijke browserproef in de korte smoke-suite vergelijkt de echte canvaspixels van alle 120
+Een afzonderlijke browserproef in de korte smoke-suite vergelijkt de echte canvaspixels van alle 270
 afwijkingen afzonderlijk en gecombineerd. Bij overlappende regio's vergelijkt
 de proef het volledige plaatje met hetzelfde plaatje zonder het betrokken
 detail, zodat iedere afwijking aan haar eigen pixels wordt toegerekend. De
@@ -767,10 +768,11 @@ en de zichtbaarheid van de knoppen. `tests/unit/test_word_audio.py` controleert
 het bereik van de Marleen-tijdcodes, het splitsen zonder een aangrenzend woord
 mee te nemen, de lokale stempakketvoorkeur en de behouden fonetische opnames.
 De test controleert ook dat alle meegeleverde Marleen-WAVs geldig, niet stil
-en compleet zijn.
+en compleet zijn; elk beginklankbestand bevat twee gelijke genormaliseerde
+fragmenten, gescheiden door stilte, zonder clipping.
 De buildgenereerder valideert de WAV-headers; zie README voor de eenmalige
-import van de originele Marleen-opnames. Lokaal kun je met eSpeak NG de
-bestanden maken via `python -m app.games.word_audio`. Beluister na import de
+import van de originele Marleen-opnames. Lokaal kun je zonder eSpeak NG de
+bestanden uit het meegeleverde Marleen-stempakket maken via `python -m app.games.word_audio`. Beluister na import de
 losse woorden en instructies op knipartefacten; tijdcodes en gesimuleerde audio
 zijn geen bewijs van correcte uitspraak.
 

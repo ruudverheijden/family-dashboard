@@ -49,10 +49,12 @@ ontvangt geen pushmeldingen.
 ## Handmatige timers
 
 Open **Timer** in de onderste menubalk (ook beschikbaar in kindmodus). Kies
-Doeltimer, Speeltimer of Gewone timer en 2, 3, 5, 10 of 15 minuten. Met de plus-
+Doeltimer of Gewone timer en 2, 3, 5, 10 of 15 minuten. Met de plus-
 en minknop kun je de duur aanpassen van 1 tot 180 minuten. Je kunt eventueel
-nul, één of meerdere kinderen selecteren via hun profielfoto. In kindmodus
-is het actieve kind voorgeselecteerd. Er is geen naamveld of geluidsinstelling.
+nul, één of meerdere kinderen selecteren via hun profielfoto. De doeltimer
+vinkt standaard alle kinderen aan, ook in kindmodus. Bij de gewone timer
+is in kindmodus het actieve kind voorgeselecteerd. Er is geen naamveld of
+geluidsinstelling.
 
 De timer opent schermvullend. Met **Minimaliseren** blijft de klok in de
 menubalk aftellen; tik op de klok om hem weer groot te tonen. Pauzeren,
@@ -60,11 +62,12 @@ hervatten, een extra minuut toevoegen en stoppen zijn mogelijk. Bij een
 doeltimer wordt de klok rood in de laatste minuut. Tik op de profielfoto
 van ieder kind dat klaar is; zodra iedereen klaar is, stopt de timer. Bij ingestelde punten volgt
 eerst een beoordeling; na bevestiging van succes verschijnt een vrolijke smiley. Zonder gekozen kinderen blijft **Klaar!** beschikbaar.
-De speeltimer
-wordt oranje in de laatste minuut en toont bij afloop een neutrale klok.
-De gewone timer houdt zijn normale kleur. Doel- en speeltimers waarschuwen
-met geluid bij één minuut en tien seconden resterend; alle timers hebben
-start- en eindgeluid. De eindmelding blijft staan totdat je die sluit.
+De gewone timer houdt zijn normale kleur en toont bij afloop een neutrale
+klok. De doeltimer waarschuwt met geluid bij één minuut en tien seconden
+resterend. Het startsignaal en de waarschuwingen klinken luider. Als de tijd
+om is, spelen beide timers het geluid van een voltooide routine, inclusief
+de kerstvariant in kerstmodus. De eindmelding blijft
+staan totdat je die sluit.
 
 Alleen bij een doeltimer met geselecteerde kinderen kun je 0–10 punten
 per kind instellen (standaard 0). Bij behalen verdient het kind dit aantal
@@ -462,13 +465,14 @@ sluiten en de taak of stap in de gezinsweergave heropenen.
 ### Kerstmodus
 
 Onder **Beheer → Dit scherm → Kerstmodus** kies je **Uit**, **Automatisch**
-of **Aan**. Standaard staat deze op Automatisch, actief van 6 tot en met
-26 december in de ingestelde tijdzone. De keuze wordt per browser bewaard.
+of **Aan**. Standaard staat deze op Automatisch, actief van 6 december tot en met
+6 januari in de ingestelde tijdzone. De keuze wordt per browser bewaard.
 Op brede schermen krijgt het logo een getekende kerstmuts en verschijnt rechts
 een besneeuwde dennentak met besjes. Bij het openen van het dashboard of het
 inschakelen van de kerstmodus dwarrelen er ongeveer acht seconden sneeuwvlokken.
 De ondertitel telt af naar kerst. Op 25 en 26 december verschijnt een kerstgroet.
-Bij handmatig inschakelen buiten december verschijnt “Kerstsfeer in huis”.
+Vanaf 27 december tot en met 6 januari verschijnt “Kerstsfeer in huis”.
+Die ondertitel verschijnt ook bij handmatig inschakelen buiten december.
 In de agenda krijgen 24, 25 en 26 december een ster, dennenboom en belletjes.
 
 In Kindmodus hangt iedere voltooide routinestap een bal in de boom. Na de
@@ -759,6 +763,10 @@ Kies een gezinslid en tik op **Speel voor … punten**. Een aankoop schrijft de
 punten direct af; er is geen aparte oudergoedkeuring. Punten die al voor een
 gewone beloningsaanvraag gereserveerd zijn, kunnen niet worden uitgegeven.
 
+Spelvensters, spelkeuzes en de stopbevestiging staan in de onderste helft van
+het scherm. Het dashboard erboven blijft vaag zichtbaar. Op lage schermen kun
+je binnen het venster scrollen. De viering na voltooiing vult het hele scherm.
+
 Kies onder **Beheer → Punten en beloningen → Spelprijzen** een spel om de
 prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan**. De prijs van een reeds gekochte sessie verandert niet.
 
@@ -803,8 +811,8 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   twee gelijk grote illustraties en tik een verschil in een van beide plaatjes
   aan. Een groene cirkel verschijnt in beide plaatjes en vult één vakje met
   een vinkje. Een fout kost geen extra punten. Je hebt drie hints per spel.
-  Acht lokaal meegeleverde kinderillustraties (waaronder een eenhoorn,
-  dinosaurussen, ruimtevaart en sprookjes) hebben elk vijftien mogelijke
+  Achttien lokaal meegeleverde kinderillustraties (waaronder een eenhoorn,
+  een vossenbakkerij en een robotwerkplaats) hebben elk vijftien mogelijke
   afwijkingen. Elke nieuwe ronde kiest een ander thema dan je vorige spel
   en een willekeurige combinatie van details. Op zeer smalle staande schermen
   staan de plaatjes onder elkaar. Bij het verlopen van de tijd zie je de
@@ -820,10 +828,11 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   heeft geen tijdslimiet en blijft bij herladen beschikbaar. Een nieuw spel
   gebruikt zo veel mogelijk andere woorden. De Docker-image gebruikt de meegeleverde
   lokale Nederlandse WAV-opnames van Marleen (Speech generated with elevenlabs.io; uitsluitend niet-commercieel gebruik).
-  De 14 geïsoleerde beginklanken blijven fonetische eSpeak NG-opnames, zodat een
-  letter niet als alfabetnaam wordt uitgesproken. Zonder geïmporteerd stempakket
-  genereert de build ook de woorden en instructies met eSpeak NG als terugval.
-  Voor een lokale checkout met eSpeak NG in PATH maak je de bestanden met
+  De 14 beginklanken worden uit diezelfde Marleen-opnames geknipt, op hoorbaar
+  volume gebracht en tweemaal afgespeeld met een korte pauze. Zo blijft de
+  klank centraal staan in plaats van de alfabetnaam. Zonder geïmporteerd
+  stempakket genereert de build alle opnames met eSpeak NG als terugval.
+  Voor een lokale checkout maak je de bestanden met
   `python -m app.games.word_audio`. Zonder de WAV-bestanden gebruikt de browser
   indien beschikbaar een lokale Nederlandse stem voor woorden en instructies.
 

@@ -31,18 +31,16 @@ test('absolute time, rounding and restore survive a delayed browser tick', () =>
   assert.equal(advanceTimer(result.timer, 180001).signal, null);
 });
 
-test('goal and play issue single warnings at one minute and ten seconds', () => {
-  for (const type of ['goal', 'play']) {
-    const timer = createTimer(type, 2, [], 0, 0, 'timer');
-    assert.equal(advanceTimer(timer, 59999).signal, null);
-    const warning = advanceTimer(timer, 60000);
-    assert.equal(warning.signal, 1);
-    assert.equal(advanceTimer(warning.timer, 60001).signal, null);
-    const finalWarning = advanceTimer(warning.timer, 110000);
-    assert.equal(finalWarning.signal, 1);
-    assert.equal(advanceTimer(finalWarning.timer, 119999).signal, null);
-    assert.equal(advanceTimer(finalWarning.timer, 120000).signal, 2);
-  }
+test('only goal timers issue single warnings at one minute and ten seconds', () => {
+  const timer = createTimer('goal', 2, [], 0, 0, 'timer');
+  assert.equal(advanceTimer(timer, 59999).signal, null);
+  const warning = advanceTimer(timer, 60000);
+  assert.equal(warning.signal, 1);
+  assert.equal(advanceTimer(warning.timer, 60001).signal, null);
+  const finalWarning = advanceTimer(warning.timer, 110000);
+  assert.equal(finalWarning.signal, 1);
+  assert.equal(advanceTimer(finalWarning.timer, 119999).signal, null);
+  assert.equal(advanceTimer(finalWarning.timer, 120000).signal, 2);
   const short = createTimer('goal', 1, [], 0, 0, 'timer');
   assert.equal(advanceTimer(short, 0).signal, null);
   assert.equal(advanceTimer(short, 50000).signal, 1);
@@ -137,7 +135,7 @@ test('expiry preselects completed children; success earns points and failure ded
 });
 
 test('points are disabled for general timers and previous single-member sessions migrate', () => {
-  assert.equal(createTimer('play', 2, ['alex'], 0, 5, 'timer').points, 0);
+  assert.equal(createTimer('regular', 2, ['alex'], 0, 5, 'timer').points, 0);
   assert.equal(createTimer('goal', 2, [], 0, 5, 'timer').points, 0);
   const legacy = {
     type: 'goal',
@@ -154,6 +152,27 @@ test('points are disabled for general timers and previous single-member sessions
   assert.equal(migrated.points, 0);
   assert.equal(migrated.end, legacy.end);
   assert.equal(restoreTimer({ ...legacy, duration: -1 }, 'new'), null);
+});
+
+test('a saved play timer resumes as a regular timer with the same remaining time', () => {
+  const timer = createTimer('regular', 2, ['alex'], 0, 0, 'timer');
+  const paused = toggleTimerPause(timer, 65000);
+  const restored = restoreTimer({ ...paused, type: 'play', stage: 1 }, 'new');
+  assert.deepEqual(restored, paused);
+  const resumed = toggleTimerPause(restored, 90000);
+  assert.equal(advanceTimer(resumed, 135000).signal, null);
+  assert.equal(advanceTimer(resumed, 145000).signal, 2);
+
+  const legacy = {
+    type: 'play',
+    memberId: 'alex',
+    duration: timer.duration,
+    end: timer.end,
+    paused: null,
+    stage: 1,
+    result: null
+  };
+  assert.deepEqual(restoreTimer(legacy, 'timer'), timer);
 });
 
 test('all children can be confirmed as successful after time runs out', () => {
