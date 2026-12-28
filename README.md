@@ -803,8 +803,8 @@ prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan*
   twee gelijk grote illustraties en tik een verschil in een van beide plaatjes
   aan. Een groene cirkel verschijnt in beide plaatjes en vult één vakje met
   een vinkje. Een fout kost geen extra punten. Je hebt drie hints per spel.
-  Acht lokaal meegeleverde kinderillustraties (waaronder een eenhoorn,
-  dinosaurussen, ruimtevaart en sprookjes) hebben elk vijftien mogelijke
+  Achttien lokaal meegeleverde kinderillustraties (waaronder een eenhoorn,
+  een vossenbakkerij en een robotwerkplaats) hebben elk vijftien mogelijke
   afwijkingen. Elke nieuwe ronde kiest een ander thema dan je vorige spel
   en een willekeurige combinatie van details. Op zeer smalle staande schermen
   staan de plaatjes onder elkaar. Bij het verlopen van de tijd zie je de

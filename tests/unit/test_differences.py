@@ -49,14 +49,24 @@ def test_wrong_tap_and_three_hints_do_not_count_as_hits():
 
 def test_all_scene_catalog_entries_have_fifteen_valid_details():
     assert set(SCENES) == {
-        "unicorn",
-        "dinos",
-        "space",
-        "ocean",
-        "farm",
-        "pirates",
+        "bakery",
+        "balloons",
+        "beach",
+        "camping",
         "castle",
+        "dinos",
+        "farm",
+        "garden",
+        "market",
+        "music",
+        "ocean",
+        "pirates",
+        "robots",
         "safari",
+        "snow",
+        "space",
+        "train",
+        "unicorn",
     }
     for scene in SCENES.values():
         assert len(scene["details"]) == 15

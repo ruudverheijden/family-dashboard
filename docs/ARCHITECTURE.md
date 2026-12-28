@@ -316,7 +316,7 @@ gekozen details, genormaliseerde posities, gevonden ID's, resterende hints en
 feedback. De engine valideert zetten `x:y` op een schaal van 0–1000 en de
 actie `hint`; opnieuw tikken op een gevonden detail telt niet mee.
 
-De acht originele, lokaal meegeleverde JPEG-illustraties staan onder
+De achttien originele, lokaal meegeleverde JPEG-illustraties staan onder
 `app/static/images/differences/`. `games/difference-art.js` bouwt uit één
 bronafbeelding twee 1024 × 1024-canvassen op, waarbij alleen de gekozen regio's
 van de tweede afbeelding worden aangepast. Kleur en lokale vervanging

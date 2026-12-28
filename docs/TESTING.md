@@ -573,7 +573,7 @@ controleer of de getalkeuze verschijnt vóór de aankoop.
 
 Voor Zoek de verschillen controleren de regeltests in
 `tests/unit/test_differences.py` de drie aantallen, willekeurige nieuwe thema's,
-alle 120 aanklikbare detailcentra, aparte locaties voor toegevoegde vormen,
+alle 270 aanklikbare detailcentra, aparte locaties voor toegevoegde vormen,
 dubbele vondsten, fouten en drie hints.
 De API-proef controleert aankoopvalidatie, saldo, idempotente hints, hervatten,
 voltooien, de lokale illustratiebestanden en een volgend thema. De browserproef
@@ -581,7 +581,7 @@ controleert annuleren, kiezen, gelijke plaatjes op vier schermformaten, hints,
 beide plaatjes als invoer, dubbele tikken, progressie, hervatten en voltooiing.
 Een Chromium-touchproef controleert echte aanrakingen, foutfeedback en de
 groene en oranje markeringen wanneer de tijd verstrijkt.
-Een afzonderlijke browserproef in de korte smoke-suite vergelijkt de echte canvaspixels van alle 120
+Een afzonderlijke browserproef in de korte smoke-suite vergelijkt de echte canvaspixels van alle 270
 afwijkingen afzonderlijk en gecombineerd. Bij overlappende regio's vergelijkt
 de proef het volledige plaatje met hetzelfde plaatje zonder het betrokken
 detail, zodat iedere afwijking aan haar eigen pixels wordt toegerekend. De
