@@ -1375,6 +1375,8 @@ def test_integrations_fill_available_space_between_navigation_bars(dashboard, si
         ),
     )
     p.reload()
+    photo_loaded = "() => document.querySelector('#photo')?.naturalWidth > 0"
+    p.wait_for_function(photo_loaded)
     media = p.locator("#wall-media")
     topbar = p.locator(".topbar")
     nav = p.get_by_role("navigation", name="Hoofdnavigatie")
@@ -1426,6 +1428,7 @@ def test_integrations_fill_available_space_between_navigation_bars(dashboard, si
     expect(media).to_have_css("border-width", "0px")
     expect(p.locator(".photo-stage")).to_have_css("background-color", "rgb(0, 0, 0)")
     assert_fills_media(p.locator(".photo-stage"))
+    p.wait_for_function(photo_loaded)
 
 
 @pytest.mark.parametrize("tab", ["Home Assistant", "Immich"])

@@ -2894,3 +2894,8 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
   0,001 CSS-pixel bij de nominale minimumafstand van 16 pixels.
   De lokale controles zonder browser zijn na deze testcorrectie opnieuw
   geslaagd met dezelfde aantallen.
+- WebKit in diezelfde run: 181 geslaagd, vijf overgeslagen en één
+  fout bij het opruimen van de integratietest. WebKit meldde een
+  toegangscontrolefout voor de gemockte foto. De test wacht nu op de
+  geladen foto vóór een paneelwissel en vóór het opruimen. De lokale
+  controles zonder browser zijn opnieuw geslaagd met dezelfde aantallen.
