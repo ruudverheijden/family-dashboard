@@ -434,8 +434,9 @@ def test_memory_difficulty_fresh_photos_and_resume(dashboard, immich_server):
             for width, height in ((390, 664), (750, 342), (1920, 1080)):
                 p.set_viewport_size({"width": width, "height": height})
                 assert_lower_half(p.locator("#game-dialog"))
-                p.locator("[data-card]").last.scroll_into_view_if_needed()
-                expect(p.locator("[data-card]").last).to_be_in_viewport(ratio=1)
+                last_card = p.locator("[data-card]").last
+                last_card.evaluate("card => card.scrollIntoView({block: 'center'})")
+                expect(last_card).to_be_in_viewport(ratio=1)
                 assert p.locator(".memory-board").evaluate(
                     "el => el.scrollWidth <= el.clientWidth + 1"
                 )
@@ -613,7 +614,7 @@ def test_orchestra_countdown_pause_and_header_sound_control(dashboard, size):
     )
     assert repeat_box["y"] >= board_box["y"] + board_box["height"] + 16 - 0.001
     assert board_box["y"] >= instructions_box["y"] + instructions_box["height"] + 16
-    repeat.scroll_into_view_if_needed()
+    repeat.evaluate("button => button.scrollIntoView({block: 'center'})")
     expect(repeat).to_be_in_viewport(ratio=1)
     if size[0] >= 768:
         assert dialog_box["width"] > 700
@@ -1040,7 +1041,9 @@ def test_differences_purchase_touch_hint_resume_and_completion(dashboard):
         assert right["x"] + right["width"] <= width
         if width > 520:
             assert left["x"] < right["x"] and left["y"] == right["y"]
-            frames.nth(0).scroll_into_view_if_needed()
+            p.locator(".differences-pair").evaluate(
+                "pair => pair.scrollIntoView({block: 'center'})"
+            )
             expect(frames.nth(0)).to_be_in_viewport(ratio=1)
             expect(frames.nth(1)).to_be_in_viewport(ratio=1)
     p.set_viewport_size({"width": 1920, "height": 1080})
