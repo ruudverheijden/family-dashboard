@@ -2885,3 +2885,12 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
 - De lokale Chromium- en poortprobe was geblokkeerd of niet beschikbaar.
   De volledige browsermatrix en containercontrole zijn onderdeel van de
   releasepipeline. Hoorbaarheid op het fysieke wandtouchscreen is niet getest.
+- [Eerste CI-run 52357816488](https://github.com/ruudverheijden/family-dashboard/actions/runs/52357816488)
+  op `b6d4e5e3699b2707e6ba64c626a2aee83ff1d8d7`: codecontroles,
+  containerbuild en healthcheck geslaagd. Chromium: 185 geslaagd, één
+  overgeslagen. Firefox: 180 geslaagd, vijf overgeslagen en één fout in
+  de orkesttest. De gemeten afstand was 15,999985 CSS-pixel. Beide
+  afstandscontroles gebruiken nu de bestaande afrondingsmarge van
+  0,001 CSS-pixel bij de nominale minimumafstand van 16 pixels.
+  De lokale controles zonder browser zijn na deze testcorrectie opnieuw
+  geslaagd met dezelfde aantallen.

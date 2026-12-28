@@ -612,8 +612,10 @@ def test_orchestra_countdown_pause_and_header_sound_control(dashboard, size):
         )
         <= 1
     )
-    assert repeat_box["y"] >= board_box["y"] + board_box["height"] + 16 - 0.001
-    assert board_box["y"] >= instructions_box["y"] + instructions_box["height"] + 16
+    # Firefox can report fractional CSS pixels just below the configured gap.
+    min_gap = 16 - 0.001
+    assert repeat_box["y"] >= board_box["y"] + board_box["height"] + min_gap
+    assert board_box["y"] >= instructions_box["y"] + instructions_box["height"] + min_gap
     repeat.evaluate("button => button.scrollIntoView({block: 'center'})")
     expect(repeat).to_be_in_viewport(ratio=1)
     if size[0] >= 768:
