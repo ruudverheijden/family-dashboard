@@ -1,10 +1,15 @@
 import { state } from './state.js';
-import { $, avatar, esc, uuid } from './helpers.js';
+import { $, avatar, esc, today, uuid } from './helpers.js';
 import { api } from './api.js';
 import { actions } from './actions.js';
 import { icon } from './icons.js';
 import { bindBackdropClose } from './dialogs.js';
-import { prepareCompletionSound } from './celebrations.js';
+import {
+  playRoutineCompletionSound,
+  prepareCompletionSound,
+  prepareRoutineCompletionSound
+} from './celebrations.js';
+import { christmasStatus } from './christmas.js';
 import { formatCountdown, playCountdownSignal } from './countdown.js';
 import {
   advanceTimer,
@@ -29,6 +34,8 @@ import {
 const signedPoints = (amount) => (amount > 0 ? `+${amount}` : amount < 0 ? `−${-amount}` : '0');
 
 const timerKey = 'samen-active-timer';
+const timerSignalPeak = 0.21;
+const timerUsesChristmasSound = () => christmasStatus(today(), state.screen.christmas).active;
 const labels = {
   goal: ['Doeltimer', 'target', 'Eten, opruimen, aankleden'],
   play: ['Speeltimer', 'toy', 'Spelen en schermtijd'],
@@ -424,7 +431,15 @@ export function bindTimers() {
       const next = advanceTimer(timer, now);
       if (next.timer !== timer) {
         storeTimer(next.timer);
-        if (next.signal !== null) playCountdownSignal(next.signal);
+        if (timer.result === 'expired') {
+          const expiredId = timer.id;
+          const christmas = timerUsesChristmasSound();
+          prepareRoutineCompletionSound(christmas).then((ready) => {
+            if (timer?.id !== expiredId) return;
+            if (ready) playRoutineCompletionSound(christmas);
+            else playCountdownSignal(2, timerSignalPeak);
+          });
+        } else if (next.signal !== null) playCountdownSignal(next.signal, timerSignalPeak);
         if (timer.result) renderResult();
       }
       if (dialog.open) updateRunning(now);
@@ -475,8 +490,10 @@ export function bindTimers() {
       if (action === 'start') {
         const started = createTimer(type, minutes, memberIds, Date.now(), points, uuid());
         storeTimer(started);
-        prepareCompletionSound().then((ready) => {
-          if (ready && timer === started) playCountdownSignal(0);
+        const audioReady = prepareCompletionSound();
+        prepareRoutineCompletionSound(timerUsesChristmasSound());
+        audioReady.then((ready) => {
+          if (ready && timer === started) playCountdownSignal(0, timerSignalPeak);
         });
         renderRunning();
         updateButton();
@@ -502,7 +519,7 @@ export function bindTimers() {
       if (action === 'done' || target.dataset.timerComplete) {
         storeTimer(completeTimerMember(timer, target.dataset.timerComplete || '', Date.now()));
         if (timer.result) {
-          playCountdownSignal(2);
+          playCountdownSignal(2, timerSignalPeak);
           renderResult();
         }
       }

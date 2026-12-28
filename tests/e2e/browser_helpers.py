@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 
 AUDIO_PROBE = """
 (() => {
-  const counts = {contexts: 0, tones: 0, playbacks: 0, decodedBytes: 0};
+  const counts = {contexts: 0, tones: 0, playbacks: 0, decodedBytes: 0, tonePeak: 0};
   const sync = () => {
     if (!document.documentElement) return;
     for (const [key, count] of Object.entries(counts)) {
@@ -36,7 +36,10 @@ AUDIO_PROBE = """
         start() { increment('tones'); }, stop() {} };
     }
     createGain() {
-      return { gain: {setValueAtTime() {}, exponentialRampToValueAtTime() {}}, connect() { return this; } };
+      return { gain: {setValueAtTime() {}, exponentialRampToValueAtTime(value) {
+        counts.tonePeak = Math.max(counts.tonePeak, value);
+        sync();
+      }}, connect() { return this; } };
     }
   };
 })();

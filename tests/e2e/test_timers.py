@@ -13,7 +13,7 @@ from playwright.sync_api import expect
 def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
     page = dashboard
     page.set_viewport_size({"width": 390, "height": 664})
-    # Count the existing notification cues independently of audio hardware.
+    page.evaluate("localStorage.setItem('samen-screen', JSON.stringify({christmas:'off'}))")
     install_audio_probe(page)
     now = datetime.now(timezone.utc)
     page.clock.set_fixed_time(now)
@@ -27,7 +27,8 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
     expect(dialog.get_by_role("textbox")).to_have_count(0)
     expect(dialog.get_by_text("Geluid aan")).to_have_count(0)
     dialog.get_by_role("button", name="2", exact=True).click()
-    dialog.get_by_role("button", name="Start timer").click()
+    with page.expect_request("**/static/audio/routine-success-6297.mp3"):
+        dialog.get_by_role("button", name="Start timer").click()
     expect(dialog.locator("#timer-remaining")).to_have_text("02:00")
     assert dialog.bounding_box()["width"] == pytest.approx(390, abs=1)
     assert dialog.bounding_box()["height"] == pytest.approx(664, abs=1)
@@ -39,6 +40,7 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
         assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
     page.set_viewport_size({"width": 390, "height": 664})
     expect_audio(page, "tones", 3)
+    expect_audio(page, "tone-peak", 0.21)
     page.clock.set_fixed_time(now + timedelta(seconds=60))
     expect(dialog.locator("#timer-remaining")).to_have_text("01:00")
     expect(dialog).to_have_attribute("data-phase", "urgent")
@@ -61,7 +63,8 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role("heading", name="De tijd is voorbij!")).to_be_visible()
     expect(dialog.locator(".timer-result-icon")).to_have_text("🙁")
-    expect_audio(page, "tones", 13)
+    expect_audio(page, "playbacks", 1)
+    expect_audio(page, "tones", 9)
     dialog.get_by_role("button", name="Sluiten").click()
     expect(nav).to_have_text("Timer")
     expect(dialog).to_be_hidden()
@@ -70,6 +73,8 @@ def test_goal_timer_fullscreen_minimize_pause_extend_and_expire(dashboard):
 @pytest.mark.parametrize("kind", ["Speeltimer", "Gewone timer"])
 def test_neutral_timer_resume_and_stop(dashboard, kind):
     page = dashboard
+    page.evaluate("localStorage.setItem('samen-screen', JSON.stringify({christmas:'off'}))")
+    install_audio_probe(page)
     now = datetime.now(timezone.utc)
     page.clock.set_fixed_time(now)
     nav = page.locator("#timer-toggle")
@@ -81,13 +86,17 @@ def test_neutral_timer_resume_and_stop(dashboard, kind):
     dialog.get_by_role("button", name="Start timer").click()
     dialog.get_by_role("button", name="Minimaliseren").click()
     page.clock.set_fixed_time(now + timedelta(seconds=130))
+    page.evaluate("localStorage.setItem('samen-screen', JSON.stringify({christmas:'on'}))")
     page.reload()
     expect(nav).to_have_text("00:50")
     nav.click()
     expect(dialog).to_have_attribute("data-phase", "warning" if kind == "Speeltimer" else "normal")
     expect(dialog.get_by_role("button", name="Klaar!")).to_have_count(0)
-    page.clock.set_fixed_time(now + timedelta(seconds=180))
+    with page.expect_request("**/static/audio/santa-ho-ho-ho.mp3"):
+        page.clock.set_fixed_time(now + timedelta(seconds=180))
     expect(dialog.get_by_role("heading", name="De tijd is voorbij!")).to_be_visible()
+    expect_audio(page, "playbacks", 1)
+    expect_audio(page, "tones", 0)
     expect(dialog.locator(".timer-result-icon")).to_have_text("⏰")
     dialog.get_by_role("button", name="Sluiten").click()
     nav.click()
