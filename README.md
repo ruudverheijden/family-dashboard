@@ -759,6 +759,10 @@ Kies een gezinslid en tik op **Speel voor … punten**. Een aankoop schrijft de
 punten direct af; er is geen aparte oudergoedkeuring. Punten die al voor een
 gewone beloningsaanvraag gereserveerd zijn, kunnen niet worden uitgegeven.
 
+Spelvensters, spelkeuzes en de stopbevestiging staan in de onderste helft van
+het scherm. Het dashboard erboven blijft vaag zichtbaar. Op lage schermen kun
+je binnen het venster scrollen. De viering na voltooiing vult het hele scherm.
+
 Kies onder **Beheer → Punten en beloningen → Spelprijzen** een spel om de
 prijs aan te passen (1–100.000 punten, standaard 5). Klik daarna op **Opslaan**. De prijs van een reeds gekochte sessie verandert niet.
 

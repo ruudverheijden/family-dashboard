@@ -77,6 +77,7 @@ export function mount(root, board, move, sound) {
         setTimeout(
           () => {
             if (cancelled) return;
+            if (i === 0) root.querySelector('.animal-board').scrollIntoView({ block: 'nearest' });
             buttons[animal].classList.add('animal-cue');
             root.querySelector('#orchestra-message').textContent = animals[animal][1];
             playAnimal(animalIds[animal], sound, audioError);

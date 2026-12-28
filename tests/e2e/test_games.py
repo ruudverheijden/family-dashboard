@@ -65,6 +65,19 @@ def active(page, url):
     return page.request.get(url + "/api/state").json()["game_sessions"][0]
 
 
+def assert_lower_half(dialog):
+    expect(dialog).to_be_visible()
+    dialog.evaluate("""dialog => {
+        const bounds = dialog.getBoundingClientRect();
+        const backdrop = getComputedStyle(dialog, '::backdrop');
+        if (bounds.top < innerHeight / 2 || bounds.bottom > innerHeight + 1)
+            throw new Error(`Dialog spans ${bounds.top}–${bounds.bottom} at height ${innerHeight}`);
+        if (backdrop.top !== '0px' || backdrop.bottom !== '0px' ||
+            (backdrop.backdropFilter || backdrop.webkitBackdropFilter) !== 'blur(8px)')
+            throw new Error('Expected the blurred backdrop to span the viewport');
+    }""")
+
+
 def assert_fullscreen_celebration(page, variant, icons):
     modal = page.locator("#game-celebration-dialog")
     celebration = modal.locator(f'.routine-celebration[data-variant="{variant}"]')
@@ -97,6 +110,7 @@ def test_maze_purchase_resume_complete_and_layout(dashboard):
     assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 25
     for width, height in [(390, 664), (750, 342), (768, 1024)]:
         p.set_viewport_size({"width": width, "height": height})
+        assert_lower_half(p.locator("#game-dialog"))
         buttons = {
             direction: p.locator(f'[data-direction="{direction}"]').bounding_box()
             for direction in ("up", "left", "right", "down")
@@ -111,7 +125,7 @@ def test_maze_purchase_resume_complete_and_layout(dashboard):
     stop = p.get_by_role("button", name="Stoppen", exact=True)
     confirmation = p.get_by_role("dialog", name="Spel stoppen?")
     stop.click()
-    expect(confirmation).to_be_visible()
+    assert_lower_half(confirmation)
     expect(confirmation.get_by_role("button", name="Verder spelen")).to_be_focused()
     p.keyboard.press("ArrowRight")
     confirmation.get_by_role("button", name="Verder spelen").click()
@@ -162,6 +176,7 @@ def test_maze_purchase_resume_complete_and_layout(dashboard):
     p.keyboard.press("Escape")
     expect(modal).to_have_count(0)
     expect(p.locator("#game-done")).to_be_focused()
+    assert_lower_half(p.locator("#game-dialog"))
     expect(p.get_by_text("Goed gedaan! Je spel is klaar.")).to_be_visible()
     for width, height in [(390, 664), (750, 342), (768, 1024)]:
         p.set_viewport_size({"width": width, "height": height})
@@ -393,6 +408,7 @@ def test_memory_difficulty_fresh_photos_and_resume(dashboard, immich_server):
     configure_photos(p, url, immich_server)
     picker = p.locator("#memory-picker")
     p.locator('[data-buy-game="memory"]').click()
+    assert_lower_half(picker)
     picker.locator("[data-memory-cancel]").click()
     expect(picker).to_have_count(0)
     assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 30
@@ -417,7 +433,9 @@ def test_memory_difficulty_fresh_photos_and_resume(dashboard, immich_server):
         if pairs == 10:
             for width, height in ((390, 664), (750, 342), (1920, 1080)):
                 p.set_viewport_size({"width": width, "height": height})
-                expect(p.locator("[data-card]").last).to_be_in_viewport()
+                assert_lower_half(p.locator("#game-dialog"))
+                p.locator("[data-card]").last.scroll_into_view_if_needed()
+                expect(p.locator("[data-card]").last).to_be_in_viewport(ratio=1)
                 assert p.locator(".memory-board").evaluate(
                     "el => el.scrollWidth <= el.clientWidth + 1"
                 )
@@ -526,6 +544,7 @@ def test_orchestra_countdown_pause_and_header_sound_control(dashboard, size):
     url, _ = prepare(p)
     pause_clock(p)
     p.locator('[data-buy-game="orchestra"]').click()
+    assert_lower_half(p.locator("#game-dialog"))
     overlay = p.locator(".orchestra-countdown")
     number = p.locator("#orchestra-countdown-number")
     expect(overlay).to_be_visible()
@@ -594,7 +613,8 @@ def test_orchestra_countdown_pause_and_header_sound_control(dashboard, size):
     )
     assert repeat_box["y"] >= board_box["y"] + board_box["height"] + 16 - 0.001
     assert board_box["y"] >= instructions_box["y"] + instructions_box["height"] + 16
-    assert repeat_box["y"] + repeat_box["height"] <= dialog_box["y"] + dialog_box["height"] - 16
+    repeat.scroll_into_view_if_needed()
+    expect(repeat).to_be_in_viewport(ratio=1)
     if size[0] >= 768:
         assert dialog_box["width"] > 700
     repeat.click()
@@ -755,6 +775,7 @@ def test_splits_opens_picker_and_game_by_touch_on_wall_screen(dashboard):
     url, member = prepare(page)
     page.locator('[data-buy-game="splits"]').tap()
     picker = page.get_by_role("dialog", name="Splitspalen")
+    assert_lower_half(picker)
     choices = picker.locator("[data-splits-total]")
     expect(choices).to_have_count(20)
     for choice in choices.all():
@@ -768,6 +789,7 @@ def test_splits_opens_picker_and_game_by_touch_on_wall_screen(dashboard):
     expect(start).to_be_in_viewport(ratio=1)
     start.tap()
     expect(page.locator("#splits-picker")).to_be_hidden()
+    assert_lower_half(page.locator("#game-dialog"))
     expect(page.locator("#game-dialog .splits-roof")).to_have_text("17")
     expect(page.locator("#game-dialog .number-pad")).to_be_in_viewport(ratio=1)
     assert active(page, url)["board"]["total"] == 17
@@ -995,7 +1017,7 @@ def test_differences_purchase_touch_hint_resume_and_completion(dashboard):
     url, member = prepare(p)
     p.locator('[data-buy-game="differences"]').click()
     picker = p.locator("#differences-picker")
-    expect(picker).to_be_visible()
+    assert_lower_half(picker)
     picker.locator("[data-differences-cancel]").click()
     assert p.request.get(url + "/api/state").json()["balances"][member]["available"] == 30
     p.locator('[data-buy-game="differences"]').click()
@@ -1011,12 +1033,14 @@ def test_differences_purchase_touch_hint_resume_and_completion(dashboard):
     frames = p.locator(".difference-picture")
     for width, height in [(1080, 1920), (1920, 1080), (750, 342), (390, 664)]:
         p.set_viewport_size({"width": width, "height": height})
+        assert_lower_half(p.locator("#game-dialog"))
         left, right = [frames.nth(i).bounding_box() for i in range(2)]
         assert abs(left["width"] - right["width"]) <= 1
         assert abs(left["height"] - left["width"]) <= 1
         assert right["x"] + right["width"] <= width
         if width > 520:
             assert left["x"] < right["x"] and left["y"] == right["y"]
+            frames.nth(0).scroll_into_view_if_needed()
             expect(frames.nth(0)).to_be_in_viewport(ratio=1)
             expect(frames.nth(1)).to_be_in_viewport(ratio=1)
     p.set_viewport_size({"width": 1920, "height": 1080})
