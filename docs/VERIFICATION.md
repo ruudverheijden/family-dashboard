@@ -2738,3 +2738,21 @@ publiceerde `v0.7.0` vanaf commit `880730c31587d87e8f7c2738ea01d520c4d1e503`.
 - Lokale basis-SHA `59dfcc5bd0d8761f0e2a467b8c2ba97c3af88849`; de bron-WAVs
   zijn niet genegeerd door Git, de lokale afspeelkopie wel. Geen commit gemaakt;
   Git-schrijfrechten ontbreken. Geen extra ElevenLabs-credits verbruikt.
+
+## Kerstmodus tot en met 6 januari — 28 december 2026
+
+- `./tools/test-local --no-browser` uitgevoerd op de gecombineerde werkmap.
+  Alle 43 Node-tests en de lint-, opmaak-, syntaxis- en modulechecks slaagden.
+  Python rapporteerde 266 geslaagde tests, vier overgeslagen containertests
+  en één fout in `test_all_scene_catalog_entries_have_fifteen_valid_details`
+  bij de afzonderlijke wijzigingen aan de catalogusverwachting van Zoek de
+  verschillen. De lokale Chromium-/poortprobe was geblokkeerd.
+- [CI-run 52346249720](https://github.com/ruudverheijden/family-dashboard/actions/runs/52346249720)
+  op testbranch `codex/kerstmodus-6-januari`, commit
+  `5c7bd5f53b1d80272729977c49bd4842b2797748` vanaf lokale basis
+  `88a15b527348a0df559059ba0a3f2dd5b7352d4b`. De volledige Chromium-suite
+  slaagde met 186 geslaagde en één overgeslagen test. De regressie controleert
+  dat de kerstmodus actief blijft op 6 januari en op 7 januari om middernacht
+  in de dashboardtijdzone uitschakelt. In CI slaagden ook 267 Python-tests
+  (vier overgeslagen), de statische controles, containerbuild en healthcheck.
+  Firefox, WebKit en het fysieke scherm zijn voor deze wijziging niet getest.
